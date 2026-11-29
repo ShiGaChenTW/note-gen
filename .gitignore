@@ -57,10 +57,14 @@ src-tauri/native-ocr/ios-vision/.tauri/
 
 # testing
 /coverage
+/playwright-report
+/test-results
 *.test.*
 # Fork: keep vitest suites (upstream ignores *.test.*)
 !src/**/*.test.ts
+!src/**/*.test.tsx
 !tests/**/*.test.ts
+!tests/**/*.test.tsx
 
 # next.js
 /.next/
@@ -99,6 +103,7 @@ docs/.vitepress/cache
 
 # Exclude all markdown files in root directory except README.md
 /*.md
+!/README.zh-TW.md
 !README.md
 !README.zh-CN.md
 !AGENTS.md

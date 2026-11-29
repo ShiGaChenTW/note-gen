@@ -1,8 +1,10 @@
 import type { RemoteWriteCondition } from './write-condition'
+import { noteSyncWrite } from '@/lib/moc/app-writes'
 import { mutateFileConditionally as mutateGitlabFileConditionally } from './gitlab'
 import { exists, mkdir, readDir, readFile, writeFile } from '@tauri-apps/plugin-fs'
 import { dirname } from '@tauri-apps/api/path'
 import { Store } from '@tauri-apps/plugin-store'
+import { assertSyncableWorkspaceFile, isBM25CacheFile } from '@/config/sync-exclusions'
 import { deleteFile as deleteGithubFile, getDirectoryFiles as getGithubDirectoryFiles, getFiles as getGithubFiles, uploadFile as uploadGithubFile } from './github'
 import { deleteFile as deleteGiteeFile, getDirectoryFiles as getGiteeDirectoryFiles, getFiles as getGiteeFiles, uploadFile as uploadGiteeFile } from './gitee'
 import { deleteFile as deleteGitlabFile, getFileContent as getGitlabFileContent, getDirectoryFiles as getGitlabDirectoryFiles, uploadFile as uploadGitlabFile } from './gitlab'
@@ -156,7 +158,7 @@ async function getGitRepository(
 function isLibraryPath(path: string, options: RemoteLibraryOptions): boolean {
   if (path.endsWith('/')) return false
   if (options.scope === 'data') return path.startsWith('.data/') && !path.split('/').includes('..')
-  if (!path || path.startsWith('.') || path.split('/').some(part => part.startsWith('.'))) {
+  if (!path || isBM25CacheFile(path) || path.startsWith('.') || path.split('/').some(part => part.startsWith('.'))) {
     return false
   }
   const folder = options.folderPath?.replace(/^\/+|\/+$/g, '')
@@ -351,6 +353,10 @@ export async function pullAllRemoteLibraryFiles(
   onProgress?.({ phase: 'listing', current: 0, total: 0 })
   const files = await listRemoteLibraryFiles(options)
   const result = await pullRemoteLibraryFiles(files, onProgress)
+  if (!options.scope || options.scope === 'workspace') {
+    const { reconcileRemoteDeletionTombstones } = await import('./deletion-tombstones')
+    await reconcileRemoteDeletionTombstones({ bypassCache: true, platform: options.platform }).catch(() => 0)
+  }
   recordSyncTiming('workspacePullAll', startedAt, {
     total: result.total,
     downloaded: result.downloaded,
@@ -490,7 +496,12 @@ async function uploadLocalLibraryFiles(
   let started = 0
   let completed = 0
 
+  const { isPathBlockedByPendingSyncDeletion } = await import('./deletion-tombstones')
   await runWithConcurrency(files, concurrency, async file => {
+    if (await isPathBlockedByPendingSyncDeletion(file.path)) {
+      completed += 1
+      return
+    }
     started += 1
     onProgress?.({ phase: 'uploading', current: started, total: files.length, path: file.path })
 
@@ -589,6 +600,8 @@ export async function saveLocalBytes(
       await writeFile(pathOptions.path, content)
     }
     rememberStaticAssetSyncMarker(marker)
+    // Fork（almanac ALMNC-85.4）：同步來的 MOC 記成 App 寫入，不當成 Obsidian 手動編輯（設計 2.11 第一層）。
+    noteSyncWrite(path, content)
     return true
   }, workspaceRoot)
 }
@@ -668,6 +681,7 @@ export async function downloadRemoteBytesWithVersion(
   scope: RemoteRepositoryScope = 'workspace',
   platform?: SyncPlatform,
 ): Promise<{ content: Uint8Array; version?: string }> {
+  if (scope === 'workspace') assertSyncableWorkspaceFile(path)
   const startedAt = Date.now()
   try {
     let version: string | undefined
@@ -825,6 +839,7 @@ async function uploadRemoteContent(
   target?: SyncPlatform,
   beforeWrite?: () => Promise<void>,
 ): Promise<string> {
+  if (scope === 'workspace') assertSyncableWorkspaceFile(path)
   const startedAt = Date.now()
   const bytes = typeof content === 'string'
     ? new TextEncoder().encode(content).byteLength

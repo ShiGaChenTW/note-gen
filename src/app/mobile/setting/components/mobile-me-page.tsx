@@ -9,11 +9,14 @@ import { Store } from '@tauri-apps/plugin-store'
 import { platform } from '@tauri-apps/plugin-os'
 
 import { ActivityHeatmap } from '@/components/activity/activity-heatmap'
+import { PendingSelfHostedSetup } from '@/app/core/setting/sync/components/pending-self-hosted-setup'
 import { Button } from '@/components/ui/button'
+import { usePendingSelfHostedSetup } from '@/hooks/use-pending-self-hosted-setup'
 import { loadActivityCalendarData } from '@/lib/activity'
 import type { ActivityCalendarData, ActivityDaySummary } from '@/lib/activity/types'
 import { SyncStateEnum, type UserInfo } from '@/lib/sync/github.types'
 import { getOptionalSyncRepoName } from '@/lib/sync/repo-utils'
+import { getGiteaConnection } from '@/lib/sync/gitea-connection'
 import { testS3Connection } from '@/lib/sync/s3'
 import { testWebDAVConnection } from '@/lib/sync/webdav'
 import { testCloudFolderConnection } from '@/lib/sync/cloud-folder'
@@ -96,6 +99,7 @@ export function MobileMePage({
   const restoredScrollRef = useRef(false)
   const refreshOnMountRef = useRef(refreshOnMount)
   const settingsReady = useSettingsHydrationStore(state => state.status === 'ready')
+  const pendingSetupProfileId = usePendingSelfHostedSetup(!embedded && settingsReady)
 
   const {
     primaryBackupMethod,
@@ -104,6 +108,7 @@ export function MobileMePage({
     giteeCustomSyncRepo,
     gitlabCustomSyncRepo,
     giteaCustomSyncRepo,
+    giteaConnectionRevision,
   } = useSettingStore()
   const {
     userInfo,
@@ -121,6 +126,7 @@ export function MobileMePage({
   } = useSyncStore()
 
   async function refreshActivity() {
+    if (!settingsReady) return
     setLoading(true)
     try {
       const nextData = await loadActivityCalendarData()
@@ -141,7 +147,7 @@ export function MobileMePage({
   }
 
   useEffect(() => {
-    if (!refreshOnMountRef.current) return
+    if (!refreshOnMountRef.current || !settingsReady) return
     if (
       mobileActivityCache
       && Date.now() - mobileActivityCacheTime < MOBILE_ACTIVITY_CACHE_TTL
@@ -149,7 +155,7 @@ export function MobileMePage({
       return
     }
     refreshActivity()
-  }, [])
+  }, [settingsReady])
 
   useEffect(() => {
     if (!refreshOnMountRef.current || !settingsReady) return
@@ -279,31 +285,26 @@ export function MobileMePage({
             return
           }
           case 'gitea': {
-            const accessToken = await store.get<string>('giteaAccessToken')
-            if (!isCurrent() || !accessToken) return
+            const { token, revision } = await getGiteaConnection()
+            if (!isCurrent() || !token) return
 
             syncState.setGiteaSyncRepoState(SyncStateEnum.checking)
 
-            const [{ getUserInfo, checkSyncRepoState }, repoName] = await Promise.all([
-              import('@/lib/sync/gitea'),
-              getOptionalSyncRepoName('gitea'),
-            ])
+            const { getUserInfo, checkSyncRepoState } = await import('@/lib/sync/gitea')
             if (!isCurrent()) return
-            const user = await getUserInfo()
-            if (!isCurrent()) return
-            if (!cancelled && user) {
-              syncState.setGiteaUserInfo(user)
-              await settingState.setGiteaUsername(user.login)
-            }
-            if (!isCurrent()) return
+            const user = await getUserInfo(revision)
+            await settingState.refreshGiteaConnection()
+            const repoName = await getOptionalSyncRepoName('gitea')
+            if (!isCurrent() || (await getGiteaConnection()).revision !== revision) return
+            syncState.setGiteaUserInfo(user)
 
             if (!repoName) {
               syncState.setGiteaSyncRepoState(SyncStateEnum.fail)
               return
             }
 
-            const repo = await checkSyncRepoState(repoName)
-            if (!isCurrent()) return
+            const repo = await checkSyncRepoState(repoName, revision)
+            if (!isCurrent() || (await getGiteaConnection()).revision !== revision) return
 
             if (repo) {
               syncState.setGiteaSyncRepoInfo(repo)
@@ -391,6 +392,7 @@ export function MobileMePage({
     giteeCustomSyncRepo,
     gitlabCustomSyncRepo,
     giteaCustomSyncRepo,
+    giteaConnectionRevision,
   ])
 
   useLayoutEffect(() => {
@@ -511,6 +513,8 @@ export function MobileMePage({
         initial={embedded && animateEntrance && !reduceMotion ? "hidden" : false}
         animate="visible"
       >
+        {pendingSetupProfileId && <PendingSelfHostedSetup profileId={pendingSetupProfileId}
+          onContinue={() => router.push('/mobile/setting/pages/sync')} />}
         <motion.div variants={embeddedItemVariants}>
           <MobileUpdateSettings />
         </motion.div>

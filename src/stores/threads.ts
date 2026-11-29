@@ -9,7 +9,11 @@ import {
   assignTag, claimDraftTag, loadTagMap, saveTagMap, tagAfterCommanderJoins, tagOf, type ThreadTag, type ThreadTagMap,
 } from '@/lib/threads/tags'
 import { threadKey as keyOf } from '@/lib/threads/projects'
+import { archiveProject, findArchivedProject, restoreProject, type ArchivedProjectMap } from '@/lib/projects/archive'
+import { createProjectArchiveDeps, loadArchivedProjects, saveArchivedProjects } from '@/lib/projects/archive-io'
 import type { Conversation } from '@/db/conversations'
+import { isResearchThreadCard, openResearchInWorkbench } from '@/lib/research-map/open-workbench'
+import emitter from '@/lib/emitter'
 import useCollectStore from './collect'
 import useHomeStore from './home'
 import useInboxStore from './inbox'
@@ -28,6 +32,16 @@ interface ThreadsState {
   renameProject: (from: string, to: string) => Promise<void>
   removeProject: (project: string) => Promise<void>
 
+  /** Fork（almanac ALMNC-89）：已結束（封存）的專案。 */
+  archivedProjects: ArchivedProjectMap
+  /** 結束專案：封存同名專案筆記、從進行中清單與目前脈絡移走；對話與分組留著。回傳封存了幾則專案筆記。 */
+  endProject: (project: string, options?: { notePath?: string }) => Promise<{ notes: number, failed: string[] }>
+  /**
+   * 取消封存：專案筆記改回原本的狀態、回到進行中清單。
+   * 沒有封存紀錄（例如在屬性面板手動改成 archived）但給了 notePath：只把那篇的 archived 拿掉。
+   */
+  reopenProject: (project: string, options?: { notePath?: string }) => Promise<{ failed: string[] }>
+
   /** Fork（almanac ALMNC-54.4）：對話 key → 查詢／處理／日程。沒有的就是預設「處理」（lib/threads/tags.ts）。 */
   tagMap: ThreadTagMap
   setTag: (conversation: ConversationRef, tag: ThreadTag) => Promise<void>
@@ -40,6 +54,11 @@ interface ThreadsState {
   /** Scott 對「要不要轉給指揮官？」回答「不用」的訊息 id；只放記憶體。 */
   transferDismissed: number[]
   dismissTransfer: (chatId: number) => void
+  /** Fork（almanac ALMNC-91）：專家判斷需要外部資料的回答 id（expert_suggest_commander）；只放記憶體。不用時也記在 transferDismissed。 */
+  expertHandoffs: number[]
+  flagExpertHandoff: (chatId: number) => void
+  /** Scott 同意把專家答不了的問題轉給指揮官：標籤改成處理，再把帶著原問題的訊息（message）送給指揮官。 */
+  handExpertQuestionToCommander: (conversation: ConversationRef, chatId: number, message: string) => Promise<void>
 
   mode: ThreadGroupMode
   setMode: (mode: ThreadGroupMode) => void
@@ -90,13 +109,42 @@ const useThreadsStore = create<ThreadsState>((set, get) => {
     projectsLoaded: false,
     loadProjects: async () => {
       if (get().projectsLoaded) return
-      const [map, tags] = await Promise.all([loadProjectMap(), loadTagMap()])
+      const [map, tags, archived] = await Promise.all([loadProjectMap(), loadTagMap(), loadArchivedProjects()])
       // 載入期間使用者可能已經移動過對話：以已有的為準
-      set(state => ({ projectMap: { ...map, ...state.projectMap }, tagMap: { ...tags, ...state.tagMap }, projectsLoaded: true }))
+      set(state => ({
+        projectMap: { ...map, ...state.projectMap },
+        tagMap: { ...tags, ...state.tagMap },
+        archivedProjects: { ...archived, ...state.archivedProjects },
+        projectsLoaded: true,
+      }))
     },
     moveToProject: async (key, project) => persist(assignProject(get().projectMap, key, project)),
     renameProject: async (from, to) => persist(renameProject(get().projectMap, from, to)),
     removeProject: async project => persist(dropProject(get().projectMap, project)),
+
+    archivedProjects: {},
+    endProject: async (project, options) => {
+      // 先確定封存清單讀回來了，免得只用這一筆蓋掉 store.json 裡的整張表。
+      await get().loadProjects()
+      const { record, failed } = await archiveProject(project, createProjectArchiveDeps(), options?.notePath ? [options.notePath] : [])
+      const next = { ...get().archivedProjects, [record.name]: record }
+      set({ archivedProjects: next })
+      await saveArchivedProjects(next)
+      return { notes: record.notes.length, failed }
+    },
+    reopenProject: async (project, options) => {
+      await get().loadProjects()
+      const record = findArchivedProject(get().archivedProjects, project)
+      if (!record) {
+        if (!options?.notePath) return { failed: [] }
+        return restoreProject({ name: project, archivedAt: 0, notes: [{ path: options.notePath, previousStatus: null }], context: [] }, createProjectArchiveDeps())
+      }
+      const next = { ...get().archivedProjects }
+      delete next[record.name]
+      set({ archivedProjects: next })
+      await saveArchivedProjects(next)
+      return restoreProject(record, createProjectArchiveDeps())
+    },
 
     tagMap: {},
     setTag: async (conversation, tag) => persistTags(assignTag(get().tagMap, keyOf(conversation), tag)),
@@ -114,6 +162,14 @@ const useThreadsStore = create<ThreadsState>((set, get) => {
     },
     transferDismissed: [],
     dismissTransfer: chatId => set(state => ({ transferDismissed: [...state.transferDismissed, chatId] })),
+    expertHandoffs: [],
+    flagExpertHandoff: chatId => set(state => state.expertHandoffs.includes(chatId) ? state : { expertHandoffs: [...state.expertHandoffs, chatId] }),
+    handExpertQuestionToCommander: async (conversation, chatId, message) => {
+      // 先收起這則提示（同一則訊息不再問），標籤改成處理後送出：右側欄照標籤找指揮官回答（lib/router/sidebar.ts restoreSidebarRoute）。
+      get().dismissTransfer(chatId)
+      await get().commanderJoins(conversation)
+      emitter.emit('quick-prompt-send', message)
+    },
 
     mode: 'project',
     setMode: mode => set({ mode }),
@@ -148,6 +204,12 @@ const useThreadsStore = create<ThreadsState>((set, get) => {
         undoers.delete(card.id)
         const next: DirectEditCardData = { ...card, status: ok ? 'undone' : 'stale' }
         set(state => ({ cards: { ...state.cards, [chatId]: (state.cards[chatId] ?? []).map(entry => entry.id === cardId ? next : entry) } }))
+        return
+      }
+      // Fork（almanac ALMNC-96.8）：研究卡（含找不到對應提案的研究參照）只導向工作台：接受、放棄、復原都不在這裡做，也不改本地卡。
+      if (card.type === 'proposal' && isResearchThreadCard(card, useCollectStore.getState().items)) {
+        get().hide()
+        openResearchInWorkbench(threadProposalKey(card))
         return
       }
       // 提案卡連著收集頁的提案時，接受／放棄走收集頁的流程（會寫筆記檔或今日日誌）。

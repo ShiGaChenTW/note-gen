@@ -1,10 +1,11 @@
 import mitt from 'mitt'
 import type { Editor } from '@tiptap/core'
-import type { OnboardingStepId } from '@/app/core/main/editor/onboarding-state'
 import type { CanvasDocument } from '@/types/canvas'
+import type { WikiRelatedFilesRequest } from '@/components/wiki/wiki-related-files'
 
 // 定义事件类型
 interface Events {
+  'wiki-show-related-files': WikiRelatedFilesRequest;
   'workspace-file-changed': {
     kind: 'created' | 'changed' | 'deleted' | 'moved' | 'rescan'
     path: string
@@ -23,6 +24,16 @@ interface Events {
     resolve: (ready: boolean) => void
   };
   'plugin-records-changed': undefined;
+  /** Fork（almanac ALMNC-84.4）：最近刪除項目變動（移入、還原、永久刪除、過期清理）。 */
+  'trash-changed': undefined;
+  /** Fork（almanac ALMNC-85.2）：V3 同步把遠端資料寫進本機（畫面上的 store 要重新載入，設計 6 風險 6）。 */
+  'almanac-sync-applied': { tables: string[] };
+  /** Fork（almanac ALMNC-85.2）：V3 同步狀態（開關、主力裝置、首次同步）變動。 */
+  'almanac-sync-state-changed': undefined;
+  /** Fork（almanac ALMNC-84.8）：待 Scott 確認的遠端同步刪除項目變動。 */
+  'pending-sync-deletions-changed': undefined;
+  // Fork（almanac ALMNC-85.3）：V3 同步的確認卡（Scott 的偏好、soul、rules 同段衝突）有變動。
+  'almanac-sync-conflicts-changed': undefined;
   /** Fork（almanac ALMNC-69.3）：收起所有蓋在編輯器上的全頁畫面（從新增資料源對話框開新文件時）。 */
   'show-editor': undefined;
   'searchAndScroll': string;
@@ -33,6 +44,8 @@ interface Events {
   'editor-mode-changed': string;
   'external-content-update': string;
   'editor-content-from-remote': { content: string };
+  'editor-external-change-preserved': { path: string; fileName: string };
+  'editor-save-failed': { path: string };
   'editor-file-content-updated': { path: string; content: string };
   'editor-file-path-changed': { oldPath: string; newPath: string; content?: string };
   'editor-file-close': { path: string };
@@ -59,8 +72,6 @@ interface Events {
   'toolbar-reset-selected-text': unknown;
   'quickRecordText': unknown;
   'quickRecordTextHandler': { prefillText?: string } | undefined;
-  'onboarding-record-prefill-changed': { prefillText?: string } | undefined;
-  'onboarding-step-complete': { step: OnboardingStepId; filePath?: string };
   'openWindow': unknown;
   'immediate-pull-needed': { type: string; path: string; hash: string; filePath: string } | { type: string; filePath: string } | { filePath: string; isRemoteFile: boolean };
   'getSettingModelList': unknown;
@@ -113,6 +124,7 @@ interface Events {
     workspacePath: string
     localSha?: string
     remoteSha?: string
+    remoteSnapshot?: { version: string | null; metadataKey: string }
     force?: boolean
   };
   'revertChat': unknown;
@@ -221,7 +233,8 @@ interface Events {
   };
   'editor-agent-diff-clear': void;
   'mobile-editor-toggle-outline': void;
-  'editor-search-trigger': void;
+  'editor-search-trigger': void | { filePath: string };
+  'record-editor-save-requested': { markId: number };
   // Fork（almanac）：V3 筆記工具列的「版本歷史」按鈕，打開使用中編輯器狀態列上同一個版本歷史面板。
   'editor-open-version-history': void;
   'editor-can-undo-redo': { resolve: (can: { undo: boolean; redo: boolean }) => void };

@@ -1,9 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import Image from 'next/image'
+import { CanvasThumbnail } from '@/app/core/main/canvas/canvas-thumbnail'
 import { useRouter } from 'next/navigation'
-import { convertFileSrc } from '@tauri-apps/api/core'
 import {
   BrainCircuit,
   CalendarDays,
@@ -23,6 +22,16 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { MobileMeSheet } from '@/app/mobile/components/mobile-me-sheet'
 import { MobileActionDrawer } from '@/app/mobile/components/mobile-action-drawer'
@@ -51,12 +60,11 @@ import {
 } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { canvasDocumentToSvg } from '@/lib/canvas/static-export'
 import { isAutoDataSyncProviderConfigured } from '@/lib/sync/auto-data-sync-queue'
 import useCanvasStore from '@/stores/canvas'
 import useChatStore from '@/stores/chat'
 import useSettingStore from '@/stores/setting'
-import type { CanvasProject, CanvasProjectType } from '@/types/canvas'
+import type { CanvasProjectSummary, CanvasProjectType } from '@/types/canvas'
 
 const TEMPLATE_ICONS = {
   blank: FilePlus2,
@@ -69,35 +77,6 @@ const TEMPLATE_ICONS = {
 } satisfies Record<CanvasProjectType, typeof FilePlus2>
 
 let mobileCanvasScrollTop = 0
-
-function MobileCanvasThumbnail({ project }: { project: CanvasProject }) {
-  const fallback = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(canvasDocumentToSvg(project.document))}`
-  const repairThumbnail = useCanvasStore(state => state.repairThumbnail)
-  const [failedSourceKey, setFailedSourceKey] = useState<string | null>(null)
-  const thumbnailSourceKey = `${project.thumbnailPath || 'missing'}:${project.thumbnailRevision || project.updatedAt}`
-  const fallbackActive = failedSourceKey === thumbnailSourceKey
-  const source = project.thumbnailPath && !fallbackActive
-    ? `${convertFileSrc(project.thumbnailPath)}?v=${project.thumbnailRevision || project.updatedAt}`
-    : fallback
-
-  return (
-    <span className="relative block aspect-[4/3] w-full overflow-hidden border-b bg-muted/20">
-      <Image
-        src={source}
-        alt=""
-        fill
-        unoptimized
-        sizes="(min-width: 700px) 30vw, 50vw"
-        className="object-contain p-2"
-        onError={() => {
-          if (fallbackActive || !project.thumbnailPath) return
-          setFailedSourceKey(thumbnailSourceKey)
-          void repairThumbnail(project.id)
-        }}
-      />
-    </span>
-  )
-}
 
 interface MobileCanvasPageProps {
   preview?: boolean
@@ -119,8 +98,9 @@ export function MobileCanvasPage({ preview = false }: MobileCanvasPageProps = {}
   const sortMode = useSettingStore(state => state.canvasManagerSortMode)
   const setSortMode = useSettingStore(state => state.setCanvasManagerSortMode)
   const [templateOpen, setTemplateOpen] = useState(false)
-  const [editingProject, setEditingProject] = useState<CanvasProject | null>(null)
+  const [editingProject, setEditingProject] = useState<CanvasProjectSummary | null>(null)
   const [editingTitle, setEditingTitle] = useState('')
+  const [pendingDelete, setPendingDelete] = useState<CanvasProjectSummary | null>(null)
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -236,6 +216,13 @@ export function MobileCanvasPage({ preview = false }: MobileCanvasPageProps = {}
                 selected: sortMode === 'name',
                 onSelect: () => setSortMode('name'),
               },
+              {
+                key: 'trash',
+                label: t('trash'),
+                icon: <Trash2 />,
+                separatorBefore: true,
+                onSelect: () => router.push('/mobile/setting/pages/trash'),
+              },
             ]}
           />
         </div>
@@ -282,7 +269,7 @@ export function MobileCanvasPage({ preview = false }: MobileCanvasPageProps = {}
                     className="w-full min-w-0 overflow-hidden rounded-xl border bg-card text-left transition-colors active:bg-accent"
                     onClick={() => void handleOpen(project.id)}
                   >
-                    <MobileCanvasThumbnail project={project} />
+                    <CanvasThumbnail project={project} mobile />
                     <span className="block truncate px-2.5 py-2 text-xs font-medium">{project.title}</span>
                     {project.pinnedAt ? (
                       <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-md bg-background/85 p-1 text-ink">
@@ -330,7 +317,7 @@ export function MobileCanvasPage({ preview = false }: MobileCanvasPageProps = {}
                           key: 'delete',
                           label: t('delete'),
                           icon: <Trash2 />,
-                          onSelect: () => handleDelete(project.id),
+                          onSelect: () => setPendingDelete(project),
                           destructive: true,
                           separatorBefore: true,
                         },
@@ -362,6 +349,31 @@ export function MobileCanvasPage({ preview = false }: MobileCanvasPageProps = {}
           </Button>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
+
+      <AlertDialog open={Boolean(pendingDelete)} onOpenChange={open => { if (!open) setPendingDelete(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('deleteDialog.title')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete ? t('deleteDialog.description', { title: pendingDelete.title }) : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('deleteDialog.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                if (pendingDelete) {
+                  void handleDelete(pendingDelete.id)
+                  setPendingDelete(null)
+                }
+              }}
+            >
+              {t('deleteDialog.confirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

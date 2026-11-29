@@ -33,7 +33,18 @@
         },
         {
           "path": "**"
+        },
+        {
+          "path": "**/.almanac-trash"
+        },
+        {
+          "path": "**/.almanac-trash/**"
         }
+      ],
+      "deny": [
+        { "path": "$APPDATA/.notegen-sync-credentials" },
+        { "path": "$APPDATA/.notegen-sync-credentials/**" },
+        { "path": "$APPDATA/.notegen-sync-credentials/.*" }
       ]
     },
     {

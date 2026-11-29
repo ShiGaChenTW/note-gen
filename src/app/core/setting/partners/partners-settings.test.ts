@@ -68,7 +68,7 @@ describe('夥伴分頁的登記與可見性', () => {
   })
 
   it('設定對話框、行動版都有夥伴頁面', () => {
-    expect(source('components/settings-dialog.tsx')).toMatch(/partners: PartnersSettingPage/)
+    expect(source('components/settings-dialog-tabs.tsx')).toMatch(/partners: PartnersSettingPage/)
     expect(existsSync(join(SETTING, '../../mobile/setting/pages/partners/page.tsx'))).toBe(true)
   })
 

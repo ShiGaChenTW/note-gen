@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// almanac ALMNC-83.1 驗收 #2：新介面（V3）手機對話標頭看不到 Wiki 按鈕；classic 照舊。
+// almanac ALMNC-83.1 驗收 #2：新介面（V3）手機對話標頭看不到 Wiki 按鈕。
+// 上游 NoteGen 0.40（dev 94f62dd2）把這顆按鈕整個拿掉，classic 也不再有；這裡改驗兩種介面都沒有。
 // 隱藏只是不畫按鈕：不呼叫任何 wiki 刪除或清理，Wiki 資料夾留著。
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -87,23 +88,15 @@ it('V3：手機對話標頭沒有 Wiki 按鈕，其他按鈕照常', async () =>
   expectNoWikiDeletion()
 })
 
-it('classic：手機對話標頭有 Wiki 按鈕，按下開 Wiki 資料夾', async () => {
+it('classic 也沒有 Wiki 按鈕（上游已移除），classic ↔ V3 來回切不刪 wiki 資料', async () => {
   useUiModeStore.setState({ mode: 'classic' })
   await render()
-  const button = wikiButton() as HTMLButtonElement | null
-  expect(button).not.toBeNull()
-  await act(async () => button!.click())
-  expect(spies.openFolder).toHaveBeenCalledTimes(1)
-  expectNoWikiDeletion()
-})
-
-it('classic → V3 → classic 來回切：按鈕只是隱藏又回來，過程不刪 wiki 資料', async () => {
-  useUiModeStore.setState({ mode: 'classic' })
-  await render()
-  expect(wikiButton()).not.toBeNull()
+  expect(searchButton()).not.toBeNull()
+  expect(wikiButton()).toBeNull()
   await act(async () => useUiModeStore.setState({ mode: 'v3' }))
   expect(wikiButton()).toBeNull()
   await act(async () => useUiModeStore.setState({ mode: 'classic' }))
-  expect(wikiButton()).not.toBeNull()
+  expect(wikiButton()).toBeNull()
+  expect(spies.openFolder).not.toHaveBeenCalled()
   expectNoWikiDeletion()
 })

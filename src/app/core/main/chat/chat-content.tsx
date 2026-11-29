@@ -4,6 +4,7 @@ import useTagStore from '@/stores/tag'
 import { BotMessageSquare, ChevronDown, Drama, X, Loader2, QuoteIcon, MessageCircle, ArrowDown } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Chat } from '@/db/chats'
+import type { RagSourceDetail } from '@/types/knowledge'
 import ChatPreview from './chat-preview'
 import './chat.css'
 import { useChatV3 } from './chat-v3'
@@ -52,6 +53,7 @@ import { ChatUiMessages } from '@/components/chat-ui/chat-ui-messages'
 import { ChatResponse } from '@/components/chat-ui/chat-response'
 import { JobMessages } from '../jobs/job-result'
 import { ThreadMessageCards } from '../threads/thread-cards'
+import { ExpertHandoffPrompt } from '../threads/expert-handoff'
 import { CommanderSpeaker } from './commander-name' // Fork（almanac ALMNC-54.7）
 
 interface DisplayedConversationCompaction {
@@ -395,24 +397,7 @@ const Message = React.memo(function Message({ chat }: { chat: Chat }) {
   const ragSourceDetails = useMemo(() => {
     if (!chat.ragSourceDetails) return []
     try {
-      return JSON.parse(chat.ragSourceDetails) as Array<{
-        filepath: string
-        filename: string
-        content: string
-        sourceKey?: string
-        sourceType?: 'article' | 'record' | 'canvas'
-        sourceId?: string
-        locator?: {
-          filePath?: string
-          markId?: number
-          tagId?: number
-          canvasId?: string
-          nodeIds?: string[]
-        }
-        updatedAt?: number
-        evidenceKind?: 'wiki' | 'source'
-        wikiPageId?: string
-      }>
+      return JSON.parse(chat.ragSourceDetails) as RagSourceDetail[]
     } catch {
       return []
     }
@@ -664,6 +649,8 @@ const Message = React.memo(function Message({ chat }: { chat: Chat }) {
             />
             {!chat.agentHistory && !isLiveAgentVisible && <ChatUiMessages chat={chat} />}
             <ThreadMessageCards chatId={chat.id} />
+            {/* Fork（almanac ALMNC-91）：專家判斷需要外部資料時，在回答下面問要不要轉給指揮官 */}
+            {!isGeneratingMessage && <ExpertHandoffPrompt chatId={chat.id} />}
             {!isGeneratingMessage && (
               <MessageControl chat={chat}>
                 <MarkText chat={chat} />

@@ -23,6 +23,7 @@
       "expert": "專家",
       "secretary": "秘書",
       "researcher": "研究員",
+      "advisor": "顧問",
       "expertOf": "{domain}專家"
     },
     "tools": {
@@ -75,6 +76,7 @@
       "correctsEntry": "更正 #{id}",
       "sourceConversation": "對話 {ref}",
       "sourceProposal": "提案 {ref}",
+      "sourceMcp": "外部 MCP {ref}",
       "scott": "Scott",
       "system": "系統",
       "preferences": "Scott 的偏好",
@@ -92,16 +94,17 @@
         "reported": "回報",
         "corrected": "更正",
         "undone": "復原",
+        "deleted": "刪除",
         "repaired": "系統修復"
       },
-      "undoWindowHint": "7 天內的變更可以復原。",
+      "undoWindowHint": "30 天內的變更可以復原。",
       "sourceDirect": "直接操作",
       "undo": "復原",
       "undoBatch": "撤回這次整理",
       "undoing": "復原中…",
       "undoneMark": "已復原",
       "undoDone": "已復原。",
-      "undoExpired": "已超過 7 天，不能復原。",
+      "undoExpired": "已超過 30 天，不能復原。",
       "undoFailed": "復原失敗，沒有覆蓋任何內容。",
       "repair": {
         "assign": "補上身分編號",
@@ -111,7 +114,11 @@
         "relink": "依新檔名改了 {links} 個連結",
         "clock": "時鐘可能有誤，請檢查系統時間",
         "held": "有 {count} 個筆記沒有身分編號，數量多所以沒有自動補，請用遷移工具預覽後套用"
-      }
+      },
+      "fromDevice": "來自 {name}",
+      "otherDevice": "另一台裝置",
+      "pendingConversation": "另一台的對話（尚未同步）",
+      "waitSync": "另一台的操作，等同步完成再復原"
     }
   },
   "agentDiffNavigation": {
@@ -526,7 +533,8 @@
         "autostart": {
           "title": "開機啟動",
           "desc": "登入系統後自動啟動 Almanac Notes",
-          "error": "無法更新開機啟動設定"
+          "error": "無法更新開機啟動設定",
+          "pocUnavailable": "研究 PoC 版本不提供開機自動啟動"
         },
         "autostartMinimized": {
           "title": "自動啟動後隱藏主視窗",
@@ -717,6 +725,15 @@
         "uiMode": {
           "title": "新介面（V3）",
           "desc": "開啟時使用 Almanac V3 的單色外觀與新頁面；關閉則回到原本的外觀，新頁面隱藏。"
+        },
+        "docSwitcher": {
+          "title": "文件切換樣式",
+          "desc": "同時開多篇文件時，用哪種方式切換。",
+          "options": {
+            "folder": "資料夾標籤",
+            "stack": "上方疊列",
+            "fan": "斜向錯開"
+          }
         }
       },
       "tools": {
@@ -757,6 +774,7 @@
       "stopped": "未執行",
       "enableTitle": "啟用瀏覽器剪藏",
       "enableDesc": "允許本機瀏覽器擴充功能自動連線、讀取標籤並儲存記錄。",
+      "pocUnavailable": "研究 PoC 版本不啟動瀏覽器剪藏服務，避免搶走正式版的擴充功能連線。",
       "installTitle": "安裝瀏覽器擴充功能",
       "installDesc": "前往 NoteGen 官網下載頁，取得 Chrome 或 Edge 瀏覽器剪藏擴充功能。",
       "installAction": "前往官網下載",
@@ -1987,7 +2005,7 @@
         "memories": "記憶",
         "active": "使用中",
         "pending": "待確認",
-        "archived": "已刪除"
+        "archived": "已封存"
       },
       "form": {
         "title": "新增記憶",
@@ -2038,7 +2056,7 @@
           "promote": "提升為穩定指引",
           "demote": "取消穩定指引",
           "restore": "恢復",
-          "archive": "刪除",
+          "archive": "封存",
           "deletePermanently": "永久刪除"
         },
         "kinds": {
@@ -2054,7 +2072,7 @@
         "statuses": {
           "active": "使用中",
           "pending": "待確認",
-          "archived": "已刪除"
+          "archived": "已封存"
         },
         "filters": {
           "search": "搜尋記憶",
@@ -2072,16 +2090,17 @@
           "failed": "索引失敗"
         },
         "deleteConfirm": {
-          "title": "永久刪除這則記憶？",
-          "description": "永久刪除後無法復原。",
-          "cancel": "取消"
+          "title": "要將這則記憶移到最近刪除嗎？",
+          "description": "記憶會移到「最近刪除」，30 天內可以還原。",
+          "cancel": "取消",
+          "confirm": "移到最近刪除"
         },
         "autoCreated": "背景產生了 {count} 則記憶",
         "pendingConfirmation": "這則記憶需要確認",
         "approvedAll": "已確認全部候選",
         "savedPendingIndex": "記憶已儲存並等待索引",
         "savedPendingReview": "記憶已進入待確認佇列",
-        "archived": "記憶已刪除",
+        "archived": "記憶已封存",
         "promoted": "已加入 Agent 自訂指引",
         "demoted": "已取消穩定指引",
         "always": "一律套用",
@@ -2117,7 +2136,7 @@
         "promote": "提升為固定指引",
         "demote": "取消固定指引",
         "restore": "還原",
-        "archive": "刪除",
+        "archive": "封存",
         "deletePermanently": "永久刪除"
       },
       "kinds": {
@@ -2133,7 +2152,7 @@
       "statuses": {
         "active": "使用中",
         "pending": "待確認",
-        "archived": "已刪除"
+        "archived": "已封存"
       },
       "filters": {
         "search": "搜尋記憶",
@@ -2151,16 +2170,17 @@
         "failed": "建立索引失敗"
       },
       "deleteConfirm": {
-        "title": "要永久刪除這則記憶嗎？",
-        "description": "永久刪除後無法還原。",
-        "cancel": "取消"
+        "title": "要將這則記憶移到最近刪除嗎？",
+        "description": "記憶會移到「最近刪除」，30 天內可以還原。",
+        "cancel": "取消",
+        "confirm": "移到最近刪除"
       },
       "autoCreated": "已在背景建立 {count} 則記憶",
       "pendingConfirmation": "這則記憶需要確認",
       "approvedAll": "已確認所有候選記憶",
       "savedPendingIndex": "已儲存記憶，將在背景建立索引",
       "savedPendingReview": "已將記憶加入待確認清單",
-      "archived": "已刪除記憶",
+      "archived": "已封存記憶",
       "promoted": "已加入 Agent 自訂指引",
       "demoted": "已取消固定指引",
       "always": "一律套用",
@@ -2270,7 +2290,9 @@
       "desc": "先記錄，再整理。",
       "resourcesTitle": "資源與支援",
       "resourcesDesc": "查看文件、版本記錄，或進入社群回饋問題。",
-      "licenseText": "開源專案 · GitHub · GPL-3.0",
+      "forkAttribution": "Almanac Notes 改自 codexu/note-gen。© 2025 codexu。本軟體不提供任何擔保。",
+      "licenseLabel": "授權",
+      "sourceCode": "原始碼",
       "version": "Almanac Notes v{version}",
       "checkReleases": "查詢歷史版本",
       "language": "語言",
@@ -2417,11 +2439,69 @@
       },
       "selfHosted": {
         "title": "自行架設",
+        "accountUnavailable": "帳號資訊暫不可用",
+        "currentSyncAccount": "目前同步帳號 · {login}",
+        "currentLinkedAccount": "目前連結帳號 · {login}",
+        "pendingAccount": "待切換帳號 · {login}",
+        "signInAgain": "重新登入",
+        "reauthenticationAccountHint": "請重新登入 {login} 以繼續。瀏覽器若已登入其他帳號，請先在瀏覽器裡切換帳號。",
+        "reauthenticationAccountMismatch": "剛才授權的是其他帳號。請在瀏覽器中切換到此處顯示的帳號，再重新授權。",
+        "initializeServer": "開啟頁面初始化伺服器",
+        "serverCheckFailedHint": "檢查網路和伺服器位址，然後重新檢查。",
+        "serverNotReadyHint": "伺服器可以連線，但暫時無法提供同步。請檢查部署狀態或聯絡管理員，再重新檢查。",
+        "serverProtocolMismatchHint": "更新 Almanac Notes 或自建伺服器到相容版本，再重新檢查。",
+        "serviceUnavailableHint": "確認伺服器已啟動且本裝置能存取它，然後重試。已儲存的改動會在連線恢復後繼續同步。",
+        "editServerAddress": "修改伺服器位址",
+        "cancelSetup": "放棄待設定連線",
+        "cancelSetupDescription": "這會結束本次設定。已綁定的帳號和本機資料可以繼續使用。",
+        "cancelSetupConfirm": "放棄設定",
+        "setupCancelledToast": "已放棄本次同步設定",
+        "keepConnection": "保留連線",
+        "initialLibraryChoose": "選擇雲端工作區",
+        "initialLibraryRequired": "無法自動確定目標，請選擇一個雲端工作區。",
+        "initialLibraryAutomaticExisting": "自動使用 {name}",
+        "initialLibraryAutomaticNew": "確認後建立雲端工作區",
+        "initialLibraryBoundToOtherAccount": "{name}（已關聯本機另一個同步帳號）",
+        "personalDataLoading": "正在讀取個人資料選項…",
+        "personalDataLoadFailed": "暫時無法讀取個人資料選項。請重試。",
+        "personalDataEnabledCount": "已開啟 {enabled}/{total} 項",
+        "officialSource": "官方同步（測試版）",
+        "customSource": "自建伺服器",
+        "serviceSource": "選擇同步服務",
+        "changeConnection": "切換服務或帳號",
+        "officialDescription": "使用 NoteGen 官方測試服務，在多台裝置間同步資料庫和個人資料。",
+        "officialServiceDetails": "檢視測試服務說明",
+        "checkServer": "檢測伺服器",
+        "serverCheckPassed": "伺服器可用",
+        "serverCheckFailed": "伺服器檢測失敗",
+        "serverNotReady": "伺服器未就緒",
+        "serverProtocolMismatch": "同步協議不相容",
+        "serverSetupRequired": "伺服器待初始化",
+        "openAccountPage": "開啟帳號頁面",
+        "registerInBrowser": "註冊",
+        "invitationRegistrationHint": "在瀏覽器開啟管理員發來的邀請連結。註冊後回到 Almanac Notes 登入。",
+        "closedRegistrationHint": "伺服器已關閉新帳號註冊。已有帳號可登入。",
+        "associatedAccount": "已連結帳號 {login}",
+        "manageDevices": "管理裝置",
+        "waitingForBrowser": "在瀏覽器中確認裝置關聯",
+        "deviceCode": "驗證碼 {code}，剩餘 {seconds} 秒",
+        "reopenBrowser": "重新開啟瀏覽器",
+        "copyDeviceCode": "複製驗證碼",
+        "copyRequestId": "複製請求 ID {id}",
+        "copied": "已複製",
+        "authorizationDenied": "瀏覽器已拒絕此裝置授權。",
+        "authorizationExpired": "裝置授權已過期，請重新發起瀏覽器連線。",
+        "authorizationInProgress": "已有一次登入正在等待完成。",
+        "credentialsInvalid": "使用者名稱或密碼有誤。",
+        "totpRequired": "請輸入驗證器中的六位驗證碼。",
+        "officialOriginMismatch": "官方同步服務返回了異常地址，連線已停止。",
+        "browserUnavailable": "伺服器未開啟瀏覽器授權，請使用帳號密碼連線。",
         "experimentalWarningTitle": "自行架設同步仍處於實驗階段",
         "experimentalWarningDescription": "此功能可能存在未知缺陷，目前無法保證同步過程及遠端儲存中的資料安全。",
         "experimentalBackupTitle": "使用前請先備份",
         "experimentalBackupDescription": "啟用前請完整備份現有筆記庫，並在使用期間定期保留可復原的副本。請勿將自行架設同步作為重要資料的唯一備份。",
         "experimentalAcknowledge": "我已了解風險並繼續",
+        "dismissExperimentalNotice": "關閉實驗階段提醒",
         "deploymentGuide": "查看伺服器部署指南",
         "transferTarget": "選擇自己的可寫筆記庫",
         "transferToLibrary": "轉存到筆記庫",
@@ -2433,7 +2513,6 @@
         "instanceChangeDescription": "伺服器 {server} 的實例身分已變更。確認是你重設或替換伺服器後，可繼續重新登入。登入成功後會停用舊同步綁定並清除舊憑證與同步金鑰，本機筆記保留；開始同步前仍需核對資料差異。",
         "instanceChangeConfirm": "確認並重新連線",
         "instanceChangeCancel": "取消",
-        "connectedToast": "授權成功，確認資料後開始同步",
         "connectionFailed": "連線失敗",
         "disconnectedToast": "已中斷自行架設同步",
         "connectionTitle": "連線自行架設服務",
@@ -2448,6 +2527,7 @@
         "connected": "已連線",
         "browserAuthorization": "瀏覽器授權",
         "passwordLogin": "密碼登入",
+        "recentAccounts": "最近登入的帳號",
         "usePassword": "使用密碼或 TOTP",
         "reauthenticationTitle": "登入授權已失效",
         "reauthenticationDescription": "請重新進行瀏覽器授權。現有本機資料與筆記庫關聯不會被刪除。",
@@ -2487,6 +2567,15 @@
           }
         },
         "librariesTitle": "筆記庫同步",
+        "initialLibraryTitle": "首次同步的雲端工作區",
+        "initialLibraryDescription": "選擇一個你擁有的雲端工作區，與目前本機目錄關聯。確認同步前僅儲存選擇。",
+        "initialLibraryLocalRoot": "本機目錄",
+        "initialLibraryAutomatic": "自動選擇",
+        "initialLibraryLoading": "正在讀取雲端工作區…",
+        "initialLibraryUnavailable": "已選工作區不可用",
+        "initialLibraryLoadFailed": "暫時無法讀取雲端工作區。",
+        "initialLibrarySaveFailed": "暫時無法儲存工作區選擇，請重試。",
+        "initialLibraryRetry": "重新讀取",
         "librariesDescription": "雲端筆記庫與本機筆記庫一一對應。選擇其他筆記庫時會開啟其獨立的本機副本。",
         "currentWorkspaceLibrary": "目前雲端筆記庫",
         "currentWorkspacePath": "目前本機筆記庫：{path}",
@@ -2558,6 +2647,8 @@
         },
         "personalDomainDependencyHint": "關閉標籤會暫停依賴標籤的記錄、關聯筆記、畫布與訊息，關閉對話會暫停訊息。重新啟用後會補齊遠端內容。附件傳輸涵蓋 Almanac Notes 管理的本機資源，外部檔案仍須另外備份。",
         "setupReview": "確認同步內容",
+        "setupDialogTitle": "完成同步設定",
+        "setupLater": "稍後設定",
         "serverUrlHint": "填寫伺服器位址，例如 https://sync.example.com 或 http://192.168.1.10:3789。",
         "syncNeedsAttention": "部分變更尚未同步，請開啟同步狀態重試或處理衝突。",
         "technicalDetails": "技術詳細資訊",
@@ -2830,6 +2921,10 @@
         "workspaceSetupFailed": "無法建立或切換 OneDrive 筆記庫",
         "statusDisconnectedTitle": "尚未連線 OneDrive",
         "statusDisconnectedDescription": "點選連線後，Almanac Notes 會引導你完成 Microsoft 登入。",
+        "statusSignInRequiredTitle": "請重新登入 OneDrive",
+        "statusSignInRequiredDescription": "請使用原 Microsoft 帳號登入，繼續同步已有工作區。",
+        "credentialStorageUnavailable": "暫時無法存取此裝置儲存的 OneDrive 認證資訊。請解鎖裝置後重試。",
+        "signInAgain": "重新登入",
         "statusRequestingCodeTitle": "正在取得登入驗證碼",
         "statusRequestingCodeDescription": "正在向 Microsoft 請求一次性登入驗證碼。",
         "statusCodeCopiedTitle": "登入驗證碼已複製",
@@ -2954,6 +3049,16 @@
         "autoSync": "上傳/下載時會自動同步設定（排除筆記庫路徑等裝置特定設定）"
       },
       "switchPlan": {
+        "targetAccount": "目標帳號",
+        "targetService": "目標服務",
+        "editSyncScope": "修改同步範圍",
+        "returnToSetup": "返回同步設定",
+        "returnToConnection": "檢查連線設定",
+        "signInToContinue": "重新登入後繼續",
+        "searchDifferences": "搜尋差異",
+        "noMatchingDifferences": "沒有匹配的差異",
+        "showMoreDifferences": "顯示更多差異",
+        "differenceSearchCount": "顯示 {shown} / {matched} 個匹配項（共 {total} 項差異）",
         "incrementalReads": "已重用 {cached} 個檔案 · 本次下載 {downloaded} 個檔案",
         "moduleProgress": "本組已處理 {current} / {total} 個模組",
         "itemProgress": "已處理 {current} / {total} 項",
@@ -3004,6 +3109,29 @@
         "linkedModules": "關聯模組會連動選取；未選模組將暫停自動同步。",
         "nativeEngine": "先選擇本次切換的資料處理方式，再核對差異並確認。合併沿用物件同步協定；保留本機或使用遠端會按所選方向取代參與同步的資料。",
         "nativeMode": "雙向同步，保留雙方獨有內容",
+        "officialFirstSync": {
+          "upload": {
+            "action": "上傳本機內容並啟用同步",
+            "description": "伺服器暫無筆記等內容。確認後將本機參與同步的內容上傳到伺服器。"
+          },
+          "download": {
+            "action": "下載到本機並啟用同步",
+            "description": "本機暫無筆記等內容。確認後將伺服器上的內容同步到本機。"
+          },
+          "merge": {
+            "action": "合併兩端內容並啟用同步",
+            "description": "兩端都有內容。確認後會同步各自獨有的內容，並按版本處理同一項及刪除記錄。"
+          },
+          "enable": {
+            "action": "啟用雙向同步",
+            "description": "兩端暫無筆記等內容。啟用後，新內容會自動同步，偏好按現有同步設定處理。"
+          }
+        },
+        "officialMergeRequired": "Almanac Notes 官方同步使用雙向合併。請重新檢查資料並確認同步。",
+        "localLibraryFolder": "本機目錄",
+        "remoteLibrary": "目標雲端工作區",
+        "newRemoteLibrary": "確認後建立雲端工作區",
+        "initialLibraryInvalid": "選定的雲端工作區已不可用於目前目錄。請回到官方同步設定，重新選擇工作區後再檢查。",
         "nativeDescriptions": {
           "merge": "雙向同步雙方獨有內容，同名筆記嘗試合併；同一物件與刪除記錄按同步版本處理。",
           "local": "以本機參與同步的資料為準，取代遠端相同項目並刪除遠端獨有內容；保留本機內容。",
@@ -3031,6 +3159,13 @@
         "nativeBackupLocation": "應用程式資料目錄：{path}。包含原始檔案、個人資料和同步對應；復原前會另存目前狀態。",
         "nativeConnectionRequired": "請先連線自行架設伺服器，再重新掃描差異。",
         "nativeInstanceChanged": "伺服器實例身分已變更，請確認是否已重設或替換後重新連線。",
+        "nativeEpochReviewRequired": "官方服務的同步版本已變化，目前工作區已暫停同步。本機檔案和待同步改動已保留，請聯絡 Almanac Notes 支援確認恢復方案。",
+        "nativeWorkspaceProfileMismatch": "這個雲端資料庫已關聯另一個同步帳號。請選擇其他資料庫。",
+        "nativeRateLimited": "請求過於頻繁，稍後再試。",
+        "nativeMaintenance": "伺服器正在維護。本機變更已保留，服務恢復後可繼續同步。",
+        "nativeAccountQuota": "帳號同步空間已滿。請在帳號頁面釋放空間後重試。",
+        "nativeServerQuota": "伺服器同步空間不足。請聯絡維護者或稍後重試。",
+        "nativeAttachmentTooLarge": "附件超過伺服器允許的單檔案大小。請減小附件後重試。",
         "nativeLibraryRequired": "無法確定目標筆記庫，請先在自行架設設定確認筆記庫綁定，再重新掃描。",
         "nativeContinueWithoutSettings": "保留本機設定，繼續檢查",
         "nativeSkipSettingsHint": "可先暫停此連線的設定同步，保留兩端原設定，繼續檢查與遷移筆記等資料。不會刪除或重設伺服器設定，也不會復原無法解密的歷史設定。",
@@ -3172,6 +3307,7 @@
         "selfHostedInvalidResponse": "自行架設介面回應為空或格式異常（{path}）。請確認伺服器正常執行、位址指向 API 服務後重試。",
         "selfHostedAuthenticationRequired": "自行架設登入已失效（{path}），請在自行架設設定中重新授權後重試。",
         "selfHostedSecureStorageUnavailable": "系統憑證儲存空間存取失敗，自動同步已暫停。請點選「重試」重新授權。",
+        "selfHostedSessionRequired": "請登入同步帳號後繼續。",
         "emptyJsonFile": "遠端資料「{path}」傳回空內容，已停止本次同步。請檢查檔案內容或網路回應後點選重試。",
         "invalidSchemaFile": "遠端資料「{path}」的結構不符合要求，已停止本次同步。請修復檔案後點選重試，本機資料不會因此被清空。",
         "conditionalUnsupported": "目前平台或檔案版本不支援可靠的條件寫入，已停止操作。可選擇「使用遠端」僅讀取資料，或改用支援版本條件的平台。",
@@ -3265,6 +3401,21 @@
         "nativeLocalSnapshotPending": "伺服器已接受本機修改，但本機副本尚未完整復原，正在等待重試；請保留現有備份。",
         "nativeTagIdentityMissing": "此標籤缺少本機同步身分，已暫停相關項目。請重新啟動 Almanac Notes 完成本機資料初始化後重試。",
         "nativeStorageBudgetExceeded": "實例或帳號儲存預算已用盡。請聯絡管理員調整預算或清理保留資料後重試。"
+      },
+      "almanacV3": {
+        "title": "V3 跨裝置同步",
+        "desc": "資料源、夥伴、MOC 狀態等新介面資料也跟著同步（測試中）。第一次開啟前會先做一次備份；每台裝置都要先升到同一版再開。",
+        "officialServiceUnavailable": "NoteGen 官方服務不支援 V3 跨裝置同步。請使用自行架設的伺服器或其他支援的同步方式。",
+        "primary": "主力裝置：{name}",
+        "primarySelf": "主力裝置：{name}（這台）",
+        "primaryUnknown": "主力裝置：同步完成後顯示",
+        "primaryDesc": "RSS 自動抓取、指揮官自動分析、每週整理只在主力裝置跑；其他裝置照樣可以手動操作。",
+        "primaryStale": "主力裝置超過 3 天沒有同步，可以改由這台跑背景工作。",
+        "makePrimary": "改由這台跑背景工作",
+        "firstSyncPending": "第一次同步進行中：先拉、再合併、再推。",
+        "deviceWithVersion": "{name}（{version}）",
+        "outdatedDevices": "{devices}的 App 版本比這台舊，可能不認得 V3 資料。請先把那台升到最新版。",
+        "selfOutdated": "有其他裝置的 App 版本比這台新，這台可能讀不懂新的 V3 資料，請先把這台升到最新版。"
       }
     },
     "imageHosting": {
@@ -3652,8 +3803,6 @@
         "exportFailed": "匯出診斷失敗",
         "failed": "產生診斷失敗"
       },
-      "clearData": "清理資料",
-      "clearDataConfirm": "這會永久刪除系統設定、資料庫和全部記錄，且無法復原。確定繼續嗎？",
       "proxy": "代理，用於解決網路問題，設定後建議重新啟動應用程式。",
       "proxyPlaceholder": "請輸入代理地址",
       "proxyTitle": "網路代理",
@@ -3661,19 +3810,6 @@
       "systemProxyDesc": "開啟後使用系統代理；關閉後還原手動代理。模型個別設定的代理優先。",
       "proxySaveFailed": "代理設定儲存失敗，請重試。",
       "proxyLoadFailed": "代理設定載入失敗，請重新開啟設定。",
-      "clearDataTitle": "清理資料",
-      "clearDataDesc": "清理資料資訊，包括系統設定資訊、資料庫（包含記錄）。",
-      "clearFileTitle": "清理檔案",
-      "clearFileDesc": "清理檔案，包括圖片、文章。",
-      "dangerZoneTitle": "危險操作",
-      "dangerZoneDesc": "以下操作會永久刪除本機內容，執行前請確認已完成備份。",
-      "clearFilesConfirm": "這會永久刪除本機圖片、文章和暫存檔案，且無法復原。確定繼續嗎？",
-      "filesCleared": "檔案已清理",
-      "dataClearedRestartTitle": "需要重新啟動應用程式",
-      "dataClearedRestartDesc": "資料已清理，應用程式即將關閉。請重新啟動應用程式。",
-      "cancelButton": "取消",
-      "confirmClearButton": "確認清理",
-      "clearButton": "清理",
       "configFileTitle": "設定檔管理",
       "configFileDesc": "設定檔匯入與匯出，匯入設定檔將覆蓋目前設定，並且重新啟動後生效。",
       "importConfigTitle": "匯入設定檔",
@@ -4502,6 +4638,109 @@
       "pauseError": "沒有暫停「{name}」，請再試一次",
       "resumeError": "沒有繼續「{name}」，請再試一次",
       "restoreError": "沒有復原「{name}」，請重新訂閱"
+    },
+    "trash": {
+      "title": "最近刪除",
+      "desc": "所有刪除的筆記庫檔案、畫布、記錄、對話與記憶都會先移到這裡，保留 30 天後自動清除。",
+      "retentionNotice": "項目會在保留 30 天後自動永久清除。桌機與手機刪除都會進入這裡。",
+      "emptyTitle": "最近刪除是空的",
+      "emptyDescription": "目前沒有可還原的已刪除項目。",
+      "emptyFiltered": "這個分類下沒有已刪除項目。",
+      "loading": "載入中…",
+      "tabsLabel": "最近刪除分類",
+      "tabs": {
+        "all": "全部",
+        "notes": "筆記與資料夾",
+        "canvas": "畫布",
+        "records": "記錄",
+        "conversations": "對話",
+        "memories": "記憶"
+      },
+      "types": {
+        "file": "檔案",
+        "folder": "資料夾",
+        "canvas": "畫布",
+        "mark": "記錄",
+        "conversation": "對話",
+        "memory": "記憶",
+        "tag": "標籤",
+        "source": "資料源",
+        "rss-feed": "RSS 訂閱",
+        "agent": "夥伴"
+      },
+      "actors": {
+        "scott": "Scott",
+        "partner": "夥伴",
+        "advisor": "顧問 / MCP",
+        "system": "系統",
+        "sync": "同步"
+      },
+      "sources": {
+        "file-tree": "檔案樹",
+        "workbench-proposal": "工作台提案",
+        "agent-tool": "Agent 工具",
+        "mcp": "本機 MCP",
+        "canvas-sidebar": "畫布側欄",
+        "mark-list": "記錄清單",
+        "chat-header": "對話標題列",
+        "memory-settings": "記憶管理",
+        "tag-delete": "刪除標籤",
+        "source-delete": "刪除資料源",
+        "organize": "自動整理",
+        "sync": "同步",
+        "other": "其他"
+      },
+      "remainingDays": "剩餘 {days} 天",
+      "deletedBy": "刪除者：{actor}",
+      "sourceLabel": "來源：{source}",
+      "pathLabel": "原路徑：{path}",
+      "actions": {
+        "restore": "還原",
+        "deletePermanently": "永久刪除",
+        "emptyTrash": "清空最近刪除"
+      },
+      "toasts": {
+        "restored": "已還原「{title}」",
+        "restoredRenamed": "原位置已有同名項目，已還原為 {path}",
+        "restoreMissing": "找不到備份檔案，無法還原「{title}」",
+        "restoreFailed": "還原失敗，請稍後再試",
+        "deletedPermanently": "已永久刪除「{title}」",
+        "deleteFailed": "永久刪除失敗，請稍後再試",
+        "emptied": "已清空 {count} 個最近刪除項目",
+        "emptyFailed": "清空失敗，部分項目仍保留"
+      },
+      "deleteDialog": {
+        "title": "要永久刪除這個項目嗎？",
+        "description": "「{title}」將立刻被永久清除，無法再還原。",
+        "cancel": "取消",
+        "confirm": "永久刪除"
+      },
+      "emptyDialog": {
+        "title": "要清空最近刪除嗎？",
+        "description": "這會立即永久清除所有 {count} 個最近刪除項目，無法再還原。",
+        "cancel": "取消",
+        "confirm": "清空最近刪除"
+      },
+      "syncDeletions": {
+        "title": "遠端同步刪除確認",
+        "description": "其他裝置刪除了以下項目。確認後會移至最近刪除（保留 30 天），拒絕則保留本機檔案；在您決定前不會回推覆蓋遠端。",
+        "fileBadge": "檔案",
+        "folderBadge": "資料夾",
+        "confirm": "移至最近刪除",
+        "reject": "保留本機檔案",
+        "confirmAll": "全部移至最近刪除",
+        "rejectAll": "全部保留本機",
+        "later": "稍後決定",
+        "confirmedToast": "已將「{path}」移至最近刪除",
+        "rejectedToast": "已保留本機項目「{path}」",
+        "confirmationDeferred": "有些項目已保留在本機，因為檔案或編輯器有變動，或仍在等待存檔。請在存檔完成後再試。",
+        "actionFailed": "處理遠端刪除失敗，請稍後再試",
+        "recordGroup": "設定與夥伴",
+        "rssFeedBadge": "RSS 訂閱",
+        "keepRecord": "保留",
+        "keptToast": "已保留「{title}」",
+        "agentBadge": "夥伴"
+      }
     }
   },
   "bases": {
@@ -4547,7 +4786,7 @@
       "includesChildren": "包含此標籤及其子標籤的記錄",
       "saveDestination": "新記錄儲存至 {name}",
       "retry": "重試",
-      "deleteTagHelp": "刪除標籤「{name}」？記錄不會刪除，子標籤仍保留在原有路徑下。",
+      "deleteTagHelp": "刪除標籤「{name}」？此標籤下的記錄會移入垃圾桶（可在垃圾桶還原）；有子標籤的標籤無法刪除。",
       "underParent": "在「{name}」下建立或編輯子標籤。",
       "rootTagHelp": "建立頂層標籤，也可以使用 / 建立多層路徑。",
       "tagName": "標籤名稱",
@@ -4663,7 +4902,37 @@
       "detail": {
         "notFound": "記錄不存在或已被刪除",
         "moreActions": "更多操作",
+        "bodyTools": "正文工具",
+        "copyBody": "複製正文",
+        "exportBody": "匯出正文",
+        "openOriginalPage": "開啟原網頁",
+        "recognizeText": "辨識文字",
+        "recognitionChanged": "辨識期間記錄已更新，請確認目前內容後重新辨識。",
+        "regeneratingDescription": "正在重新生成描述…",
+        "imageBody": "正文",
+        "imageView": "圖片",
+        "imageViewMode": "記錄檢視",
+        "showImageDescription": "顯示圖片描述",
+        "hideImageDescription": "隱藏圖片描述",
+        "editImageConflict": "圖片已更新，請重新開啟這條記錄。",
+        "editImageProcessing": "圖片正在處理，請稍後儲存。",
+        "editDescription": "編輯描述",
+        "descriptionHelp": "描述用於記錄列表和標籤頁的預覽。",
+        "descriptionLoadFailed": "無法讀取記錄描述。",
+        "descriptionChanged": "記錄描述可能已更新，請重新開啟編輯視窗。",
+        "backToTop": "返回頂部",
         "tag": "所屬標籤",
+        "classification": "標籤",
+        "copySource": "複製路徑",
+        "todoTitle": "標題",
+        "todoNotes": "備註",
+        "todoNotesPlaceholder": "新增備註…",
+        "linkUrl": "連結地址",
+        "readOnly": "只讀",
+        "emptyContent": "暫無內容",
+        "saveFailed": "儲存失敗",
+        "retrySave": "重試儲存",
+        "previewImage": "預覽圖片",
         "discardTitle": "放棄未儲存的修改？",
         "discardDescription": "返回後，本次修改將不會保留。",
         "discard": "放棄修改"
@@ -4747,6 +5016,7 @@
         "priorityLow": "低",
         "priorityMedium": "中",
         "priorityHigh": "高",
+        "status": "狀態",
         "dateRange": "日期範圍",
         "dateRangePlaceholder": "選擇日期範圍",
         "dueDate": "截止日期",
@@ -4758,7 +5028,9 @@
         "cancel": "取消",
         "selectTag": "選擇標籤",
         "completed": "已完成",
-        "uncompleted": "未完成"
+        "uncompleted": "未完成",
+        "markCompleted": "標為完成",
+        "markUncompleted": "標為未完成"
       },
       "clipboard": {
         "detectedImage": "偵測到剪貼簿圖片",
@@ -5168,6 +5440,12 @@
         "configureModel": "設定模型",
         "recentConversations": "最近對話",
         "deleteConversation": "刪除對話",
+        "deleteConfirm": {
+          "title": "確定要刪除這段對話嗎？",
+          "description": "對話會移到「最近刪除」，30 天內可以還原。",
+          "cancel": "取消",
+          "confirm": "移到最近刪除"
+        },
         "conversationHistory": "歷史對話",
         "viewMore": "查看更多",
         "messages": "則訊息",
@@ -5799,6 +6077,8 @@
         "openRecord": "開啟記錄",
         "openCanvas": "開啟畫布",
         "openSource": "開啟來源",
+        "recordUnavailable": "原記錄在本機不可用",
+        "sourceUnavailable": "原文在本機不可用",
         "typeArticle": "文章",
         "typeRecord": "記錄",
         "typeCanvas": "畫布",
@@ -6033,7 +6313,12 @@
       "fileType": "畫布檔案",
       "defaultTitle": "匯入的畫布",
       "success": "畫布匯入成功",
-      "error": "無法匯入這個檔案"
+      "error": "無法匯入這個檔案",
+      "mermaid": {
+        "header": "請以 flowchart 或 graph 開頭並指定方向，例如 flowchart TD。",
+        "syntax": "第 {line} 行包含不支援或無效的 Mermaid 語法。",
+        "empty": "Mermaid 流程圖中沒有節點。"
+      }
     },
     "untitled": "未命名畫布",
     "more": "更多操作",
@@ -6524,14 +6809,25 @@
       },
       "onboarding": {
         "title": "新手引導",
-        "subtitle": "跟著這三步體驗 Almanac Notes 的核心工作流。",
+        "progress": "已完成 {completed}/{total} 步",
         "start": "開始引導",
-        "viewHint": "查看提示",
         "continue": "繼續下一步",
         "completed": "已完成",
         "allDone": "新手任務已全部完成，你已經體驗了 Almanac Notes 的基礎工作流。",
-        "stepLabel": "任務 ({current}/{total})",
-        "stepCompletedLabel": "已完成任務 ({current}/{total})",
+        "status": {
+          "current": "下一步",
+          "pending": "待完成"
+        },
+        "configureModel": "選擇對話模型",
+        "modelRequired": "先選擇一個對話模型，再繼續整理或翻譯。",
+        "recreateRecord": "重新記錄",
+        "recreateNote": "重新整理",
+        "artifactMissing": "原來的練習內容已不可用，請重新完成這一步。",
+        "workspaceMismatch": "練習內容在另一個工作區。可以切回去繼續，也可以在這裡重新開始。",
+        "restartInWorkspace": "在這裡重新開始",
+        "openPracticeFailed": "沒能開啟這一步，請重試。",
+        "dismissHint": "關閉提示",
+        "sampleRecord": "這周想試試先記後寫。想到什麼就先記一句，有空再回頭整理。\n\n週五花十分鐘翻一遍這周的記錄，把相關的想法放在一起，挑一個寫成短筆記。",
         "afterOrganizeDialog": {
           "title": "已完成任務 (2/3)",
           "description": "你已經把記錄整理成一篇筆記。要繼續體驗下一步，使用 AI Agent 將這篇筆記翻譯成雙語版本嗎？",
@@ -6539,41 +6835,25 @@
           "cancel": "暫時不用"
         },
         "agentPrompt": {
-          "label": "示例提示詞",
-          "use": "使用這條提示詞",
           "intro": "請將我剛剛整理出的這篇筆記直接修改為中英雙語版本。",
-          "requirement1": "",
-          "requirement2": "",
-          "requirement3": "",
-          "requirement4": "",
-          "outro": ""
+          "unavailable": "請從新手引導重新開啟練習筆記。",
+          "retry": "Agent 未完成筆記修改，可以再次傳送示例。"
         },
         "steps": {
           "createRecord": {
+            "shortTitle": "記錄",
             "title": "建立第一則記錄",
             "desc": "先記錄一段示例內容，熟悉記錄入口。"
           },
           "organizeNote": {
+            "shortTitle": "整理",
             "title": "整理成筆記",
             "desc": "把剛才的記錄整理成一篇正式筆記。"
           },
           "aiPolish": {
+            "shortTitle": "翻譯",
             "title": "用 Agent 翻譯成雙語",
             "desc": "使用 AI Agent 將剛整理好的筆記翻譯成雙語版本。"
-          }
-        },
-        "completedStates": {
-          "create-record": {
-            "title": "你已經建立了第一則記錄",
-            "desc": "現在你已經知道如何快速記錄內容了。"
-          },
-          "organize-note": {
-            "title": "你已經把記錄整理成筆記",
-            "desc": "下一步可以體驗 AI 如何繼續修改這篇筆記。"
-          },
-          "ai-polish": {
-            "title": "你已經用 Agent 處理了筆記",
-            "desc": "你已經體驗了從記錄到整理，再到 Agent 處理內容的完整流程。"
           }
         },
         "spotlight": {
@@ -6747,9 +7027,9 @@
         "deleteSuccess": "刪除成功",
         "deleteRemoteSuccess": "遠端資料夾已刪除",
         "deleteSelected": "刪除 {count} 項",
-        "confirmDeleteEntries": "確定要刪除選取的 {count} 項及資料夾內的所有內容嗎？本機內容將移到系統垃圾桶。",
+        "confirmDeleteEntries": "確定要刪除選取的 {count} 項及資料夾內的所有內容嗎？本機內容將移到「最近刪除」，30 天內可以還原。",
         "confirmDeleteEntriesPermanently": "確定要刪除選取的 {count} 項及資料夾內的所有內容嗎？此操作無法復原。",
-        "confirmDeleteEntriesWithRemote": "確定要刪除選取的 {count} 項及資料夾內的所有內容嗎？本機和遠端內容都會刪除，遠端刪除可能無法復原。",
+        "confirmDeleteEntriesWithRemote": "確定要刪除選取的 {count} 項及資料夾內的所有內容嗎？本機內容將移到「最近刪除」（30 天內可還原），遠端同步內容也會一併刪除。",
         "deleting": "正在刪除…",
         "deletingProgress": "正在刪除 {completed}/{total} 項…",
         "deleteEntriesSuccess": "已刪除 {count} 項",
@@ -7155,6 +7435,20 @@
     "pendingTranscription": "原音訊已儲存，待重新辨識",
     "pendingModelConfiguration": "原音訊已儲存，設定語音辨識後可轉寫",
     "doubleClickToSelectFile": "按兩下選擇音訊檔案",
+    "playback": {
+      "label": "錄音播放",
+      "play": "播放錄音",
+      "pause": "暫停錄音",
+      "progress": "播放進度",
+      "elapsed": "已播放 {time}",
+      "skipBackward": "後退 {seconds} 秒",
+      "skipForward": "前進 {seconds} 秒",
+      "options": "播放選項，{rate}×",
+      "currentSpeed": "播放倍速，{rate}×",
+      "loading": "正在載入錄音…",
+      "unavailable": "無法播放這段錄音",
+      "retry": "重新載入錄音"
+    },
     "mode": {
       "builtin": "瀏覽器辨識",
       "builtinDesc": "免費，即時辨識",
@@ -7203,6 +7497,13 @@
       "emptyNote": "這篇筆記是空的，沒有送出",
       "sendFailed": "送給指揮官失敗",
       "saveBeforeSendFailed": "還沒存進檔案的修改存不進去，所以沒有送出",
+      "extractToCommander": "送給指揮官萃取",
+      "extractSent": "已送給指揮官萃取，知識筆記提案會出現在工作台",
+      "extractNewVersion": "內容有更新，已把新版本送給指揮官萃取",
+      "extractUnchanged": "這篇已經送過萃取了，內容沒有變",
+      "extractPending": "這篇還有萃取提案沒處理，先到工作台處理完再送",
+      "extractInProgress": "指揮官正在萃取這篇，稍後到工作台看提案",
+      "extractFailed": "送給指揮官萃取失敗",
       "done": "完成",
       "doneHint": "把這篇文件交給指揮官",
       "doneSent": "已完成，交給指揮官",
@@ -7229,6 +7530,11 @@
       "collapse": "摺疊此標題內容"
     },
     "tableHorizontalScrollbar": "表格水平捲軸",
+    "externalSave": {
+      "title": "此筆記已在磁碟上發生變化",
+      "description": "你的編輯已另存為 {fileName}。",
+      "failed": "無法儲存筆記。編輯內容仍在，請檢查寫入許可權後重試。"
+    },
     "tableToolbar": {
       "row": "列",
       "column": "欄",
@@ -7623,6 +7929,18 @@
       "focusBlurMedium": "中",
       "focusBlurStrong": "重",
       "focusHint": "按 Esc 或 {shortcut} 退出"
+    },
+    "docSwitcher": {
+      "label": "已開啟的文件",
+      "close": "關閉「{name}」",
+      "pinned": "已固定",
+      "more": "更多 {count}",
+      "moreHeading": "較久沒看的分頁",
+      "allTabs": "全部 {count}",
+      "allTabsHeading": "已開啟的分頁",
+      "expand": "展開疊卡",
+      "collapse": "收合疊卡",
+      "position": "第 {index} 張，共 {total} 張"
     }
   },
   "editorWindow": {
@@ -7732,6 +8050,7 @@
     },
     "localOnly": "僅本機儲存",
     "localOnlyDescription": "目前只儲存在本機，不會同步到遠端。",
+    "enableSync": "設定同步",
     "title": "同步狀態",
     "target": "同步目標",
     "lastSuccess": "最近同步成功",
@@ -7757,6 +8076,7 @@
     "records": "記錄",
     "settings": "設定",
     "conversations": "對話",
+    "almanac": "V3 資料",
     "notConfigured": "尚未設定同步",
     "configurationFailed": "同步設定讀取失敗",
     "missingRepository": "尚未關聯版本庫",
@@ -7779,6 +8099,10 @@
     "failedCount": "同步失敗（{count} 項）",
     "selfHostedStatus": {
       "sessionExpired": "登入已過期",
+      "serverInstanceChanged": "伺服器例項已變化",
+      "serverInstanceChangedHint": "開啟同步設定，確認伺服器是否被重置或替換，然後重新連線。",
+      "protocolMismatch": "同步協議不相容",
+      "protocolMismatchHint": "更新 Almanac Notes 或自建伺服器到相容版本，再重新檢查。",
       "sessionExpiredHint": "自動同步已暫停。重新登入後會繼續處理本機已儲存的變更。",
       "confirmationRequired": "等待確認同步設定",
       "confirmationHint": "請先確認伺服器與筆記庫的關聯，再開始同步。",
@@ -7791,6 +8115,7 @@
       "failedHint": "本次同步未完成。可以重試；詳細原因可在下方展開查看。",
       "attachmentsPaused": "附件等待同步",
       "attachmentsPausedHint": "附件同步已暫停。可在同步設定中調整附件選項。",
+      "realtimeFallback": "實時連線地址異常，正在透過定期檢查繼續同步。",
       "pendingHint": "本機已儲存的變更正在等待同步，請保持應用程式執行。",
       "syncedHint": "目前筆記庫及已啟用同步的個人資料中，已儲存的變更已完成同步。",
       "pendingCount": "待上傳：{count} 項",
@@ -7919,7 +8244,8 @@
       "handoff": "交給 Agent",
       "unsummarized": "未摘要對話",
       "summarize": "摘要",
-      "messages": "{count} 則訊息"
+      "messages": "{count} 則訊息",
+      "view": "查看"
     },
     "handoff": {
       "title": "交給 Agent",
@@ -8313,6 +8639,16 @@
     "kindUnknown": "其他版本"
   },
   "editorImage": {
+    "crop": "裁剪",
+    "applyCrop": "應用裁剪",
+    "moreTools": "更多圖片工具",
+    "rotate": "旋轉",
+    "flipHorizontal": "水平翻轉",
+    "flipVertical": "垂直翻轉",
+    "reset": "重置",
+    "preview": "圖片預覽",
+    "loadError": "無法載入圖片",
+    "saveError": "儲存圖片失敗",
     "changedOnDisk": "圖片已被同步或其他操作更新。請重新開啟圖片後再編輯儲存。"
   },
   "wiki": {
@@ -8383,6 +8719,9 @@
       "excluded": "已從範圍移除",
       "unavailable": "等待下載"
     },
+    "originalEvidence": "原文摘錄",
+    "compiledAt": "Wiki 更新於 {date}",
+    "sourceUpdatedAt": "原文更新於 {date}",
     "evidence": "來自 Wiki 整理",
     "viewPage": "開啟 Wiki 檔案",
     "errors": {
@@ -8400,6 +8739,7 @@
       "WIKI_SUMMARY_TOO_LARGE": "來源摘要過長，請調整整理模型後再試。",
       "WIKI_TOPIC_TOO_LARGE": "主題內容超過模型可處理的範圍，請調整模型後再試。",
       "WIKI_SOURCE_NOT_FOUND": "原始資料尚未下載或已不存在。",
+      "WIKI_UNSUPPORTED_SCOPE": "請選擇筆記或資料夾作為 Wiki 整理來源。",
       "WIKI_SYNC_CONTEXT_CHANGED": "儲存 Wiki 檔案時筆記庫已變更，將在目前的筆記庫重試。",
       "WIKI_FILE_EDITED": "這個 Wiki 檔案曾手動修改，系統已保留你的內容。如要重新產生，請在 Wiki 檔案上按右鍵，選擇「重新整理」。系統會先備份現有檔案。",
       "WIKI_FILE_DELETED": "這個 Wiki 檔案已刪除，這次整理已停止。可重新選擇來源，或選擇「重新整理」來產生檔案。",
@@ -8413,6 +8753,19 @@
     "optionalMode": "選用功能",
     "sharedMode": "共用設定",
     "wikiDescription": "使用對話模型將資料整理成 Markdown 摘要和主題筆記，並在資料變更時更新。無須設定嵌入模型。",
+    "includeAndOrganize": "加入並開始整理",
+    "showingLastResult": "目前顯示上次整理的結果。",
+    "backupAndRebuild": "備份後重新整理",
+    "folderManagementMobileHint": "在寫作頁開啟來原始檔夾，點搜尋框旁的“LLM Wiki”即可選擇來源並開始整理。",
+    "relatedEmpty": "這份資料還沒有關聯的 Wiki 檔案。",
+    "relatedPending": "這份資料已在整理佇列中，生成的 Wiki 檔案會顯示在這裡。",
+    "relatedFailed": "這份資料整理失敗。可在知識庫設定中檢視原因並重試。",
+    "citation": {
+      "title": "引用 [{number}]",
+      "excerpts": "該來源關於此主題的原文摘錄",
+      "unavailable": "暫無可核對的原文摘錄。",
+      "openSummary": "開啟來源摘要"
+    },
     "folderManagementHint": "從檔案樹開啟資料夾，即可在詳細資訊中管理 Wiki 整理。",
     "wikiAdvanced": "Wiki 進階設定與任務",
     "outputLanguage": "Wiki 語言",
@@ -8422,6 +8775,7 @@
     "chatSettingsDescription": "資料類型與排除項目會同時影響 Wiki 整理和 RAG 檢索。你可以另外設定對話是否自動引用資料。",
     "chatAdvanced": "檢索策略與排除項目",
     "topicTask": "整理主題",
+    "waitingForSource": "等待來源“{source}”整理完成。",
     "sourceTask": "整理來源",
     "folder": {
       "title": "Wiki 知識空間",
@@ -8429,6 +8783,19 @@
       "outputLabel": "AI 整理結果",
       "overviewTitle": "Wiki 空間總覽",
       "overviewDescription": "以下統計涵蓋整個 Wiki。來源摘要擷取各份資料的重點，主題筆記彙整不同來源的知識。兩者都是一般的 Markdown 檔案。",
+      "openIndex": "開啟索引",
+      "selectSources": "選擇整理來源",
+      "noMatchingSources": "沒有匹配的來源",
+      "emptySelection": "選定範圍內暫時沒有可整理的資料。",
+      "files": "目錄內容",
+      "backups": "備份",
+      "upFolder": "上一級目錄",
+      "emptyFolder": "此目錄中尚無檔案",
+      "emptyResults": "暫無可顯示的專案",
+      "progress": "已整理 {ready} 個來源 · 待處理 {pending} 項 · 失敗 {failed} 項",
+      "workingOn": "正在整理 {title}",
+      "issues": "需要處理",
+      "showMore": "顯示更多",
       "summaries": "來源摘要",
       "topics": "主題筆記",
       "sources": "已整理的來源",
@@ -8559,6 +8926,18 @@
     "cancel": "取消",
     "create": "建立並移入",
     "moveFromAnywhere": "移到對話頁",
+    "projectActions": "「{name}」的專案動作",
+    "endProject": "結束專案…",
+    "endProjectTitle": "結束專案「{name}」？",
+    "endProjectHint": "專案筆記會封存（不刪除），專案從進行中清單移走；對話留著，搜尋得到。連到這個專案的知識筆記留在原本的領域。之後可以隨時取消封存。",
+    "endProjectConfirm": "結束並封存",
+    "endProjectDone": "已結束專案「{name}」，封存 {count} 則專案筆記",
+    "endProjectFailed": "有 {count} 則專案筆記沒有封存成功，可以再試一次",
+    "reopenProject": "取消封存",
+    "reopenProjectNamed": "取消封存「{name}」",
+    "reopenProjectDone": "專案「{name}」回到進行中",
+    "archivedProjects": "已封存的專案",
+    "archivedBadge": "已封存",
     "time": {
       "now": "剛剛",
       "minutes": "{count} 分鐘前",
@@ -8613,7 +8992,9 @@
       "handoffHint": "標籤改成處理，這段對話直接延續",
       "transferAsk": "秘書：這像是筆記或知識的問題，要不要轉給指揮官？",
       "transfer": "轉給指揮官",
-      "keep": "不用"
+      "keep": "不用",
+      "expertAsk": "專家：這題需要外部資料，筆記庫裡查不到。要不要轉給指揮官？",
+      "expertMessage": "專家說這題需要外部資料，請指揮官接手：\n\n{question}"
     },
     "pending": "還有 {count} 則提案待決定"
   },
@@ -8623,9 +9004,12 @@
       "description": "搜尋筆記與指令",
       "placeholder": "搜尋筆記或下指令",
       "empty": "找不到符合的筆記或指令",
+      "openCanvas": "開啟畫布：{title}",
+      "canvasKeywords": "畫布,canvas,白板",
       "group": {
         "command": "指令",
         "plugin": "外掛命令",
+        "canvas": "畫布",
         "note": "筆記"
       }
     },
@@ -8685,6 +9069,10 @@
       "readLater": {
         "title": "開啟稍後讀清單",
         "keywords": "read later,article,稍後讀,文章,電子紙"
+      },
+      "newCanvas": {
+        "title": "新增畫布",
+        "keywords": "canvas,new canvas,畫布,白板,心智圖,流程圖"
       }
     },
     "chat": {
@@ -9071,7 +9459,7 @@
   },
   "autoAcceptLinks": {
     "title": "自動接受補連結提案",
-    "description": "只補一則一般連結的提案會自動生效，7 天內可在活動紀錄復原。",
+    "description": "只補一則一般連結的提案會自動生效，30 天內可在活動紀錄復原。",
     "settingsError": "無法儲存自動接受設定。"
   },
   "organize": {
@@ -9261,6 +9649,7 @@
       "replace": "取代",
       "verify": "待查證",
       "archive": "封存",
+      "delete": "刪除",
       "reschedule": "改時間",
       "judge": "判斷",
       "confirm": "確認",
@@ -9310,6 +9699,8 @@
     "confirmSince": "上次確認是 {date}",
     "reconfirmRequest": "請重新確認這則筆記是否仍然成立：{path}",
     "writesTo": "接受後寫入：{dest}",
+    "deletesTarget": "刪除 {dest}",
+    "deleteNotice": "接受後會移入「最近刪除」，30 天內可救回。",
     "risk": {
       "low": "低風險",
       "high": "高風險",
@@ -9562,7 +9953,8 @@
       "addSource": "新增資料源",
       "addSourceShort": "資料源",
       "newThread": "新增對話",
-      "newThreadShort": "對話"
+      "newThreadShort": "對話",
+      "newCanvas": "新增畫布"
     },
     "legacy": {
       "title": "舊筆記 {count, number} 則",
@@ -9649,7 +10041,7 @@
         "mocs": "同時改到 {count} 個 MOC",
         "import": "整批匯入"
       },
-      "body": "在 Obsidian 的這次修改先不生效。不要的那幾條按「取消這條」，再按「全部接受」套用其餘的；按「全部取消」會把 MOC 的收錄改回上次的狀態（其他段落的修改保留）。兩種都可以在 7 天內從活動紀錄復原。",
+      "body": "在 Obsidian 的這次修改先不生效。不要的那幾條按「取消這條」，再按「全部接受」套用其餘的；按「全部取消」會把 MOC 的收錄改回上次的狀態（其他段落的修改保留）。兩種都可以在 30 天內從活動紀錄復原。",
       "by": "系統",
       "cancel": "取消這條",
       "restore": "恢復",
@@ -9678,6 +10070,32 @@
         "conclusions": "重點結論",
         "open": "待釐清"
       }
+    },
+    "reviewPack": {
+      "summary": "{name} 回顧「{domain}」：{count, number} 則零散片段，建議你親手整理",
+      "notes": "這群筆記",
+      "toast": {
+        "done": "已整理好「{title}」"
+      }
+    },
+    "syncConflict": {
+      "title": "同步確認：{subject}",
+      "subject": {
+        "preferences": "Scott 的偏好",
+        "soul": "{name} 的 soul.md",
+        "rules": "{name} 的 rules.md"
+      },
+      "unknownAgent": "夥伴",
+      "hint": "兩台裝置都改了同一段。這台的版本先留著，另一台的版本也存著，挑一個：",
+      "local": "這台的版本",
+      "remote": "另一台的版本",
+      "useLocal": "用這台的",
+      "useRemote": "用另一台的",
+      "merge": "自己合併",
+      "mergedLabel": "合併後的內容",
+      "saveMerged": "存成這個版本",
+      "cancel": "取消",
+      "failed": "沒有處理成功，兩版都還在，可以再試一次。"
     }
   },
   "cleanup": {
@@ -9833,6 +10251,539 @@
     "malformed": "「{moc}」有 {count} 行收錄格式壞了（沒有 [[ ]] 或少了 ──），先當作沒改、原本的歸屬保留，請修正",
     "repaired": "「{moc}」有 {count} 條斷掉的連結已依編號修回",
     "batch": "在 Obsidian 的修改改到 {mocs} 個 MOC、共 {changes} 處（移除 {removals} 條），先不生效，請到工作台的「整批檢查」卡確認",
-    "applied": "已套用在 Obsidian 對 MOC 的 {count} 處修改，7 天內可在活動紀錄復原"
+    "applied": "已套用在 Obsidian 對 MOC 的 {count} 處修改，30 天內可在活動紀錄復原"
+  },
+  "researchMap": {
+    "settings": {
+      "title": "研究圖（實驗）",
+      "description": "在領域頁顯示「研究圖」入口。僅限桌面版新介面，此設定只在目前裝置生效。"
+    },
+    "actions": {
+      "label": "領域操作",
+      "open": "研究圖"
+    },
+    "page": {
+      "title": "研究圖",
+      "back": "回到領域"
+    },
+    "loading": "正在讀取研究圖…",
+    "retry": "重試",
+    "empty": "這個領域還沒有章節、收錄或問題。",
+    "status": {
+      "summary": "章節 {chapters} · 筆記 {notes} · 問題 {questions} · 待處理 {problems}",
+      "conflict": "這份研究工作稿和目前的筆記版本對不上，只能唯讀檢視。",
+      "noWorkspace": "還沒有研究工作稿，目前依 MOC 顯示；第一次編輯才會建立。"
+    },
+    "kind": {
+      "moc": "領域",
+      "chapter": "章節",
+      "note": "筆記",
+      "question": "問題"
+    },
+    "outline": {
+      "title": "文字大綱",
+      "label": "研究大綱",
+      "children": "「{name}」的下層",
+      "unplaced": "上層對不上的項目",
+      "collapse": "收合「{name}」",
+      "expand": "展開「{name}」"
+    },
+    "problems": {
+      "title": "問題清單",
+      "missing-note": "找不到筆記「{name}」",
+      "invalid-parent": "「{name}」找不到上層",
+      "cycle": "「{name}」的上層繞成一圈",
+      "invalid-moc": "章節「{name}」沒有章節編號，改名後位置可能對不上"
+    },
+    "open": {
+      "not-found": "無法定位這則筆記，可能已刪除或索引還沒更新。",
+      "failed": "打不開這則筆記。"
+    },
+    "errors": {
+      "settings-not-ready": "設定還沒載入完成。",
+      "index-not-ready": "筆記索引還沒準備好。",
+      "mocs-not-ready": "領域資料還沒讀完。",
+      "root-alias": "筆記庫路徑是替身或符號連結，研究圖不支援。請改用實際的資料夾路徑。",
+      "root-unsupported": "這個平台無法檢查筆記庫路徑，研究圖暫時不能使用。",
+      "root-unavailable": "讀不到筆記庫資料夾。",
+      "index-mismatch": "筆記索引和目前的筆記庫對不上，請等索引更新。",
+      "moc-unavailable": "讀不到這個領域的 MOC，可能解析失敗、已移動或刪除。",
+      "notes-unresolved": "這個領域收錄的筆記一則都定位不到。",
+      "db-error": "讀不到研究工作稿（本機資料庫錯誤）。",
+      "schema-unsupported": "研究工作稿是較新版本建立的，請更新 App。",
+      "scope-changed": "讀取途中筆記庫換了。",
+      "unknown": "研究圖讀取失敗。"
+    },
+    "toolbar": {
+      "label": "研究編輯",
+      "add": "新增子問題",
+      "rename": "改名",
+      "move": "移動",
+      "remove": "刪除分支",
+      "sources": "選擇來源",
+      "export": "匯出備份",
+      "import": "匯入備份",
+      "readonly": "這份工作稿是唯讀的，只能檢視和匯出。",
+      "draftLabel": "研究工作稿"
+    },
+    "form": {
+      "addLabel": "子問題內容",
+      "addSubmit": "新增",
+      "renameLabel": "問題內容",
+      "renameSubmit": "儲存名稱",
+      "moveLabel": "新的上層",
+      "moveSubmit": "確認移動",
+      "cancel": "取消",
+      "parentOption": "{kind} {name}",
+      "blank": "問題內容不能空白"
+    },
+    "remove": {
+      "title": "刪除研究問題分支？",
+      "description": "會刪除工作稿裡的「{name}」和底下 {count} 個子問題。正式筆記、來源與 MOC 收錄不受影響。",
+      "cancel": "取消",
+      "confirm": "確定刪除"
+    },
+    "save": {
+      "saving": "儲存中…",
+      "unsaved": "未儲存：{reason}",
+      "reasons": {
+        "conflict": "資料庫裡的版本已經變了。要保留這些修改請先匯出備份，再放棄變更並重新載入。",
+        "frozen": "這份工作稿已經變成唯讀。要保留這些修改請先匯出備份。",
+        "db": "本機資料庫寫入失敗。草稿還留在畫面上，可以重試或匯出備份。",
+        "unknown": "儲存失敗。草稿還留在畫面上，可以重試或匯出備份。"
+      },
+      "retry": "重試儲存",
+      "discard": "放棄變更並重新載入",
+      "discardTitle": "放棄未儲存的變更？",
+      "discardDescription": "還沒存進資料庫的修改會消失。要保留請先匯出備份。",
+      "discardConfirm": "放棄變更",
+      "keep": "繼續編輯"
+    },
+    "workspaces": {
+      "label": "工作稿版本",
+      "local": "本機工作稿（{time}）",
+      "imported": "匯入的工作稿（{time}）",
+      "readonly": "唯讀工作稿（版本對不上，{time}）",
+      "new": "依 MOC 的新工作稿（尚未儲存）"
+    },
+    "sources": {
+      "title": "選擇研究來源",
+      "description": "只會傳送下面列出的內容。確認後還不會送出：要在研究圖的「準備研究」面板按「開始研究」或「建議子問題」。",
+      "question": "研究問題：{name}",
+      "loading": "正在讀取筆記…",
+      "empty": "這個領域沒有可選的筆記。",
+      "unavailable": "有 {count} 則收錄筆記讀不到，不能選。",
+      "size": "{length} 字",
+      "total": "共 {total}／{limit} 字",
+      "oversize": "超過上限 {over} 字。請取消勾選一些筆記，或改用節錄；內容不會自動截短。",
+      "useExcerpt": "改用節錄：{name}",
+      "excerptLength": "節錄字數：{name}",
+      "excerptPreview": "節錄預覽：{name}",
+      "confirmExcerpt": "確認節錄：{name}",
+      "excerpted": "已改用節錄",
+      "cancelExcerpt": "取消節錄：{name}",
+      "preview": "將傳送的完整內容",
+      "close": "關閉",
+      "confirm": "確認傳送範圍",
+      "confirmed": "已確認傳送範圍：{count} 則筆記，共 {total} 字。尚未傳送；關閉後在「準備研究」面板送出。",
+      "errors": {
+        "changed": "筆記內容剛剛有變。清單已更新，請重新勾選並檢視。",
+        "stale": "筆記庫或工作稿已經變了，這次沒有儲存任何東西。請關閉後重新選取。",
+        "unsaved": "選取沒有存進工作稿，所以沒有確認傳送範圍。",
+        "load": "讀不到筆記內容。",
+        "failed": "無法確認傳送範圍。"
+      }
+    },
+    "backup": {
+      "exported": "備份已匯出：{path}",
+      "draftOnly": "這份備份只含工作稿，讀不到研究紀錄。",
+      "exportFailed": "匯出失敗。",
+      "rescue": "匯出未儲存的草稿",
+      "importTitle": "匯入研究備份",
+      "file": "檔案：{name}",
+      "rejected": {
+        "unsupported-version": "看不懂這個版本的備份，可能是較新版本的 App 匯出的。",
+        "invalid": "這不是可以讀的研究備份。",
+        "unreadable": "讀不到這個檔案。"
+      },
+      "untouched": "原檔沒有被修改，也沒有匯入任何資料。",
+      "counts": "問題 {questions} · 研究紀錄 {runs} · 證據 {evidence} · 出版紀錄 {publications}",
+      "sameDomain": "這份備份屬於目前的領域。",
+      "otherDomain": "這份備份屬於另一個領域「{name}」。",
+      "unknownDomain": "這個筆記庫找不到這份備份所屬的領域。",
+      "foreign": "這份備份來自另一個筆記庫：{source}",
+      "rebind": "我確認把這份備份改綁到目前的筆記庫",
+      "references": "找不到或版本不同的引用",
+      "reference": {
+        "noteMissing": "筆記 {id}：這個筆記庫找不到",
+        "noteChanged": "筆記 {id}：版本和備份不同",
+        "mocMissing": "領域 MOC：這個筆記庫找不到",
+        "mocChanged": "領域 MOC：版本和備份不同",
+        "noteUnreadable": "筆記 {id}：現在讀不到",
+        "mocUnreadable": "領域 MOC：現在讀不到"
+      },
+      "willBeReadonly": "引用和備份對不上，匯入後只能唯讀檢視。",
+      "unbound": "未綁定的問題",
+      "inert": "匯入會建立新的工作稿，不覆蓋既有資料。研究紀錄是唯讀歷史，不會重新執行，也不寫入筆記。",
+      "cancel": "取消",
+      "close": "關閉",
+      "confirm": "匯入為新的工作稿",
+      "failed": "匯入失敗，沒有匯入任何資料。",
+      "imported": "已匯入為新的工作稿。",
+      "importedElsewhere": "已匯入到領域「{name}」，請到那個領域的研究圖查看。",
+      "importedUnknown": "已匯入，但這個筆記庫找不到它所屬的領域。",
+      "willRecheck": "這些引用現在讀不到。匯入後仍可編輯，下次啟動時再比對；比對不符就會變成唯讀。"
+    },
+    "side": "節點與大綱",
+    "graph": {
+      "title": "問題與材料",
+      "canvas": "研究圖形",
+      "caption": "實線是問題與章節的關係 · 虛線卡是引用材料 · 點節點在面板查看，鍵盤請用文字大綱",
+      "zoomIn": "放大",
+      "zoomOut": "縮小",
+      "fitAll": "顯示全部",
+      "fitSelected": "定位選取",
+      "material": "筆記 · 引用材料",
+      "hidden": "已折疊 {count} 項"
+    },
+    "inspector": {
+      "title": "選定節點",
+      "empty": "在圖上或大綱選一個節點。",
+      "openNote": "開原筆記",
+      "resetPosition": "重設位置"
+    },
+    "runs": {
+      "title": "研究紀錄",
+      "status": {
+        "queued": "排隊中",
+        "running": "研究中",
+        "ready": "研究完成",
+        "insufficient": "資料不足",
+        "unavailable": "來源不可用",
+        "failed": "研究失敗",
+        "cancelled": "已取消",
+        "interrupted": "已中斷",
+        "stale": "已過期（問題改版）"
+      },
+      "cancel": "取消研究",
+      "cancelNamed": "取消研究：{name}",
+      "retry": "重新執行",
+      "retryNamed": "重新執行：{name}",
+      "loadFailed": "讀不到研究紀錄。",
+      "refused": {
+        "feature-disabled": "研究功能目前關閉。",
+        "scope-changed": "筆記庫已經換了，沒有發起研究。",
+        "role-disabled": "研究員角色已停用。啟用後才能研究。",
+        "stale-input": "工作稿剛剛改過，請再試一次。",
+        "public-web-disabled": "公開網路研究尚未開放。",
+        "model-unavailable": "尚未設定編輯器模型。沒有扣次數。",
+        "active-run": "這份工作稿已經有一個進行中的研究。",
+        "budget-exhausted": "今天的手動研究次數已用完。",
+        "input-changed": "問題已經改過。請重新選擇來源後再研究。",
+        "materials-changed": "選取的筆記內容已經改變。請重新選擇來源後再研究。",
+        "run-active": "這個研究還在進行中。",
+        "frozen": "這份工作稿是唯讀的。",
+        "not-found": "找不到這個研究或工作稿。",
+        "other": "沒有完成這個動作，請再試一次。",
+        "input-too-large": "內容超過編輯器模型可處理的長度。請重新選擇來源、縮小範圍或改用節錄。沒有扣次數。",
+        "no-search-capability": "目前主模型不能網搜（unavailable）。沒有扣次數。",
+        "question-too-long": "問題超過 500 字，不能拿去搜尋。沒有扣次數。"
+      },
+      "view": "查看結果",
+      "viewNamed": "查看結果：{name}",
+      "notLatest": "上面不是最新一次研究。最新一次的狀態：{status}。",
+      "retryModels": "重新執行使用的模型"
+    },
+    "start": {
+      "title": "準備研究",
+      "question": "研究問題：{name}",
+      "materials": "材料：{count} 則筆記，傳送內容共 {total} 字",
+      "materialList": "材料清單",
+      "noMaterials": "沒有選任何筆記：只用模型自己的知識。",
+      "modeLabel": "研究方式",
+      "modeSelected": "只用已選資料與模型知識",
+      "modePublic": "搜尋公開資料",
+      "publicDisabled": "公開網路研究尚未開放。",
+      "loading": "正在檢查模型設定…",
+      "checkFailed": "讀不到模型設定。",
+      "answerModel": "回答模型（編輯器模型）",
+      "searchModel": "搜尋（主模型）",
+      "model": "{provider}／{model}",
+      "noAnswerModel": "尚未設定編輯器模型，不能研究。請到模型設定選擇。",
+      "noSearchModel": "尚未設定主模型",
+      "roleNote": "研究員角色只提供工作指示與啟用狀態；回答一律使用編輯器模型。",
+      "searchUnavailable": "目前主模型不能網搜（unavailable）。不會自動改成不搜尋；請調整主模型或網搜設定，或改選「只用已選資料與模型知識」。",
+      "layers": "可能使用的搜尋方式",
+      "layer": {
+        "native": "主模型原生網搜（{model}）",
+        "third-party": "第三方搜尋服務（可能依序使用：{providers}）",
+        "basic": "基本搜尋（可能同時查多個搜尋引擎）"
+      },
+      "fallback": "一次研究只做一次邏輯搜尋，但搜尋服務內部可能換方式或換供應者，不代表只有一次請求或一次計費；實際回應的供應者會記在結果上。",
+      "publicSends": "只把研究問題送給搜尋服務；最多擷取 3 個網頁，網頁節錄和上面的材料一起交給回答模型。",
+      "size": "估計送給回答模型約 {estimated} tokens（上限約 {budget}）。",
+      "tooLarge": "內容超過目前編輯器模型可處理的長度（估計約 {estimated} tokens，上限約 {budget}）。請放棄這次確認，重新選擇來源：取消部分筆記或改用節錄。內容不會自動截短；如果模型實際支援更長的內容，可以在模型設定填寫 context window。",
+      "budget": "「開始研究」和「建議子問題」每按一次都使用 1 次今天的手動研究次數（每日上限 10 次），失敗或取消也計次。",
+      "unsaved": "工作稿還沒存好，存好才能開始。",
+      "start": "開始研究",
+      "suggest": "建議子問題",
+      "discard": "放棄這次確認",
+      "modelLine": "{label}：{name}"
+    },
+    "expansion": {
+      "title": "子問題建議",
+      "question": "針對問題：{name}",
+      "running": "正在請回答模型建議子問題…",
+      "cancel": "取消建議",
+      "notice": "這些只是建議。按「加入工作稿」之後才會出現在研究圖上。",
+      "list": "建議的子問題",
+      "model": "回答模型：{provider}／{model}",
+      "add": "加入工作稿",
+      "dismiss": "捨棄建議",
+      "close": "關閉",
+      "empty": "模型沒有建議任何子問題。",
+      "outdated": "原本的問題已經改過或刪除，這批建議不能加入。",
+      "addFailed": "沒有加入任何子問題：筆記庫或工作稿已經換了。",
+      "state": {
+        "model-unavailable": "不可用：沒有設定編輯器模型。",
+        "model-error": "模型錯誤：呼叫回答模型失敗，沒有自動重跑。",
+        "invalid-output": "模型錯誤：回覆不是可接受的子問題清單，整則丟棄，沒有自動修復或重跑。",
+        "input-too-large": "內容超過編輯器模型可處理的長度，沒有呼叫模型。",
+        "timeout": "超過 120 秒期限，沒有取得建議。",
+        "cancelled": "已取消，沒有取得建議。",
+        "stale": "已過期：等回覆時工作稿改過了，建議已丟棄。"
+      },
+      "charged": "這次已經使用 1 次今天的手動研究次數。"
+    },
+    "result": {
+      "title": "研究結果",
+      "question": "問題：{name}",
+      "state": {
+        "queued": "排隊中，還沒有結果。",
+        "running": "研究中，還沒有結果。",
+        "ready": "研究完成。以下是模型的判讀，沒有經過人工查核。",
+        "insufficient": "資料不足：模型認為現有資料不足以回答這個問題。",
+        "unavailable": "來源不可用：沒有拿到可以研究的資料。",
+        "failed": "研究失敗。",
+        "cancelled": "已取消：這次研究沒有結果。",
+        "interrupted": "已中斷：App 關閉時研究還沒完成，不會自動重跑。",
+        "stale": "已過期：研究途中問題或材料改過，沒有保存結果。"
+      },
+      "reason": {
+        "no-search-capability": "不可用：目前主模型不能網搜。",
+        "search-failed": "不可用：搜尋服務沒有回應。",
+        "no-results": "不可用：搜尋沒有找到任何可用結果。",
+        "no-usable-sources": "不可用：找到的網頁都沒有拿到內容。",
+        "model-unavailable": "不可用：執行時沒有設定編輯器模型。",
+        "model-error": "模型錯誤：呼叫回答模型失敗，沒有自動重跑。",
+        "invalid-output": "模型錯誤：回覆不是可接受的研究資料（格式不符、多了欄位或引用不存在的證據），整則丟棄，沒有自動修復或重跑。",
+        "timeout": "研究失敗：超過 120 秒期限。",
+        "input-too-large": "研究失敗：內容超過編輯器模型可處理的長度，沒有呼叫模型。",
+        "start:budget-exhausted": "研究沒有開始：今天的手動研究次數已用完。",
+        "start": "研究沒有開始，沒有呼叫模型。"
+      },
+      "outdated": "注意：研究之後問題或材料改過，這份結果針對的是舊版本。",
+      "summary": "結論摘要",
+      "stance": {
+        "supports": "支持",
+        "contradicts": "反對",
+        "uncertain": "未知"
+      },
+      "noClaims": "沒有這一類的主張。",
+      "gaps": "仍缺什麼",
+      "noGaps": "模型沒有列出缺口。",
+      "citations": "引用證據",
+      "noCitation": "沒有引用任何證據（只是模型自身的判斷）。",
+      "missingEvidence": "讀不到這則引用的證據。",
+      "check": {
+        "selected_note": "你選的筆記內容",
+        "page_match": "引文出現在擷取到的頁面（不代表主張成立）",
+        "metadata_only": "只有搜尋摘要，沒有取得頁面內容",
+        "unverified": "引文和擷取到的頁面對不上"
+      },
+      "evidence": "收集到的證據",
+      "partialEvidence": "收集到的部分證據",
+      "noEvidence": "這次沒有任何證據，內容只是模型的判讀。",
+      "failures": "有 {count} 個來源沒有取得內容。",
+      "failureList": "沒取得內容的來源",
+      "answerModel": "回答模型：{provider}／{model}",
+      "searchProvider": "實際回應的搜尋供應者：{provider}",
+      "diagnostic": {
+        "show": "查看模型原始輸出（本機診斷）",
+        "label": "模型原始輸出（本機診斷，不是研究結果）",
+        "note": "只存在這台裝置，不會匯出。",
+        "none": "沒有保存原始輸出。",
+        "failed": "讀不到本機診斷。"
+      }
+    },
+    "proposal": {
+      "origin": "{name} · 研究提案",
+      "handover": "交給指揮官",
+      "handoverNote": "按下後扣一次今天的手動研究次數，用編輯器模型請指揮官整理成待審提案；不會寫入任何筆記。",
+      "running": "指揮官整理中…",
+      "cancel": "取消整理",
+      "sent": "指揮官的提案已送到工作台。",
+      "already": "這份研究已經交給指揮官。",
+      "openWorkbench": "前往工作台",
+      "workbenchOnly": "研究提案只能在工作台處理。",
+      "acceptLater": "接受後會逐步發表；要改內容請用「再次討論」提出新版。",
+      "preview": {
+        "title": "研究提案預覽",
+        "proposer": "提出者：指揮官 {name}",
+        "researcher": "研究員：{name}",
+        "question": "研究問題：{name}",
+        "model": "回答模型：{provider}／{model}",
+        "search": "搜尋供應者：{provider}",
+        "insufficient": "這份研究的結論是資料不足。",
+        "affected": "影響筆記",
+        "create": "新增筆記「{title}」",
+        "supplement": "在「{path}」後面補充",
+        "chapter": "接受後另外提出收錄到「{moc}」的章節「{chapter}」：{relation}",
+        "diff": "完整差異",
+        "sources": "引用來源",
+        "noSources": "指揮官沒有引用任何來源。",
+        "unchecked": "有些來源沒有核對過（只有搜尋摘要，或引文對不上），不能當成事實。",
+        "membership": "把「{path}」收錄到「{moc}」的章節「{chapter}」：{relation}",
+        "membershipNote": "收錄只能接受或放棄。放棄後筆記保留，不會收進這個領域。"
+      },
+      "notice": {
+        "quarantine": "讀不懂的研究提案沒有存進隔離區，收集先暫停：不會送出新的收集，原本的資料沒有改動。",
+        "reconcile": "研究提案的送出紀錄沒有對完，研究提案暫時不顯示。",
+        "retry": "重試"
+      },
+      "refused": {
+        "not-found": "找不到這份研究。沒有扣次數。",
+        "not-finished": "這次研究沒有完成，不能交給指揮官。",
+        "feature-disabled": "研究功能目前關閉。",
+        "scope-changed": "筆記庫已經換了，沒有送出提案。",
+        "stale-input": "研究之後問題或材料改過。請重新研究。",
+        "commander-disabled": "指揮官已停用。啟用後才能提案。",
+        "answer-changed": "研究結果剛剛變了，請再看一次。",
+        "already-proposed": "這份研究已經有一份還沒決定的提案。",
+        "invalid-targets": "可以補充的筆記或章節和研究時不一樣了。",
+        "moc-unavailable": "讀不到這個領域的 MOC 章節。",
+        "materials-changed": "研究用過的筆記內容已經改變。請重新研究。",
+        "model-unavailable": "尚未設定編輯器模型。沒有扣次數。",
+        "input-too-large": "內容超過編輯器模型可處理的長度。沒有扣次數。",
+        "budget-exhausted": "今天的手動研究次數已用完。",
+        "duplicate-request": "這次要求已經送過，沒有再呼叫模型。",
+        "frozen": "這份工作稿是唯讀的。",
+        "cancelled": "已取消，沒有送出提案。",
+        "timeout": "指揮官超過 120 秒沒有回覆，沒有送出提案。",
+        "model-error": "呼叫模型失敗，沒有自動重跑。",
+        "invalid-output": "指揮官的回覆不是可接受的提案（只能新增或補充），整份丟棄。",
+        "submit-failed": "提案沒有存進收集，沒有留下可接受的卡片。",
+        "start-failed": "沒有完成這個動作，請再試一次。",
+        "stale-card": "這張卡已經不是最新版本。",
+        "needs-repair": "這份提案的紀錄需要維修，不能再改。",
+        "decided": "這份提案已經有決定，不能再改。",
+        "readonly": "匯入的歷史紀錄只能查看。",
+        "membership-no-revise": "收錄提案不能再次討論，只能接受或放棄。"
+      },
+      "publish": {
+        "editorBusy": "請先保存並關閉目標筆記的分頁或獨立編輯視窗，再按一次。",
+        "readonly": "目標筆記設成唯讀，沒有寫入。",
+        "conflict": "目標在提案後改過，沒有寫入。可以放棄這張卡。",
+        "interrupted": "上次寫入中斷，沒有確認寫進去。請再按一次接受，或放棄。",
+        "partial": "寫入還沒收尾，請再按一次接受補完。",
+        "stale": "這張卡的狀態已經改變，沒有寫入。",
+        "frozen": "這份研究的工作稿是唯讀的（匯入未驗證或版本衝突），不能接受。",
+        "undoConflict": "之後又改過，沒有復原。",
+        "undoExpired": "超過可以復原的期限，沒有復原。",
+        "undoDependent": "請先復原這則筆記的收錄，再復原筆記。",
+        "undoMissing": "找不到可以復原的寫入紀錄。",
+        "undoUnavailable": "這筆變更來自研究發表，請開啟研究功能並等待載入完成後再復原。"
+      }
+    }
+  },
+  "initialSetup": {
+    "back": "返回",
+    "steps": {
+      "workspace": "工作區",
+      "model": "AI 模型",
+      "knowledge": "知識庫",
+      "sync": "同步方式"
+    },
+    "welcome": {
+      "title": "先記錄，再整理",
+      "description": "隨手記下一段文字，再用 AI 把它整理成筆記。",
+      "capture": "開始記錄",
+      "practice": "開始練習",
+      "continuePractice": "繼續練習",
+      "viewPractice": "檢視練習進度",
+      "enterApp": "進入應用",
+      "enter": "進入工作區",
+      "close": "關閉指南",
+      "preferences": "可選設定",
+      "defaultFolder": "預設資料夾",
+      "noModel": "未選擇模型"
+    },
+    "workspace": {
+      "title": "筆記儲存在哪裡？",
+      "description": "筆記以 Markdown 檔案儲存在這裡。你可以使用預設位置，也可以開啟現有的筆記資料夾。",
+      "default": "使用預設工作區",
+      "defaultDescription": "用 Almanac Notes 準備好的資料夾開始寫。",
+      "custom": "開啟本機資料夾",
+      "customDescription": "使用你現有的資料夾和筆記。",
+      "location": "筆記儲存位置",
+      "notSelected": "尚未選擇資料夾",
+      "browse": "選擇資料夾",
+      "chooseFolder": "選擇工作區資料夾",
+      "unsupportedDirectory": "目前無法直接使用這個目錄，請選擇可存取的本機資料夾，或使用預設工作區。",
+      "invalidDirectory": "請選擇有效的資料夾，暫不支援符號連結目錄。",
+      "failed": "無法使用這個工作區，請重試或選擇預設工作區。",
+      "changeFolder": "變更",
+      "apply": "使用此工作區"
+    },
+    "model": {
+      "title": "選擇對話模型",
+      "description": "這個模型用於 AI 對話，也可以幫你把零散記錄整理成筆記。",
+      "chatHint": "選一個 AI 模型就能開始對話。",
+      "chatAction": "選擇模型",
+      "save": "使用此模型",
+      "choose": "選擇模型設定方式",
+      "free": "Almanac Notes 內建模型",
+      "freeDescription": "無需填寫 API Key。每日額度用完後會自動切換至備用模型。",
+      "custom": "連線自己的模型",
+      "customDescription": "選擇模型服務商，或連線本地模型。",
+      "settingsSavedFocusedHint": "服務商設定會自動儲存。選好對話模型後，點選「使用此模型」。",
+      "saveFailed": "模型設定儲存失敗，請重試。"
+    },
+    "knowledge": {
+      "title": "選擇知識庫功能",
+      "description": "這些選項可隨時在入門指南中調整。",
+      "ragDescription": "使用向量模型為原始資料建立索引，按語義查詢相關內容。",
+      "save": "儲存設定",
+      "loadFailed": "無法讀取知識庫設定。",
+      "saveFailed": "知識庫設定儲存失敗，請重試。",
+      "retry": "重試",
+      "disabled": "未啟用"
+    },
+    "sync": {
+      "title": "筆記如何同步？",
+      "description": "選擇儲存筆記的方式。你可以只用本機，也可以在多台裝置上接著寫。",
+      "remoteTitle": "跨裝置同步",
+      "remoteDescription": "選擇雲端硬碟或連線自己的服務。",
+      "done": "完成",
+      "settingsSavedHint": "設定連線後，確認啟用同步。",
+      "loadFailed": "讀取同步設定失敗，請重新開啟此步驟。",
+      "connectionFailed": "連線失敗，請檢查地址、認證資訊和網路。",
+      "activationFailed": "同步尚未啟用，請在同步任務中檢視並處理。",
+      "selfHostedSetupLaterHint": "已儲存同步設定進度。你可以先進入 Almanac Notes，之後從同步設定繼續。",
+      "cloudWorkspaceRequired": "請先將目前工作區切換或遷移到所選雲端硬碟目錄，再啟用同步。",
+      "taskHint": "同步任務正在進行或等待處理。你可以退出引導，稍後繼續檢視進度。",
+      "categories": {
+        "local": {
+          "title": "僅儲存在本機",
+          "description": "筆記儲存在目前工作區。"
+        }
+      },
+      "useLocal": "切換為僅本地"
+    },
+    "reopen": {
+      "title": "入門指南",
+      "description": "練習記錄和整理筆記，或調整工作區、對話模型、知識庫和同步方式。",
+      "action": "開啟指南"
+    }
   }
 }

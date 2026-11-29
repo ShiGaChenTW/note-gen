@@ -1,6 +1,7 @@
 import type { SlotTarget } from '@/lib/timeslots/model'
 import type { MocChange } from '@/lib/moc/edit'
 import type { NoteType } from '@/lib/v3-model/note'
+import type { ResearchProposalRef, ResearchProposalReview } from '@/lib/research-map/types'
 
 // Fork（almanac ALMNC-8）：收集頁的資料型別。全是純資料，不碰 I/O，方便單元測試。
 
@@ -35,6 +36,8 @@ export interface Proposal {
   slot?: SlotTarget
   /** Fork（almanac ALMNC-54.5）：產生這則提案的對話 id；收集頁直接拆出來的沒有。 */
   conversationId?: number
+  /** Fork（almanac ALMNC-85.2）：V3 同步帶來的跨裝置對話編號（M2）；本機還沒有這段對話時只有它。 */
+  conversationSyncId?: string
   /** Fork（almanac ALMNC-54.21）：新增筆記要存的資料夾（Scott 在工作台卡片上改的）；沒有就是收件資料夾，'' 是筆記庫最上層。 */
   folder?: string
   /**
@@ -47,6 +50,8 @@ export interface Proposal {
   // Fork（almanac ALMNC-54.6）：指揮官分析資料源產生的提案才有下面這些欄位。
   /** 來源資料源 id；接受後才寫進 source_outputs 連結表與筆記 frontmatter 的 sources。 */
   sourceIds?: string[]
+  /** Fork（almanac ALMNC-90）：相關筆記（[[標題]]）；接受後寫進筆記 frontmatter 的 related（紀錄筆記萃取時連回紀錄筆記）。 */
+  related?: string[]
   /** 筆記類型（知識／紀錄／專案）；只有 note 會有。 */
   noteType?: NoteType
   /** 所屬領域 id；只有 note 會有。 */
@@ -90,6 +95,13 @@ export interface Proposal {
   mocReview?: { id: string, name: string, week: string }
   /** Fork（almanac ALMNC-54.13）：每週回顧（時期回顧）提案：時期（例如「11 月第 3 週」）與時期鍵。 */
   review?: { period: string, periodKey: string }
+  /**
+   * Fork（almanac ALMNC-96.8）：研究提案。有這個欄位（或 id 是 research: 開頭）的提案只走研究的決策流程：
+   * 一般的接受、放棄、修改、移除一律拒絕。兩個欄位和命名空間 id 缺一或讀不懂，載入時整則隔離（lib/research-map/proposal-adapter）。
+   */
+  research?: ResearchProposalRef
+  /** 研究提案的審核內容（差異、影響筆記、研究員與來源）。 */
+  researchReview?: ResearchProposalReview
 }
 
 /** Fork（almanac ALMNC-54.12）：修改、取代、待查證、補情境、合併、封存。 */
@@ -98,7 +110,7 @@ export type CleanupActionName = 'modify' | 'replace' | 'verify' | 'supplement' |
 /** Fork（almanac ALMNC-54.12）：卡片標籤與動詞（值同 lib/workbench/cards.ts 的 CardLabel／CardVerb）。 */
 export interface ProposalCardHint {
   label: 'schedule' | 'note' | 'knowledge' | 'source' | 'review'
-  verb: 'add' | 'supplement' | 'modify' | 'merge' | 'replace' | 'verify' | 'archive' | 'reschedule' | 'judge' | 'confirm' | 'organize'
+  verb: 'add' | 'supplement' | 'modify' | 'merge' | 'replace' | 'verify' | 'archive' | 'delete' | 'reschedule' | 'judge' | 'confirm' | 'organize'
 }
 
 /** Fork（almanac ALMNC-54.12）：一則筆記的完整新內容。baseContent 是提案當下的原文；null＝新增的筆記（當時不存在）。 */

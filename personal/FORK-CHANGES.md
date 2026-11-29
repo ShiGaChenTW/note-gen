@@ -247,6 +247,13 @@ npx pnpm@9 install --frozen-lockfile
 | 2026-11-19 | `src/app/core/main/{page,main-status-bar,today-v3/composer,unified-sync-status,file/file-footer,chat/model-select}.tsx`、`src/components/plugins/plugin-status-bar-center.tsx` | v3 右欄對話可見時今天頁只留「記」；全頁覆蓋時隱藏編輯器狀態列項目；同步及模型錯誤可開啟設定 | ALMNC-30 |
 
 | 2026-11-19 | `messages/{zh-TW,zh,en}.json`、`src/app/core/main/main-status-bar.tsx`；fork 日期導覽與知識頁籤 | V3 共用日期格式、月曆與日期列的選中／今天／有內容樣式，以及 28px 導覽。狀態列日期直達今天，計畫頁名與導覽一致，內建知識頁籤取應用程式翻譯。 | ALMNC-34/35 |
+| 2026-11-26 | `src/app/core/setting/general/advanced-settings.tsx`、`messages/{zh-TW,zh,en}.json` | 移除桌面與手機共用設定頁的「清理資料／清理檔案」及直接刪除 AppData 的函式，清除專用文案 | ALMNC-84.1：改由可復原的刪除流程取代危險入口 |
+| 2026-11-26 | `src/components/memories/memory-item.tsx`、`src/lib/workbench/cards.ts`、`src/lib/collect/types.ts`、`src/app/core/main/decide/review-card.tsx`、`messages/{zh-TW,zh,en}.json` | 記憶的「刪除／已刪除」改名為「封存／已封存」並改用 Archive 圖示；工作台刪除提案卡改用 `delete` 動詞（保留 `archive` 供清理提案用）並提示會進「最近刪除」30 天內可救回；修正刪標籤確認說明與 trigger 行為一致 | ALMNC-84.2：名稱與實際行為對齊 |
+| 2026-11-26 | `src/lib/backup/managed-backup.ts`、`src/app/core/setting/backup/backup-settings.tsx` | 受管備份（自動備份）對未設定過的使用者預設開啟每週備份並指向 `<appDataDir>/backups`，保留使用者手動關閉或既有的自訂設定 | ALMNC-84.3：避免未手動開啟而無備份可還原 |
+| 2026-11-26 | `vitest.config.ts`、`.gitignore`、`package.json`、`pnpm-lock.yaml`、`src/test/{setup-ui.ts,render-v3.tsx,render-v3.test.tsx}` | Vitest 透過 `projects` 支援 `.test.tsx`（預設 jsdom）並保留既有 `.test.ts`（node），`.gitignore` 納入 `*.test.tsx`；安裝 Testing Library 與 user-event，新增 `setup-ui.ts` 與 `renderV3()`，並改寫兩個元件測試為示範 | ALMNC-94.1：建立 UI 元件測試基礎設施 |
+| 2026-11-26 | `src/app/core/main/sidebar-v3/{v3-entry-inventory.ts,v3-entry-inventory.test.tsx}` | 新增 V3 入口清單 `V3_ENTRY_INVENTORY` 與元件層回歸測試（`mainNav`、整理分頁含「畫布」、`+` 選單與命令面板），使用真實元件與 ARIA role 查詢，並含待實作的「新增畫布」`skip` 規格 | ALMNC-94.2：鎖定 V3 入口清單避免重構遺漏 |
+| 2026-11-26 | `AGENTS.md` | 補齊 `### UI 元件測試與 TDD 規則（ALMNC-94）`，規範適用 TDD 的 UI 驗收條件、例外、ARIA role 查詢與不 mock Radix 限制、送審證據與示範寫法 | ALMNC-94.3：UI 驗收條件先寫成測試的規則 |
+| 2026-11-26 | `src/db/trash.ts`、`src/db/{index,conversations,memories,v3-sources}.ts`、`src/lib/trash/{types,service,runtime}.ts`、`src/lib/ops/types.ts`、`src/config/sync-exclusions.ts`、`src/lib/self-hosted-sync/*.ts`、`src-tauri/src/{cloud_folder_sync,backup_manager,plugins}.rs`、`src/app/{core,mobile}/layout.tsx`、`messages/{zh-TW,zh,en}.json` | 建立 App 內「最近刪除」核心（`.almanac-trash/` 與 SQLite `trash_items` 索引）、對話／記憶軟刪除欄位、檔案與 DB 物件還原／永久刪除與啟動／每日 30 天自動清除排程，統一 `UNDO_WINDOW_MS` 與文案為 30 天，並在同步、備份與外掛掃描排除 `.almanac-trash/` | ALMNC-84.4：建立跨平台可復原「最近刪除」核心 |
 
 ## 刻意不改的東西
 
@@ -567,3 +574,11 @@ npx pnpm@9 tauri dev
 沒有畫面，驗收在 #35 的報告卡一起做。本 PR 以單元測試（`src/lib/knowledge-report/knowledge-report.test.ts`）與對測試 vault 的一次唯讀試算確認。
 1. 用 Obsidian 手機版打開 `報告/主題清單.md`，改一個主題的標籤或刪掉「狀態：待確認」：下次報告依新清單計算。
 2. 權重校準：用真實 vault 跑一次，看各主題的等級是否符合自己的感覺，再調 `DEFAULT_MASTERY_CONFIG`。
+
+### 最近刪除與統一刪除（ALMNC-84.4、ALMNC-84.5、ALMNC-84.6）
+
+1. **App 內「最近刪除」核心（ALMNC-84.4）**：`src/lib/trash/` + `src/db/trash.ts` 在 vault 內 `.almanac-trash/<id>/<basename>` 與 `note.db` `trash_items` 管理 30 天保留；`conversations`／`memories` 補 `deletedAt` / `deleted_at` 軟刪除；`ops` 保留期統一為 30 天（`UNDO_WINDOW_MS`）；同步與受管備份排除 `.almanac-trash`。
+2. **所有刪除入口改走「最近刪除」（ALMNC-84.5）**：
+   - 檔案樹（`use-file-deletion.ts`、`system-trash.ts`、`delete-folder-utils.ts`）、自架同步本機刪除（`self-hosted-sync/files.ts`）、本機 MCP `note_delete`（`local-mcp/tools.ts`）、Agent 工具（`note-tools.ts`、`folder-tools.ts`，`folder_delete` 改為 `reversible: true`）、工作台刪除提案（`collect/write.ts` 標記 `source: 'workbench-proposal'`、`actorRole: 'partner'`）與日常筆記回滾刪除（`daily/note-io.ts`）全面改走 App 內「最近刪除」（不再依賴系統垃圾桶或手機端永久 `remove`）。
+   - `conversations`、`canvases`、`marks`、`tags`、`v3-sources`（未送出外部擷取）、`memories`（封存記憶刪除改呼叫 `trashMemory`，`memory_clear_all` 改軟刪除）全數寫入 `trash_items`；桌機／手機對話歷史與空頁、手機畫布加上 `AlertDialog` 刪除確認。
+3. **「最近刪除」頁：桌面與手機（ALMNC-84.6）**：新增 `RecentlyDeletedView`（`src/components/trash/recently-deleted-view.tsx`），支援依類型分頁篩選、顯示刪除者／來源／原路徑／剩餘天數、還原（含衝突自動改名通知與 store 同步）、單項永久刪除與清空確認；接上設定頁 `trash` 分頁（`/core/setting/trash`、`/mobile/setting/pages/trash`）與 V3 側欄底部按鈕，並將記錄與畫布舊有獨立垃圾桶切換改導向統一「最近刪除」頁。

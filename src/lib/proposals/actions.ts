@@ -6,6 +6,8 @@ import useDecideStore from '@/stores/decide'
 import useProposalTrailStore from '@/stores/proposals'
 import useThreadsStore from '@/stores/threads'
 import { reviseProposal } from '@/lib/commander/revise'
+import { isResearchProposal } from '@/lib/research-map/proposal-adapter'
+import type { Proposal } from '@/lib/collect/types'
 import { normalizeDiscussionNote } from './trail'
 
 const discussionsInFlight = new Set<string>()
@@ -16,12 +18,16 @@ export interface DiscussTarget {
   conversationId?: number
 }
 
+async function loadConversation(conversationId: number): Promise<void> {
+  const chat = useChatStore.getState()
+  if (chat.currentConversationId !== conversationId || chat.isTemporaryConversation || chat.chats.length === 0) await chat.switchConversation(conversationId)
+}
+
 /** 打開對話頁並切到那段對話（工作台頁會收起來）。 */
 export async function openConversation(conversationId: number): Promise<void> {
   useDecideStore.getState().hide()
   useThreadsStore.getState().show()
-  const chat = useChatStore.getState()
-  if (chat.currentConversationId !== conversationId || chat.isTemporaryConversation || chat.chats.length === 0) await chat.switchConversation(conversationId)
+  await loadConversation(conversationId)
 }
 
 /** 找到來源對話；不在了（被刪掉）或本來就沒有時開一段新的，標成「處理」（有指揮官參與）。 */
@@ -48,6 +54,38 @@ function findPendingProposal(key: string) {
   }
 }
 
+/** 新版已經持久存好：舊的標成被取代，回覆寫進對話並掛上新卡。 */
+async function announceRevision(
+  oldKey: string, itemId: string, proposal: Proposal, conversationId: number, formatReply: (title: string) => string,
+): Promise<void> {
+  useProposalTrailStore.getState().supersede(oldKey, `collect:${itemId}:${proposal.id}`)
+  const reply = await useChatStore.getState().insert({
+    role: 'system', type: 'chat', content: formatReply(proposal.title), inserted: false, conversationId,
+  })
+  if (!reply) throw new Error('Could not post proposal revision')
+  useThreadsStore.getState().attachCard(reply.id, {
+    type: 'proposal', id: `${itemId}:${proposal.id}`, kind: proposal.kind, title: proposal.title,
+    due: proposal.due, time: proposal.time, status: 'wait', source: { itemId, proposalId: proposal.id },
+  })
+  await openConversation(conversationId)
+}
+
+/**
+ * Fork（almanac ALMNC-96.8）：研究卡的改版——扣新的一次、問指揮官、持久存好新版本、把舊版標成被取代，全部在
+ * lib/research-map/proposals 裡做完才回來；丟錯代表舊版本照舊等決定。收集項目與提案 id 由研究 journal 決定。
+ */
+async function reviseResearchCard(
+  original: Proposal, note: string, history: ReadonlyArray<{ role: string, content: string }>, conversationId: number,
+): Promise<{ itemId: string, proposal: Proposal }> {
+  const [{ researchProposalDeps }, { reviseResearchProposal }] = await Promise.all([
+    import('@/lib/research-map/proposal-runtime'), import('@/lib/research-map/proposals'),
+  ])
+  const proposal = await reviseResearchProposal({
+    original, note, history, conversationId, requestId: crypto.randomUUID(), scope: original.research!.scope,
+  }, researchProposalDeps(), new AbortController().signal)
+  return { itemId: proposal.id.slice(0, -':proposal'.length), proposal }
+}
+
 /** 說明先寫進來源對話；有效修訂送進工作台之後才取代舊提案。 */
 export async function discussProposal(
   target: DiscussTarget,
@@ -72,7 +110,7 @@ export async function discussProposal(
     const original = findPendingProposal(key)
     if (!original && key.startsWith('collect:')) throw new Error('Pending proposal not found')
     const conversationId = await ensureConversation(trail?.conversationId ?? original?.proposal.conversationId ?? target.conversationId)
-    await openConversation(conversationId)
+    await loadConversation(conversationId)
     const history = useChatStore.getState().chats
       .filter(chat => chat.conversationId === conversationId && chat.type === 'chat' && chat.content?.trim())
       .slice(-12)
@@ -82,7 +120,17 @@ export async function discussProposal(
     })
     if (!posted) throw new Error('Could not post proposal feedback')
     discussing = trails.discuss(key, conversationId, text)
-    if (!original) return conversationId
+    if (!original) {
+      await openConversation(conversationId)
+      return conversationId
+    }
+
+    // Fork（almanac ALMNC-96.8）：同一個入口、同一份 trail；研究卡改走研究的受控改版。
+    if (isResearchProposal(original.proposal, original.item.id)) {
+      const { itemId, proposal } = await reviseResearchCard(original.proposal, text, history, conversationId)
+      await announceRevision(key, itemId, proposal, conversationId, formatReply)
+      return conversationId
+    }
 
     const { createDefaultCommanderDeps } = await import('@/lib/commander/default-deps')
     const deps = await createDefaultCommanderDeps()
@@ -95,15 +143,7 @@ export async function discussProposal(
     await deps.submitProposals({
       id, origin: deps.labels.origin({ agent: commanderName, source: original.proposal.title }), proposals: [proposal], conversationId,
     }, { durable: true, recordId: original.item.recordId })
-    trails.supersede(key, `collect:${id}:${proposal.id}`)
-    const reply = await useChatStore.getState().insert({
-      role: 'system', type: 'chat', content: formatReply(proposal.title), inserted: false, conversationId,
-    })
-    if (!reply) throw new Error('Could not post proposal revision')
-    useThreadsStore.getState().attachCard(reply.id, {
-      type: 'proposal', id: `${id}:${proposal.id}`, kind: proposal.kind, title: proposal.title,
-      due: proposal.due, time: proposal.time, status: 'wait', source: { itemId: id, proposalId: proposal.id },
-    })
+    await announceRevision(key, id, proposal, conversationId, formatReply)
     return conversationId
   } catch (error) {
     if (discussing) trails.clearDiscussion(key)

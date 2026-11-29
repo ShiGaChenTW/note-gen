@@ -27,15 +27,18 @@ import { useCommanderName, useReviewData, useSourceRows, type ReviewData } from 
 import { cn } from '@/lib/utils'
 import useCollectStore from '@/stores/collect'
 import useDecideStore from '@/stores/decide'
+import { useDesktopOnboardingStore } from '@/stores/desktop-onboarding'
 import useInboxStore from '@/stores/inbox'
 import useProposalTrailStore from '@/stores/proposals'
 import useSettingStore from '@/stores/setting'
 import useWorkbenchStore, { type WorkbenchTab } from '@/stores/workbench'
+import { SyncConflictCards } from '@/components/sync/sync-conflict-card'
 import { PageHeader, PageSurface } from '../page-ui'
 import { Desk } from './desk'
 import { currentOf, ReviewTab } from './review-tab'
 import { materialOf, SourcesTab } from './sources-tab'
 import { useCardActions } from './use-card-actions'
+import { CollectLoadNotice } from './collect-load-notice'
 
 function anyDialogOpen(): boolean {
   return Boolean(document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open]'))
@@ -211,6 +214,10 @@ function WorkbenchPage() {
               )}
             />
           </div>
+          {/* Fork（almanac ALMNC-96.8）：收集或研究提案暫停時的說明與重試。 */}
+          <CollectLoadNotice />
+          {/* Fork（almanac ALMNC-85.3，第 8 節 3A）：V3 同步的確認卡（Scott 的偏好、soul、rules 兩台改到同一段），沒有就不佔位置。 */}
+          <SyncConflictCards />
           {tab === 'review'
             ? <ReviewTab data={data} actions={actions} commanderName={commanderName} />
             : <SourcesTab rows={rows} commanderName={commanderName} onDesk={onDesk} />}
@@ -273,14 +280,19 @@ export function DecideScreen() {
       useCollectStore.getState().hide()
       toSources()
     })
-    const offInbox = useInboxStore.subscribe((state, previous) => {
-      if (!state.visible || previous.visible) return
-      const focus = state.focusedMarkId
+    const redirectInbox = ({ visible, focusedMarkId }: ReturnType<typeof useInboxStore.getState>) => {
+      if (!visible) return
+      const practice = useDesktopOnboardingStore.getState().attempt
+      // The practice dialog works with one sample record. Ordinary Inbox links still open the Workbench.
+      if (practice?.step === 'organize-note' && practice.recordId === focusedMarkId) return
       useInboxStore.getState().hide()
-      toSources(focus !== null ? `rec:${focus}` : undefined)
+      toSources(focusedMarkId !== null ? `rec:${focusedMarkId}` : undefined)
+    }
+    const offInbox = useInboxStore.subscribe((state, previous) => {
+      if (!previous.visible) redirectInbox(state)
     })
     if (useCollectStore.getState().visible) { useCollectStore.getState().hide(); toSources() }
-    if (useInboxStore.getState().visible) { useInboxStore.getState().hide(); toSources() }
+    redirectInbox(useInboxStore.getState())
     return () => { offCollect(); offInbox() }
   }, [isV3])
   // 開發預覽用：瀏覽器沒有 Tauri，截圖時要從頁面塞示範資料進 store。

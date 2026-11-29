@@ -23,6 +23,7 @@
       "expert": "Expert",
       "secretary": "Secretary",
       "researcher": "Researcher",
+      "advisor": "Advisor",
       "expertOf": "{domain} expert"
     },
     "tools": {
@@ -75,6 +76,7 @@
       "correctsEntry": "corrects #{id}",
       "sourceConversation": "conversation {ref}",
       "sourceProposal": "proposal {ref}",
+      "sourceMcp": "External MCP {ref}",
       "scott": "Scott",
       "system": "System",
       "preferences": "Scott's preferences",
@@ -92,16 +94,17 @@
         "reported": "reported",
         "corrected": "corrected",
         "undone": "undid",
+        "deleted": "deleted",
         "repaired": "System repair"
       },
-      "undoWindowHint": "Changes from the last 7 days can be undone.",
+      "undoWindowHint": "Changes from the last 30 days can be undone.",
       "sourceDirect": "Direct action",
       "undo": "Undo",
       "undoBatch": "Undo this whole round",
       "undoing": "Undoing…",
       "undoneMark": "Undone",
       "undoDone": "Undone.",
-      "undoExpired": "More than 7 days ago; it can no longer be undone.",
+      "undoExpired": "More than 30 days ago; it can no longer be undone.",
       "undoFailed": "Could not undo. Nothing was overwritten.",
       "repair": {
         "assign": "Added an ID",
@@ -111,7 +114,11 @@
         "relink": "Updated {links} links to the new file name",
         "clock": "The system clock may be wrong; please check it",
         "held": "{count} notes have no ID; too many to add automatically. Preview and apply with the migration tool"
-      }
+      },
+      "fromDevice": "From {name}",
+      "otherDevice": "another device",
+      "pendingConversation": "Conversation on another device (not synced yet)",
+      "waitSync": "Done on another device; undo after sync finishes"
     }
   },
   "agentDiffNavigation": {
@@ -526,7 +533,8 @@
         "autostart": {
           "title": "Launch at startup",
           "desc": "Start Almanac Notes automatically after you sign in",
-          "error": "Could not update the startup setting"
+          "error": "Could not update the startup setting",
+          "pocUnavailable": "The research PoC build does not offer launch at login"
         },
         "autostartMinimized": {
           "title": "Hide window after startup launch",
@@ -717,6 +725,15 @@
         "uiMode": {
           "title": "New interface (V3)",
           "desc": "Use the Almanac V3 monochrome look and new pages. Turn off to return to the previous look and hide the new pages."
+        },
+        "docSwitcher": {
+          "title": "Document switcher style",
+          "desc": "How to switch between documents when several are open.",
+          "options": {
+            "folder": "Folder tabs",
+            "stack": "Top stack",
+            "fan": "Diagonal stack"
+          }
         }
       },
       "tools": {
@@ -757,6 +774,7 @@
       "stopped": "Stopped",
       "enableTitle": "Enable browser clipping",
       "enableDesc": "Allow the local browser extension to connect automatically, read tags, and save records.",
+      "pocUnavailable": "The research PoC build does not start the web clipper service, so it cannot take over the extension connection of the main app.",
       "installTitle": "Install browser extension",
       "installDesc": "Open the NoteGen download page to get the browser clipper for Chrome or Edge.",
       "installAction": "Open official download",
@@ -1954,7 +1972,9 @@
       "desc": "Capture first, organize later.",
       "resourcesTitle": "Resources and support",
       "resourcesDesc": "Open docs, release notes, or community channels for feedback.",
-      "licenseText": "Open source · GitHub · GPL-3.0",
+      "forkAttribution": "Almanac Notes is based on codexu/note-gen. © 2025 codexu. The software is provided without warranty.",
+      "licenseLabel": "License",
+      "sourceCode": "Source code",
       "version": "Almanac Notes v{version}",
       "checkReleases": "Check Release History",
       "language": "Language",
@@ -2066,7 +2086,7 @@
         "memories": "Memories",
         "active": "Active",
         "pending": "Needs review",
-        "archived": "Deleted"
+        "archived": "Archived"
       },
       "form": {
         "title": "Add New Memory",
@@ -2131,7 +2151,7 @@
         "promote": "Promote to stable guidance",
         "demote": "Remove from stable guidance",
         "restore": "Restore",
-        "archive": "Delete",
+        "archive": "Archive",
         "deletePermanently": "Delete permanently"
       },
       "kinds": {
@@ -2147,7 +2167,7 @@
       "statuses": {
         "active": "Active",
         "pending": "Needs review",
-        "archived": "Deleted"
+        "archived": "Archived"
       },
       "filters": {
         "search": "Search memories",
@@ -2165,16 +2185,17 @@
         "failed": "Index failed"
       },
       "deleteConfirm": {
-        "title": "Permanently delete this memory?",
-        "description": "This cannot be undone.",
-        "cancel": "Cancel"
+        "title": "Move this memory to Recently Deleted?",
+        "description": "It will move to Recently Deleted and can be restored within 30 days.",
+        "cancel": "Cancel",
+        "confirm": "Move to Recently Deleted"
       },
       "autoCreated": "Generated {count} memories in the background",
       "pendingConfirmation": "This memory needs confirmation",
       "approvedAll": "All candidates approved",
       "savedPendingIndex": "Memory saved and queued for indexing",
       "savedPendingReview": "Memory added to the review queue",
-      "archived": "Memory deleted",
+      "archived": "Memory archived",
       "promoted": "Added to Agent custom guidance",
       "demoted": "Removed from Agent custom guidance",
       "always": "Always apply",
@@ -2351,12 +2372,70 @@
         "description": "Notes, records, and settings stay on this device. Existing remote settings are kept so you can switch back at any time."
       },
       "selfHosted": {
-        "title": "Self-hosted",
-        "experimentalWarningTitle": "Self-hosted sync is experimental",
+        "title": "NoteGen Sync",
+        "accountUnavailable": "Account details unavailable",
+        "currentSyncAccount": "Currently syncing with {login}",
+        "currentLinkedAccount": "Currently linked account · {login}",
+        "pendingAccount": "Pending account · {login}",
+        "signInAgain": "Sign in again",
+        "reauthenticationAccountHint": "Sign in again as {login} to continue. If the browser is signed in to another account, switch accounts there first.",
+        "reauthenticationAccountMismatch": "You authorized a different account. Switch to the account shown here in your browser and start authorization again.",
+        "initializeServer": "Open server setup",
+        "serverCheckFailedHint": "Check your network and the server address, then run the check again.",
+        "serverNotReadyHint": "The server is reachable but cannot sync yet. Check the deployment or contact its administrator, then try again.",
+        "serverProtocolMismatchHint": "Update NoteGen or your server to a compatible version, then run the check again.",
+        "serviceUnavailableHint": "Make sure the server is running and this device can reach it, then retry. Saved changes will sync when the connection returns.",
+        "editServerAddress": "Edit server address",
+        "cancelSetup": "Discard pending connection",
+        "cancelSetupDescription": "This ends the pending setup. You can continue using your linked account and local data.",
+        "cancelSetupConfirm": "Discard setup",
+        "setupCancelledToast": "Pending sync setup discarded",
+        "keepConnection": "Keep connection",
+        "initialLibraryChoose": "Select a cloud workspace",
+        "initialLibraryRequired": "Choose a cloud workspace to continue.",
+        "initialLibraryAutomaticExisting": "Use {name} automatically",
+        "initialLibraryAutomaticNew": "Create a cloud workspace after confirmation",
+        "initialLibraryBoundToOtherAccount": "{name} (linked to another sync account on this device)",
+        "personalDataLoading": "Loading personal data options…",
+        "personalDataLoadFailed": "Could not load personal data options. Try again.",
+        "personalDataEnabledCount": "{enabled} of {total} enabled",
+        "officialSource": "Official Sync (Beta)",
+        "customSource": "Self-hosted server",
+        "serviceSource": "Choose a sync service",
+        "changeConnection": "Change service or account",
+        "officialDescription": "Sync libraries and personal data across devices with the official NoteGen beta service.",
+        "officialServiceDetails": "About the beta service",
+        "checkServer": "Check server",
+        "serverCheckPassed": "Server available",
+        "serverCheckFailed": "Server check failed",
+        "serverNotReady": "Server not ready",
+        "serverProtocolMismatch": "Incompatible sync protocol",
+        "serverSetupRequired": "Server setup required",
+        "openAccountPage": "Open account page",
+        "registerInBrowser": "Register",
+        "invitationRegistrationHint": "Open the invitation link from your administrator in a browser. After registering, return to NoteGen to sign in.",
+        "closedRegistrationHint": "Registration is closed. Existing users can sign in.",
+        "associatedAccount": "Connected account {login}",
+        "manageDevices": "Manage devices",
+        "waitingForBrowser": "Confirm this device in your browser",
+        "deviceCode": "Code {code}. {seconds} seconds remaining.",
+        "reopenBrowser": "Reopen browser",
+        "copyDeviceCode": "Copy device code",
+        "copyRequestId": "Copy request ID {id}",
+        "copied": "Copied",
+        "authorizationDenied": "This device was declined in the browser.",
+        "authorizationExpired": "Device authorization expired. Start a new browser connection.",
+        "authorizationInProgress": "A sign-in attempt is already in progress.",
+        "credentialsInvalid": "The username or password is incorrect.",
+        "totpRequired": "Enter the six-digit code from your authenticator.",
+        "officialOriginMismatch": "The official sync service returned an unexpected address. The connection was stopped.",
+        "browserUnavailable": "This server has browser authorization turned off. Connect with your username and password.",
+        "experimentalWarningTitle": "NoteGen sync is experimental",
         "experimentalWarningDescription": "This feature may contain unknown defects. The safety of data during synchronization or in remote storage cannot currently be guaranteed.",
         "experimentalBackupTitle": "Back up your data before continuing",
-        "experimentalBackupDescription": "Create a complete backup of your workspace before enabling this feature and keep recoverable copies while using it. Do not use self-hosted sync as the only backup for important data.",
+        "experimentalBackupDescription": "Make a separate backup of your workspace before enabling sync, and keep recoverable copies while using it.",
         "experimentalAcknowledge": "I understand the risks and want to continue",
+        "dismissExperimentalNotice": "Dismiss the experimental sync notice",
         "deploymentGuide": "View server deployment guide",
         "transferTarget": "Choose an owned writable workspace",
         "transferToLibrary": "Transfer to workspace",
@@ -2368,7 +2447,6 @@
         "instanceChangeDescription": "The instance identity at {server} has changed. Continue only after confirming that you reset or replaced the server. After successful sign-in, old sync bindings, credentials and sync keys will be retired. Local notes are preserved, and you must review data differences before syncing.",
         "instanceChangeConfirm": "Confirm and reconnect",
         "instanceChangeCancel": "Cancel",
-        "connectedToast": "Authorized. Confirm your data to start syncing.",
         "connectionFailed": "Connection failed",
         "disconnectedToast": "Self-hosted sync disconnected",
         "connectionTitle": "Connect to self-hosted sync",
@@ -2379,16 +2457,17 @@
         "insecureDescription": "This is a non-local HTTP address. Login and sync traffic may be visible on the network.",
         "login": "Account",
         "password": "Password",
-        "totp": "Two-factor code (optional)",
+        "totp": "Two-factor code",
         "connected": "Connected",
-        "browserAuthorization": "Authorize in browser",
-        "passwordLogin": "Sign in with password",
-        "usePassword": "Use password or TOTP",
+        "browserAuthorization": "Sign in with browser",
+        "passwordLogin": "Sign in",
+        "recentAccounts": "Recently used accounts",
+        "usePassword": "Sign in with username and password",
         "disconnectTitle": "Disconnect server",
         "disconnectDescription": "Credentials and workspace keys are removed from secure storage; downloaded local files are kept.",
         "disconnect": "Disconnect",
         "reauthenticationTitle": "Authorization expired",
-        "reauthenticationDescription": "Authorize again in your browser. Existing local data and workspace associations will be preserved.",
+        "reauthenticationDescription": "Sign in to your current account again to resume sync.",
         "personalDataTitle": "Personal data",
         "personalDataDescription": "Choose which personal-space domains sync. Paths, secrets, caches, indexes, and hardware choices always stay local.",
         "domains": {
@@ -2422,6 +2501,15 @@
           }
         },
         "librariesTitle": "Workspace sync",
+        "initialLibraryTitle": "Cloud workspace for first sync",
+        "initialLibraryDescription": "Choose a cloud workspace you own to link with the current local folder. Your choice takes effect after you confirm sync.",
+        "initialLibraryLocalRoot": "Local folder",
+        "initialLibraryAutomatic": "Choose automatically",
+        "initialLibraryLoading": "Loading cloud workspaces…",
+        "initialLibraryUnavailable": "Selected workspace unavailable",
+        "initialLibraryLoadFailed": "Could not load cloud workspaces.",
+        "initialLibrarySaveFailed": "Could not save the workspace selection. Try again.",
+        "initialLibraryRetry": "Reload workspaces",
         "librariesDescription": "Cloud and local workspaces have a one-to-one relationship. Choosing another workspace opens its separate local copy.",
         "currentWorkspaceLibrary": "Current cloud workspace",
         "currentWorkspacePath": "Current local workspace: {path}",
@@ -2493,6 +2581,8 @@
         },
         "personalDomainDependencyHint": "Disabling tags pauses dependent records, linked notes, canvases, and messages. Disabling conversations pauses messages. Re-enabling retrieves remote data. Attachment transfer covers Almanac Notes-managed resources; back up external files separately.",
         "setupReview": "Review your data",
+        "setupDialogTitle": "Finish sync setup",
+        "setupLater": "Set up later",
         "serverUrlHint": "Enter the server origin, for example https://sync.example.com or http://192.168.1.10:3789.",
         "syncNeedsAttention": "Some changes could not be synced. Open sync status to retry or handle conflicts.",
         "technicalDetails": "Technical details",
@@ -2764,6 +2854,10 @@
         "workspaceSetupFailed": "Could not create or switch to the OneDrive workspace",
         "statusDisconnectedTitle": "OneDrive is not connected",
         "statusDisconnectedDescription": "Select Connect and Almanac Notes will guide you through Microsoft sign-in.",
+        "statusSignInRequiredTitle": "Sign in to OneDrive again",
+        "statusSignInRequiredDescription": "Sign in with the same Microsoft account to resume syncing your workspace.",
+        "credentialStorageUnavailable": "NoteGen couldn't access the OneDrive credentials saved on this device. Unlock your device and try again.",
+        "signInAgain": "Sign in again",
         "statusRequestingCodeTitle": "Getting a sign-in code",
         "statusRequestingCodeDescription": "Requesting a one-time sign-in code from Microsoft.",
         "statusCodeCopiedTitle": "Sign-in code copied",
@@ -2889,6 +2983,16 @@
       },
       "jsdelivrSettingDesc": "Use jsdelivr to accelerate image access.",
       "switchPlan": {
+        "targetAccount": "Target account",
+        "targetService": "Target service",
+        "editSyncScope": "Change sync scope",
+        "returnToSetup": "Return to sync setup",
+        "returnToConnection": "Check connection settings",
+        "signInToContinue": "Sign in again to continue",
+        "searchDifferences": "Search differences",
+        "noMatchingDifferences": "No matching differences",
+        "showMoreDifferences": "Show more differences",
+        "differenceSearchCount": "Showing {shown} of {matched} matches ({total} total differences)",
         "incrementalReads": "{cached} files reused · {downloaded} files downloaded",
         "moduleProgress": "This group: {current} / {total} modules processed",
         "itemProgress": "{current} / {total} items processed",
@@ -2939,6 +3043,29 @@
         "linkedModules": "Related modules are selected together. Automatic sync pauses for unselected modules.",
         "nativeEngine": "Choose how to handle this switch, then review the differences and confirm. Merge follows the object sync protocol; keeping local or using remote replaces synced data in the selected direction.",
         "nativeMode": "Two-way sync, keeping content unique to either side",
+        "officialFirstSync": {
+          "upload": {
+            "action": "Upload local content and enable sync",
+            "description": "The server has no notes or other content. Confirm to upload content within the current sync scope."
+          },
+          "download": {
+            "action": "Download content and enable sync",
+            "description": "This device has no notes or other content. Confirm to sync the server's content to this device."
+          },
+          "merge": {
+            "action": "Merge content and enable sync",
+            "description": "Both sides have content. Sync will keep content unique to either side and use sync versions to process shared items and deletions."
+          },
+          "enable": {
+            "action": "Enable two-way sync",
+            "description": "Neither side has notes or other content. New content will sync automatically, and preferences will follow your sync settings."
+          }
+        },
+        "officialMergeRequired": "NoteGen Official Sync uses two-way merge. Review the data again and confirm to continue.",
+        "localLibraryFolder": "Local folder",
+        "remoteLibrary": "Destination cloud workspace",
+        "newRemoteLibrary": "Create a cloud workspace after confirmation",
+        "initialLibraryInvalid": "The selected cloud workspace is no longer available for this folder. Return to Official Sync settings, choose a workspace, and scan again.",
         "nativeDescriptions": {
           "merge": "Sync content unique to either side and try to merge notes at the same path. Shared objects and deletion records follow sync versions.",
           "local": "Use local synced data as the source, replace matching remote items and delete remote-only content. Keep local content.",
@@ -2966,6 +3093,13 @@
         "nativeBackupLocation": "App data directory: {path}. Includes original files, personal data, and sync mappings. Recovery first saves the current state.",
         "nativeConnectionRequired": "Connect to your self-hosted server, then scan again.",
         "nativeInstanceChanged": "The server instance identity has changed. Check whether it was reset or replaced, then reconnect.",
+        "nativeEpochReviewRequired": "The official service's sync version changed. Sync for this workspace is paused. Local files and pending changes are preserved. Contact NoteGen support to review recovery options.",
+        "nativeWorkspaceProfileMismatch": "This library is already linked to another sync account. Select a different library.",
+        "nativeRateLimited": "Too many requests. Try again later.",
+        "nativeMaintenance": "The server is undergoing maintenance. Your local changes are saved and can sync when service returns.",
+        "nativeAccountQuota": "Your account has run out of sync storage. Free up space in your web account, then try again.",
+        "nativeServerQuota": "The server has run out of sync storage. Contact your administrator or try again later.",
+        "nativeAttachmentTooLarge": "An attachment exceeds the server's file size limit. Reduce its size, then try again.",
         "nativeLibraryRequired": "The destination workspace could not be determined. Check its binding in self-hosted settings, then scan again.",
         "nativeContinueWithoutSettings": "Keep local settings and continue",
         "nativeSkipSettingsHint": "Pause settings sync for this connection, preserve settings on both sides, and continue reviewing notes and other data. This neither deletes nor resets server settings, nor recovers undecryptable historical settings.",
@@ -3106,7 +3240,8 @@
         "invalidJsonFile": "Remote data “{path}” contains invalid or truncated JSON. Sync stopped. Repair the file and retry; corrupt content will not be treated as empty data.",
         "selfHostedInvalidResponse": "The self-hosted API returned an empty or invalid response ({path}). Check that the server is running and the address points to the API service, then retry.",
         "selfHostedAuthenticationRequired": "Your self-hosted session has expired ({path}). Authorize again in self-hosted settings, then retry.",
-        "selfHostedSecureStorageUnavailable": "Could not access the system credential store. Automatic sync is paused. Click “Retry” to authorize access again.",
+        "selfHostedSecureStorageUnavailable": "Local sync credentials are unavailable. Automatic sync is paused. Retry the current action.",
+        "selfHostedSessionRequired": "Sign in to your sync account to continue.",
         "emptyJsonFile": "Remote data “{path}” returned empty content. Sync stopped. Check the file or network response and retry.",
         "invalidSchemaFile": "Remote data “{path}” has an invalid structure. Sync stopped. Repair the file and retry; local data will not be cleared.",
         "conditionalUnsupported": "This provider or file version cannot support reliable conditional writes. The operation stopped. Choose “Use remote” to read only, or use a provider with version conditions.",
@@ -3200,6 +3335,21 @@
         "nativeLocalSnapshotPending": "The server accepted local changes, but the local copy still needs restoration. It will be retried; retain existing backups.",
         "nativeTagIdentityMissing": "This tag has no local sync identity. Restart Almanac Notes to finish local data initialization, then retry.",
         "nativeStorageBudgetExceeded": "The account or instance storage budget is exhausted. Ask the administrator to adjust it or clear retained data before retrying."
+      },
+      "almanacV3": {
+        "title": "V3 cross-device sync",
+        "desc": "Also syncs new-interface data such as sources, crew, and MOC state (beta). A backup is made before the first run; update every device to the same version first.",
+        "officialServiceUnavailable": "NoteGen’s official service does not support V3 cross-device sync. Use a self-hosted server or another supported sync provider.",
+        "primary": "Primary device: {name}",
+        "primarySelf": "Primary device: {name} (this device)",
+        "primaryUnknown": "Primary device: shown after the first sync",
+        "primaryDesc": "RSS fetching, automatic commander analysis, and weekly review run only on the primary device; other devices can still do them manually.",
+        "primaryStale": "The primary device has not synced for more than 3 days. You can run background work on this device instead.",
+        "makePrimary": "Run background work on this device",
+        "firstSyncPending": "First sync in progress: pull, merge, then push.",
+        "deviceWithVersion": "{name} ({version})",
+        "outdatedDevices": "{devices} runs an older app version and may not understand V3 data. Update that device first.",
+        "selfOutdated": "Another device runs a newer app version. This device may not understand its V3 data; update this device first."
       }
     },
     "imageHosting": {
@@ -3610,8 +3760,6 @@
         "exportFailed": "Could not export diagnostics",
         "failed": "Could not generate diagnostics"
       },
-      "clearData": "Clear Data",
-      "clearDataConfirm": "This permanently deletes system settings, the database, and all records. This action cannot be undone. Continue?",
       "proxy": "Proxy, used to solve network problems, after configuration, it is recommended to restart the application.",
       "proxyPlaceholder": "Enter proxy address",
       "proxyTitle": "Network Proxy",
@@ -3619,19 +3767,6 @@
       "systemProxyDesc": "Use the system proxy when enabled; your manual proxy is restored when disabled. Model-specific proxy settings take priority.",
       "proxySaveFailed": "Could not save proxy settings. Please try again.",
       "proxyLoadFailed": "Could not load proxy settings. Please reopen settings.",
-      "clearDataTitle": "Clear Data",
-      "clearDataDesc": "Clear data information, including system configuration and database (including records).",
-      "clearFileTitle": "Clear Files",
-      "clearFileDesc": "Clear files, including images and articles.",
-      "dangerZoneTitle": "Danger Zone",
-      "dangerZoneDesc": "The actions below permanently delete local content. Make sure you have a backup before continuing.",
-      "clearFilesConfirm": "This permanently deletes local images, articles, and temporary files. This action cannot be undone. Continue?",
-      "filesCleared": "Files cleared",
-      "dataClearedRestartTitle": "Restart required",
-      "dataClearedRestartDesc": "Data has been cleared and the app will now close. Please start it again.",
-      "cancelButton": "Cancel",
-      "confirmClearButton": "Clear permanently",
-      "clearButton": "Clear",
       "configFileTitle": "Config File Management",
       "configFileDesc": "Import and export configuration files. Importing will overwrite current configuration and take effect after restart.",
       "importConfigTitle": "Import Config File",
@@ -4437,6 +4572,109 @@
       "pauseError": "Could not pause “{name}”. Try again.",
       "resumeError": "Could not resume “{name}”. Try again.",
       "restoreError": "Could not restore “{name}”. Subscribe to it again."
+    },
+    "trash": {
+      "title": "Recently Deleted",
+      "desc": "Deleted vault files, folders, canvases, records, conversations, and memories stay here for 30 days before automatic purge.",
+      "retentionNotice": "Items are automatically purged after 30 days. Deletions from both desktop and mobile appear here.",
+      "emptyTitle": "Recently Deleted is empty",
+      "emptyDescription": "No recoverable deleted items.",
+      "emptyFiltered": "No deleted items in this category.",
+      "loading": "Loading…",
+      "tabsLabel": "Recently Deleted categories",
+      "tabs": {
+        "all": "All",
+        "notes": "Notes & Folders",
+        "canvas": "Canvases",
+        "records": "Records",
+        "conversations": "Conversations",
+        "memories": "Memories"
+      },
+      "types": {
+        "file": "File",
+        "folder": "Folder",
+        "canvas": "Canvas",
+        "mark": "Record",
+        "conversation": "Conversation",
+        "memory": "Memory",
+        "tag": "Tag",
+        "source": "Source",
+        "rss-feed": "RSS feed",
+        "agent": "Partner"
+      },
+      "actors": {
+        "scott": "Scott",
+        "partner": "Partner",
+        "advisor": "Advisor / MCP",
+        "system": "System",
+        "sync": "Sync"
+      },
+      "sources": {
+        "file-tree": "File Tree",
+        "workbench-proposal": "Workbench Proposal",
+        "agent-tool": "Agent Tool",
+        "mcp": "Local MCP",
+        "canvas-sidebar": "Canvas Sidebar",
+        "mark-list": "Records List",
+        "chat-header": "Chat Header",
+        "memory-settings": "Memory Management",
+        "tag-delete": "Tag Deletion",
+        "source-delete": "Source Deletion",
+        "organize": "Auto Organize",
+        "sync": "Sync",
+        "other": "Other"
+      },
+      "remainingDays": "{days} days left",
+      "deletedBy": "Deleted by: {actor}",
+      "sourceLabel": "Source: {source}",
+      "pathLabel": "Original path: {path}",
+      "actions": {
+        "restore": "Restore",
+        "deletePermanently": "Delete Permanently",
+        "emptyTrash": "Empty Recently Deleted"
+      },
+      "toasts": {
+        "restored": "Restored “{title}”",
+        "restoredRenamed": "An item already existed there; restored to {path}",
+        "restoreMissing": "Backup content is missing; cannot restore “{title}”",
+        "restoreFailed": "Restore failed, please try again later",
+        "deletedPermanently": "Permanently deleted “{title}”",
+        "deleteFailed": "Permanent deletion failed, please try again later",
+        "emptied": "Cleared {count} items from Recently Deleted",
+        "emptyFailed": "Failed to empty all items; remaining items were kept"
+      },
+      "deleteDialog": {
+        "title": "Permanently delete this item?",
+        "description": "“{title}” will be erased immediately and cannot be restored.",
+        "cancel": "Cancel",
+        "confirm": "Delete Permanently"
+      },
+      "emptyDialog": {
+        "title": "Empty Recently Deleted?",
+        "description": "This will permanently erase all {count} items and cannot be undone.",
+        "cancel": "Cancel",
+        "confirm": "Empty Recently Deleted"
+      },
+      "syncDeletions": {
+        "title": "Pending remote deletions",
+        "description": "Another device deleted these items. Moving them to Recently Deleted keeps a 30-day copy; keeping local preserves your files. Nothing will push back until you decide.",
+        "fileBadge": "File",
+        "folderBadge": "Folder",
+        "confirm": "Move to Recently Deleted",
+        "reject": "Keep local",
+        "confirmAll": "Move all to Trash",
+        "rejectAll": "Keep all local",
+        "later": "Decide later",
+        "confirmedToast": "Moved “{path}” to Recently Deleted",
+        "rejectedToast": "Kept local item “{path}”",
+        "confirmationDeferred": "Some items stayed local because the file or editor changed or a save is pending. Try again once saving finishes.",
+        "actionFailed": "Failed to process remote deletion, please try again",
+        "recordGroup": "Settings & partners",
+        "rssFeedBadge": "RSS feed",
+        "keepRecord": "Keep",
+        "keptToast": "Kept \"{title}\"",
+        "agentBadge": "Partner"
+      }
     }
   },
   "bases": {
@@ -4455,7 +4693,7 @@
   },
   "record": {
     "tagging": {
-      "manage": "Manage tags",
+      "manage": "Edit tags",
       "help": "Select multiple tags. Use / for nesting, such as Ideas/Music. The primary tag remains the save destination; use Move Tag to change it. Changes apply on save.",
       "primary": "Primary",
       "search": "Search or create tags",
@@ -4482,7 +4720,7 @@
       "includesChildren": "Includes records in this tag and its children",
       "saveDestination": "New records saved to {name}",
       "retry": "Retry",
-      "deleteTagHelp": "Delete “{name}”? Records will be kept, and child tags will remain at their existing paths.",
+      "deleteTagHelp": "Delete “{name}”? Records under this tag will be moved to Trash and can be restored there. Tags with child tags cannot be deleted.",
       "underParent": "Create or edit a child tag under “{name}”.",
       "rootTagHelp": "Create a top-level tag, or use / to create a nested path.",
       "tagName": "Tag name",
@@ -4599,9 +4837,39 @@
       "detail": {
         "notFound": "This record does not exist or has been deleted",
         "moreActions": "More actions",
+        "bodyTools": "Content tools",
+        "copyBody": "Copy content",
+        "exportBody": "Export content",
+        "openOriginalPage": "Open original page",
+        "recognizeText": "Recognize text",
+        "recognitionChanged": "The record changed during recognition. Review it and try again.",
+        "regeneratingDescription": "Regenerating description…",
+        "imageBody": "Text",
+        "imageView": "Image",
+        "imageViewMode": "Record view",
+        "showImageDescription": "Show image description",
+        "hideImageDescription": "Hide image description",
+        "editImageConflict": "The image has changed. Reopen this record to load the latest image.",
+        "editImageProcessing": "The image is still being processed. Try saving again in a moment.",
+        "editDescription": "Edit description",
+        "descriptionHelp": "The description appears in record lists and tabs.",
+        "descriptionLoadFailed": "Could not load the record description.",
+        "descriptionChanged": "The description may have changed. Reopen the editor to load the latest version.",
+        "backToTop": "Back to top",
         "tag": "Tag",
+        "classification": "Tags",
+        "copySource": "Copy path",
+        "todoTitle": "Title",
+        "todoNotes": "Notes",
+        "todoNotesPlaceholder": "Add notes…",
+        "linkUrl": "URL",
+        "readOnly": "Read-only",
+        "emptyContent": "No content",
+        "saveFailed": "Could not save",
+        "retrySave": "Retry save",
+        "previewImage": "Preview image",
         "discardTitle": "Discard unsaved changes?",
-        "discardDescription": "Your changes will not be kept after leaving this page.",
+        "discardDescription": "You can keep editing or discard this draft.",
         "discard": "Discard changes"
       },
       "type": {
@@ -4673,6 +4941,7 @@
         "priorityLow": "Low",
         "priorityMedium": "Medium",
         "priorityHigh": "High",
+        "status": "Status",
         "dateRange": "Date Range",
         "dateRangePlaceholder": "Select date range",
         "dueDate": "Due Date",
@@ -4684,7 +4953,9 @@
         "cancel": "Cancel",
         "selectTag": "Select Tag",
         "completed": "Completed",
-        "uncompleted": "Uncompleted"
+        "uncompleted": "Incomplete",
+        "markCompleted": "Mark complete",
+        "markUncompleted": "Mark incomplete"
       },
       "clipboard": {
         "detectedImage": "Clipboard image detected",
@@ -5103,6 +5374,12 @@
         "configureModel": "Configure Model",
         "recentConversations": "Recent Conversations",
         "deleteConversation": "Delete Conversation",
+        "deleteConfirm": {
+          "title": "Delete this conversation?",
+          "description": "It will move to Recently Deleted and can be restored within 30 days.",
+          "cancel": "Cancel",
+          "confirm": "Move to Recently Deleted"
+        },
         "conversationHistory": "History",
         "viewMore": "View More",
         "messages": "messages",
@@ -5821,6 +6098,8 @@
         "openRecord": "Open record",
         "openCanvas": "Open canvas",
         "openSource": "Open source",
+        "recordUnavailable": "Original record unavailable on this device",
+        "sourceUnavailable": "Original source unavailable on this device",
         "typeArticle": "Article",
         "typeRecord": "Record",
         "typeCanvas": "Canvas",
@@ -5968,7 +6247,12 @@
       "fileType": "Canvas file",
       "defaultTitle": "Imported canvas",
       "success": "Canvas imported",
-      "error": "This file could not be imported"
+      "error": "This file could not be imported",
+      "mermaid": {
+        "header": "Start the Mermaid diagram with flowchart or graph followed by a direction, such as flowchart TD.",
+        "syntax": "Line {line} contains unsupported or invalid Mermaid syntax.",
+        "empty": "The Mermaid diagram contains no nodes."
+      }
     },
     "untitled": "Untitled canvas",
     "more": "More actions",
@@ -6430,7 +6714,7 @@
         "menuLabel": "Show and reorder",
         "dragHandle": "Drag to reorder: {section}",
         "reset": "Restore defaults",
-        "resetOnboarding": "Restart onboarding",
+        "resetOnboarding": "Restart guide",
         "sections": {
           "actions": "Quick actions",
           "onboarding": "Getting started",
@@ -6458,71 +6742,66 @@
         }
       },
       "onboarding": {
-        "title": "Onboarding",
-        "subtitle": "Walk through these three tasks to learn the core Almanac Notes flow.",
-        "start": "Start",
-        "viewHint": "Show hint",
+        "title": "Getting started",
+        "progress": "{completed} of {total} complete",
+        "start": "Find the record button",
         "continue": "Continue",
         "completed": "Done",
-        "allDone": "All getting-started tasks are complete. You've already tried the core Almanac Notes workflow.",
-        "stepLabel": "Task ({current}/{total})",
-        "stepCompletedLabel": "Completed Task ({current}/{total})",
+        "allDone": "Guide complete. You saved a record, organized a note, and edited it with the Agent.",
+        "status": {
+          "current": "Next",
+          "pending": "Pending"
+        },
+        "configureModel": "Choose a chat model",
+        "modelRequired": "Choose a chat model to continue organizing or translating.",
+        "recreateRecord": "Record again",
+        "recreateNote": "Organize again",
+        "artifactMissing": "Your practice content is unavailable. Repeat this step to continue.",
+        "workspaceMismatch": "Your practice content is in another workspace. Switch back to continue or start over here.",
+        "restartInWorkspace": "Start over here",
+        "openPracticeFailed": "Could not open this step. Please try again.",
+        "dismissHint": "Dismiss hint",
+        "sampleRecord": "This week I want to jot ideas down before I try to write them up. When something comes to mind, I'll save one sentence and sort it out later.\n\nOn Friday I'll spend ten minutes reading through the week's records, grouping related ideas, and turning one of them into a short note.",
         "afterOrganizeDialog": {
-          "title": "Completed Task (2/3)",
-          "description": "You've turned the record into a note. Do you want to continue and use the AI Agent to turn this note into a bilingual version?",
-          "confirm": "Continue",
-          "cancel": "Not now"
+          "title": "Practice note saved",
+          "description": "Next, use the Agent to make this note bilingual in Chinese and English.",
+          "confirm": "Try bilingual translation",
+          "cancel": "Continue later"
         },
         "agentPrompt": {
-          "label": "Sample Prompt",
-          "use": "Use This Prompt",
-          "intro": "Please directly revise the note I just organized into a bilingual Chinese-English version.",
-          "requirement1": "",
-          "requirement2": "",
-          "requirement3": "",
-          "requirement4": "",
-          "outro": ""
+          "intro": "Make the practice note “{path}” bilingual in Chinese and English. Keep the original text and add the corresponding translation after each paragraph. Edit only this note.",
+          "unavailable": "Reopen the practice note from the getting-started checklist.",
+          "retry": "The Agent did not finish editing the note. You can send the sample again."
         },
         "steps": {
           "createRecord": {
-            "title": "Create your first record",
-            "desc": "Save a sample record and learn where quick capture lives."
+            "shortTitle": "Capture",
+            "title": "Save a text record",
+            "desc": "Try the sample or replace it with your own text."
           },
           "organizeNote": {
-            "title": "Organize it into a note",
-            "desc": "Turn that record into a structured note."
+            "shortTitle": "Organize",
+            "title": "Turn the record into a note",
+            "desc": "Use AI to create a Markdown note from the record you just saved."
           },
           "aiPolish": {
-            "title": "Use Agent for bilingual translation",
-            "desc": "Use the AI Agent to turn the note you just organized into a bilingual version."
-          }
-        },
-        "completedStates": {
-          "create-record": {
-            "title": "Your first record is saved",
-            "desc": "You now know where quick capture lives."
-          },
-          "organize-note": {
-            "title": "Your record is now a note",
-            "desc": "Next, try using AI to revise the note."
-          },
-          "ai-polish": {
-            "title": "You used the Agent on the note",
-            "desc": "You've completed the flow from capture to note organization to Agent-assisted processing."
+            "shortTitle": "Translate",
+            "title": "Make the note bilingual",
+            "desc": "Send the sample in chat so the Agent can edit the note you just created."
           }
         },
         "spotlight": {
           "create-record": {
-            "title": "This is the quick record entry",
-            "desc": "Click here to open text capture. We'll preload a sample record so you can save it right away."
+            "title": "Open text capture",
+            "desc": "Click Text in the title bar. Edit the sample, then save it."
           },
           "organize-note": {
-            "title": "This button organizes records into a note",
-            "desc": "Use it to turn your captured record into a full Markdown note."
+            "title": "Organize your record with AI",
+            "desc": "Click Organize Notes in the left sidebar. The record you just saved will be selected for you."
           },
           "ai-polish": {
-            "title": "Use the Agent on the note you just created here",
-            "desc": "Insert the sample prompt into chat and send it. The Agent will generate a bilingual version based on the current note."
+            "title": "Send the sample in chat",
+            "desc": "The sample appears when the chat input has no draft, attachments, or references. Review it and click Send."
           }
         }
       }
@@ -6682,9 +6961,9 @@
         "deleteSuccess": "Deleted successfully",
         "deleteRemoteSuccess": "Remote folder deleted",
         "deleteSelected": "Delete {count} items",
-        "confirmDeleteEntries": "Delete the {count} selected items, including all folder contents? Local content will be moved to the system trash.",
+        "confirmDeleteEntries": "Delete the {count} selected items, including all folder contents? Local content will move to Recently Deleted and can be restored within 30 days.",
         "confirmDeleteEntriesPermanently": "Delete the {count} selected items, including all folder contents? This action cannot be undone.",
-        "confirmDeleteEntriesWithRemote": "Delete the {count} selected items, including all folder contents? Both local and remote content will be deleted. Remote deletion may be irreversible.",
+        "confirmDeleteEntriesWithRemote": "Delete the {count} selected items, including all folder contents? Local content will move to Recently Deleted (recoverable for 30 days), and remote synced content will be removed.",
         "deleting": "Deleting…",
         "deletingProgress": "Deleting {completed}/{total} items…",
         "deleteEntriesSuccess": "Deleted {count} items",
@@ -7090,6 +7369,20 @@
     "pendingTranscription": "Original audio saved. Ready to retry transcription.",
     "pendingModelConfiguration": "Original audio saved. Configure speech recognition to transcribe it.",
     "doubleClickToSelectFile": "Double click to select audio file",
+    "playback": {
+      "label": "Recording playback",
+      "play": "Play recording",
+      "pause": "Pause recording",
+      "progress": "Playback position",
+      "elapsed": "{time} elapsed",
+      "skipBackward": "Back {seconds} seconds",
+      "skipForward": "Forward {seconds} seconds",
+      "options": "Playback options, {rate}×",
+      "currentSpeed": "Playback speed, {rate}×",
+      "loading": "Loading recording…",
+      "unavailable": "Could not play the recording",
+      "retry": "Reload recording"
+    },
     "mode": {
       "builtin": "Browser Recognition",
       "builtinDesc": "Free, real-time recognition",
@@ -7138,6 +7431,13 @@
       "emptyNote": "This note is empty, so nothing was sent",
       "sendFailed": "Couldn't send to the commander",
       "saveBeforeSendFailed": "Couldn't save the latest changes, so nothing was sent",
+      "extractToCommander": "Send to commander to extract",
+      "extractSent": "Sent to the commander to extract; knowledge note proposals will appear on the workbench",
+      "extractNewVersion": "Content changed; sent the new version to the commander to extract",
+      "extractUnchanged": "Already sent for extraction and the content has not changed",
+      "extractPending": "This note still has unhandled extraction proposals; handle them on the workbench first",
+      "extractInProgress": "The commander is still extracting this note; check the workbench later",
+      "extractFailed": "Failed to send to the commander for extraction",
       "done": "Done",
       "doneHint": "Hand this document to the commander",
       "doneSent": "Done. Handed to the commander",
@@ -7164,6 +7464,11 @@
       "collapse": "Collapse section"
     },
     "tableHorizontalScrollbar": "Table horizontal scrollbar",
+    "externalSave": {
+      "title": "This note changed on disk",
+      "description": "Your edits were saved separately in {fileName}.",
+      "failed": "Unable to save this note. Your edits remain open. Check write access and retry."
+    },
     "tableToolbar": {
       "row": "Row",
       "column": "Column",
@@ -7558,6 +7863,18 @@
       "focusBlurMedium": "Medium",
       "focusBlurStrong": "Strong",
       "focusHint": "Press Esc or {shortcut} to exit"
+    },
+    "docSwitcher": {
+      "label": "Open documents",
+      "close": "Close “{name}”",
+      "pinned": "Pinned",
+      "more": "{count} more",
+      "moreHeading": "Less recently viewed",
+      "allTabs": "All {count}",
+      "allTabsHeading": "Open tabs",
+      "expand": "Show stack",
+      "collapse": "Hide stack",
+      "position": "{index} of {total}"
     }
   },
   "editorWindow": {
@@ -7667,6 +7984,7 @@
     },
     "localOnly": "Local storage only",
     "localOnlyDescription": "Data stays on this device and will not sync remotely.",
+    "enableSync": "Set up sync",
     "title": "Sync status",
     "target": "Sync destination",
     "lastSuccess": "Last successful sync",
@@ -7692,6 +8010,7 @@
     "records": "Records",
     "settings": "Settings",
     "conversations": "Conversations",
+    "almanac": "V3 data",
     "notConfigured": "Sync not configured",
     "configurationFailed": "Could not load sync settings",
     "missingRepository": "No repository linked",
@@ -7714,11 +8033,15 @@
     "failedCount": "Sync failed ({count} errors)",
     "selfHostedStatus": {
       "sessionExpired": "Sign-in expired",
+      "serverInstanceChanged": "Server instance changed",
+      "serverInstanceChangedHint": "Open Sync settings, confirm whether the server was reset or replaced, then reconnect.",
+      "protocolMismatch": "Incompatible sync protocol",
+      "protocolMismatchHint": "Update NoteGen or your server to a compatible version, then run the check again.",
       "sessionExpiredHint": "Automatic sync is paused. Sign in again to continue syncing changes saved on this device.",
       "confirmationRequired": "Sync setup needs confirmation",
       "confirmationHint": "Confirm the server and workspace connection before starting sync.",
-      "offline": "Waiting for the server",
-      "offlineHint": "The server is temporarily unreachable. Changes saved on this device will continue syncing when the connection returns.",
+      "offline": "Device offline",
+      "offlineHint": "This device is offline. Saved changes will sync when it reconnects.",
       "statusUnavailable": "Sync status is unavailable",
       "statusUnavailableHint": "We cannot confirm that all changes have synced. Retry or check the connection in sync settings.",
       "attentionRequired": "Some sync items need attention",
@@ -7726,6 +8049,7 @@
       "failedHint": "This sync did not finish. You can retry or expand the details below to see the cause.",
       "attachmentsPaused": "Attachments waiting to sync",
       "attachmentsPausedHint": "Attachment sync is paused. You can change attachment options in sync settings.",
+      "realtimeFallback": "The real-time connection address is invalid. Sync continues through periodic checks.",
       "pendingHint": "Changes saved on this device are waiting to sync. Keep the app running.",
       "syncedHint": "Saved changes in the enabled sync content have synced. Further changes will sync automatically.",
       "pendingCount": "Waiting to upload: {count} items",
@@ -7854,7 +8178,8 @@
       "handoff": "Hand off",
       "unsummarized": "Not summarized",
       "summarize": "Summarize",
-      "messages": "{count} messages"
+      "messages": "{count} messages",
+      "view": "View"
     },
     "handoff": {
       "title": "Hand off to Agent",
@@ -8248,25 +8573,35 @@
     "kindUnknown": "Other version"
   },
   "editorImage": {
+    "crop": "Crop",
+    "applyCrop": "Apply crop",
+    "moreTools": "More image tools",
+    "rotate": "Rotate",
+    "flipHorizontal": "Flip horizontally",
+    "flipVertical": "Flip vertically",
+    "reset": "Reset",
+    "preview": "Image preview",
+    "loadError": "Could not load the image",
+    "saveError": "Could not save the image",
     "changedOnDisk": "The image was updated by sync or another operation. Reopen it before editing and saving again."
   },
   "wiki": {
     "title": "Knowledge base",
-    "description": "Organize material into Markdown files with LLM Wiki. Enable RAG semantic search separately when your collection grows.",
+    "description": "Organize notes into Markdown files with LLM Wiki. Enable RAG semantic search separately when your collection grows.",
     "open": "Open Wiki folder",
     "enabled": "Enable LLM Wiki",
     "model": "Organization model",
     "modelDescription": "Use the primary model by default, or choose a dedicated model.",
     "inheritModel": "Use primary model",
     "scopeTitle": "Source scope",
-    "scopeDescription": "Choose material for AI to organize. Once started, new content and edits update the Wiki automatically.",
+    "scopeDescription": "Choose notes or folders to organize. Once started, new and edited notes update the Wiki automatically.",
     "scopeKind": "Source type",
     "scopeItem": "Choose material",
     "scopeSearch": "Filter material",
     "addScope": "Add to scope",
     "removeScope": "Remove from scope",
     "scopeEmpty": "No material selected",
-    "scopeEmptyDescription": "Add folders, notes, record tags, or canvases, then start organizing.",
+    "scopeEmptyDescription": "Add notes or folders, then start organizing.",
     "start": "Start organizing",
     "refreshEstimate": "Refresh estimate",
     "estimate": "{count} sources, approximately {tokens} input tokens",
@@ -8318,6 +8653,9 @@
       "excluded": "Out of scope",
       "unavailable": "Download pending"
     },
+    "originalEvidence": "Original source",
+    "compiledAt": "Wiki updated {date}",
+    "sourceUpdatedAt": "Source updated {date}",
     "evidence": "From organized Wiki",
     "viewPage": "Open Wiki file",
     "errors": {
@@ -8335,6 +8673,7 @@
       "WIKI_SUMMARY_TOO_LARGE": "The source summary is too large. Adjust the model and retry.",
       "WIKI_TOPIC_TOO_LARGE": "The topic exceeds the model capacity. Adjust the model and retry.",
       "WIKI_SOURCE_NOT_FOUND": "The original is not downloaded or no longer exists.",
+      "WIKI_UNSUPPORTED_SCOPE": "Choose notes or folders as Wiki sources.",
       "WIKI_SYNC_CONTEXT_CHANGED": "The workspace changed while saving Wiki files. Saving will retry in the current workspace.",
       "WIKI_FILE_EDITED": "This Wiki file was edited manually. Automatic organization has kept your changes. To generate it again, right-click the Wiki file and choose Reorganize. The existing file will be backed up first.",
       "WIKI_FILE_DELETED": "This Wiki file was deleted, so organization has stopped. Select its source again or use Reorganize to generate it again.",
@@ -8347,23 +8686,50 @@
     "defaultMode": "Default approach",
     "optionalMode": "Optional enhancement",
     "sharedMode": "Shared settings",
-    "wikiDescription": "Use your chat model to organize material into Markdown summaries and topic notes, updated as the material changes. No embedding model is required.",
+    "wikiDescription": "Use your chat model to organize notes into Markdown summaries and topic notes that update with the originals. No embedding model is required.",
+    "includeAndOrganize": "Include and organize",
+    "showingLastResult": "The last compiled version is still available.",
+    "backupAndRebuild": "Back up and reorganize",
+    "folderManagementMobileHint": "In Writing, open a source folder and tap LLM Wiki next to the search field to include it and start organizing.",
+    "relatedEmpty": "There are no Wiki files linked to this source yet.",
+    "relatedPending": "This source is in the queue. Its Wiki files will appear here when ready.",
+    "relatedFailed": "This source could not be organized. Open Knowledge Base settings to see the reason and retry.",
+    "citation": {
+      "title": "Citation [{number}]",
+      "excerpts": "Excerpts from this source about this topic",
+      "unavailable": "No supporting excerpts are available.",
+      "openSummary": "Open source summary"
+    },
     "folderManagementHint": "Open a folder in the file tree to manage Wiki organization in its details.",
     "wikiAdvanced": "Wiki advanced settings and tasks",
     "outputLanguage": "Wiki language",
     "outputLanguageDescription": "Defaults to the interface language when organization first starts. Changing it reorganizes selected material.",
     "failedTasks": "{count} tasks failed. Expand advanced settings to see why.",
     "chatSettingsTitle": "Material and chat",
-    "chatSettingsDescription": "Source types and exclusions affect both Wiki organization and RAG retrieval. Automatic use of material in chat is controlled separately.",
+    "chatSettingsDescription": "Wiki organization uses enabled notes and respects path exclusions. RAG can retrieve enabled notes, records, and canvases. Automatic use of material in chat is controlled separately.",
     "chatAdvanced": "Retrieval strategy and exclusions",
     "topicTask": "Topic organization",
+    "waitingForSource": "Waiting for “{source}” to finish organizing.",
     "sourceTask": "Source organization",
     "folder": {
       "title": "Wiki knowledge space",
-      "description": "AI organizes selected material into linked Markdown notes. Manage the source scope in the original folders.",
+      "description": "Browse summaries and topics, choose sources, and follow compilation progress.",
       "outputLabel": "AI-organized knowledge",
       "overviewTitle": "Wiki space overview",
       "overviewDescription": "These counts cover the entire Wiki. Source summaries preserve key points, while topic notes bring knowledge from multiple sources together. Both remain ordinary Markdown files.",
+      "openIndex": "Open index",
+      "selectSources": "Choose sources",
+      "noMatchingSources": "No matching sources",
+      "emptySelection": "There are no eligible sources in this selection yet.",
+      "files": "Folder contents",
+      "backups": "Backups",
+      "upFolder": "Parent folder",
+      "emptyFolder": "This folder is empty",
+      "emptyResults": "No items to display yet",
+      "progress": "{ready, plural, one {# source ready} other {# sources ready}} · {pending} pending · {failed} failed",
+      "workingOn": "Working on {title}",
+      "issues": "Needs attention",
+      "showMore": "Show more",
       "summaries": "Source summaries",
       "topics": "Topic notes",
       "sources": "Organized sources",
@@ -8494,6 +8860,18 @@
     "cancel": "Cancel",
     "create": "Create and move",
     "moveFromAnywhere": "Move to Threads",
+    "projectActions": "Project actions for \"{name}\"",
+    "endProject": "End project…",
+    "endProjectTitle": "End project \"{name}\"?",
+    "endProjectHint": "Project notes are archived (not deleted) and the project leaves the active list; its threads stay and remain searchable. Knowledge notes linked to it stay in their domains. You can unarchive any time.",
+    "endProjectConfirm": "End and archive",
+    "endProjectDone": "Ended \"{name}\", archived {count} project notes",
+    "endProjectFailed": "{count} project notes could not be archived; try again",
+    "reopenProject": "Unarchive",
+    "reopenProjectNamed": "Unarchive \"{name}\"",
+    "reopenProjectDone": "\"{name}\" is active again",
+    "archivedProjects": "Archived projects",
+    "archivedBadge": "Archived",
     "time": {
       "now": "just now",
       "minutes": "{count}m ago",
@@ -8548,7 +8926,9 @@
       "handoffHint": "The tag becomes Process and this conversation continues",
       "transferAsk": "Secretary: this sounds like a notes or knowledge question. Hand it to the commander?",
       "transfer": "Hand to commander",
-      "keep": "No thanks"
+      "keep": "No thanks",
+      "expertAsk": "Expert: this needs external sources that are not in your notes. Hand it to the commander?",
+      "expertMessage": "The expert says this needs external sources. Commander, please take over:\n\n{question}"
     },
     "pending": "{count, plural, one {# proposal} other {# proposals}} still to decide"
   },
@@ -8558,9 +8938,12 @@
       "description": "Search notes and commands",
       "placeholder": "Search notes or run a command",
       "empty": "No matching notes or commands",
+      "openCanvas": "Open canvas: {title}",
+      "canvasKeywords": "canvas,whiteboard",
       "group": {
         "command": "Commands",
         "plugin": "Plugin commands",
+        "canvas": "Canvases",
         "note": "Notes"
       }
     },
@@ -8620,6 +9003,10 @@
       "readLater": {
         "title": "Open read-later list",
         "keywords": "read later,article,e-paper,briefing"
+      },
+      "newCanvas": {
+        "title": "New canvas",
+        "keywords": "canvas,new canvas,whiteboard,mind map,flowchart"
       }
     },
     "chat": {
@@ -9006,7 +9393,7 @@
   },
   "autoAcceptLinks": {
     "title": "Automatically accept link additions",
-    "description": "When a proposal only adds one link, the change is applied automatically. Undo it within 7 days in the activity log.",
+    "description": "When a proposal only adds one link, the change is applied automatically. Undo it within 30 days in the activity log.",
     "settingsError": "Could not save the auto-accept setting."
   },
   "organize": {
@@ -9196,6 +9583,7 @@
       "replace": "Replace",
       "verify": "Verify",
       "archive": "Archive",
+      "delete": "Delete",
       "reschedule": "Reschedule",
       "judge": "Judge",
       "confirm": "Confirm",
@@ -9245,6 +9633,8 @@
     "confirmSince": "Last confirmed {date}",
     "reconfirmRequest": "Please re-check whether this note still holds: {path}",
     "writesTo": "Writes to: {dest}",
+    "deletesTarget": "Delete {dest}",
+    "deleteNotice": "Accepting moves this to Recently Deleted, where it can be restored within 30 days.",
     "risk": {
       "low": "Low risk",
       "high": "High risk",
@@ -9497,7 +9887,8 @@
       "addSource": "Add source",
       "addSourceShort": "Source",
       "newThread": "New conversation",
-      "newThreadShort": "Chat"
+      "newThreadShort": "Chat",
+      "newCanvas": "New canvas"
     },
     "legacy": {
       "title": "Old notes: {count, number}",
@@ -9584,7 +9975,7 @@
         "mocs": "{count} MOCs changed together",
         "import": "Bulk import"
       },
-      "body": "These Obsidian edits are on hold. Use “Cancel this” on the ones you don’t want, then “Accept all” to apply the rest; “Cancel all” puts the MOC entries back to their last known state (edits elsewhere are kept). Either way you can undo from the activity log for 7 days.",
+      "body": "These Obsidian edits are on hold. Use “Cancel this” on the ones you don’t want, then “Accept all” to apply the rest; “Cancel all” puts the MOC entries back to their last known state (edits elsewhere are kept). Either way you can undo from the activity log for 30 days.",
       "by": "System",
       "cancel": "Cancel this",
       "restore": "Restore",
@@ -9613,6 +10004,32 @@
         "conclusions": "Key conclusions",
         "open": "Open questions"
       }
+    },
+    "reviewPack": {
+      "summary": "{name} reviewed “{domain}”: {count, number} scattered fragments — consider consolidating them by hand",
+      "notes": "These notes",
+      "toast": {
+        "done": "Marked “{title}” as organized"
+      }
+    },
+    "syncConflict": {
+      "title": "Sync check: {subject}",
+      "subject": {
+        "preferences": "Scott's preferences",
+        "soul": "{name}'s soul.md",
+        "rules": "{name}'s rules.md"
+      },
+      "unknownAgent": "Partner",
+      "hint": "Both devices changed the same part. This device's version is kept for now and the other version is saved. Pick one:",
+      "local": "This device's version",
+      "remote": "Other device's version",
+      "useLocal": "Use this device's",
+      "useRemote": "Use the other device's",
+      "merge": "Merge myself",
+      "mergedLabel": "Merged content",
+      "saveMerged": "Save this version",
+      "cancel": "Cancel",
+      "failed": "Could not resolve. Both versions are still kept; try again."
     }
   },
   "cleanup": {
@@ -9768,6 +10185,539 @@
     "malformed": "{count} entry lines in “{moc}” are malformed (no [[ ]] or missing ──). Treated as unchanged and the original memberships kept. Please fix them",
     "repaired": "{count} broken links in “{moc}” were repaired by ID",
     "batch": "Your Obsidian edits touch {mocs} MOCs with {changes} changes ({removals} removals). They are on hold — confirm them on the “Batch check” card in the workbench",
-    "applied": "Applied {count} MOC changes made in Obsidian. You can undo them from the activity log for 7 days"
+    "applied": "Applied {count} MOC changes made in Obsidian. You can undo them from the activity log for 30 days"
+  },
+  "researchMap": {
+    "settings": {
+      "title": "Research map (experimental)",
+      "description": "Shows the “Research map” entry on domain pages. Desktop only, in the new interface; this setting applies to this device only."
+    },
+    "actions": {
+      "label": "Domain actions",
+      "open": "Research map"
+    },
+    "page": {
+      "title": "Research map",
+      "back": "Back to domain"
+    },
+    "loading": "Loading research map…",
+    "retry": "Retry",
+    "empty": "This domain has no chapters, entries or questions yet.",
+    "status": {
+      "summary": "Chapters {chapters} · Notes {notes} · Questions {questions} · To review {problems}",
+      "conflict": "This research draft no longer matches the current note versions, so it is view-only.",
+      "noWorkspace": "No research draft yet; showing the MOC. A draft is created on the first edit."
+    },
+    "kind": {
+      "moc": "Domain",
+      "chapter": "Chapter",
+      "note": "Note",
+      "question": "Question"
+    },
+    "outline": {
+      "title": "Text outline",
+      "label": "Research outline",
+      "children": "Under “{name}”",
+      "unplaced": "Items whose parent cannot be placed",
+      "collapse": "Collapse “{name}”",
+      "expand": "Expand “{name}”"
+    },
+    "problems": {
+      "title": "Problems",
+      "missing-note": "Note “{name}” was not found",
+      "invalid-parent": "“{name}” has no parent",
+      "cycle": "“{name}” has parents that loop back on themselves",
+      "invalid-moc": "Chapter “{name}” has no chapter ID, so renaming it may lose positions"
+    },
+    "open": {
+      "not-found": "Could not locate this note. It may be deleted, or the index is not up to date.",
+      "failed": "Could not open this note."
+    },
+    "errors": {
+      "settings-not-ready": "Settings are still loading.",
+      "index-not-ready": "The note index is not ready yet.",
+      "mocs-not-ready": "Domain data is still loading.",
+      "root-alias": "The vault path is an alias or symbolic link, which the research map does not support. Use the real folder path.",
+      "root-unsupported": "This platform cannot check the vault path, so the research map is unavailable.",
+      "root-unavailable": "The vault folder cannot be read.",
+      "index-mismatch": "The note index does not match the current vault. Wait for the index to update.",
+      "moc-unavailable": "This domain's MOC cannot be read. It may have failed to parse, moved or been deleted.",
+      "notes-unresolved": "None of the notes listed in this domain could be located.",
+      "db-error": "Research drafts could not be read (local database error).",
+      "schema-unsupported": "This research draft was created by a newer version. Update the app.",
+      "scope-changed": "The vault changed while loading.",
+      "unknown": "The research map failed to load."
+    },
+    "toolbar": {
+      "label": "Research editing",
+      "add": "Add sub-question",
+      "rename": "Rename",
+      "move": "Move",
+      "remove": "Delete branch",
+      "sources": "Choose sources",
+      "export": "Export backup",
+      "import": "Import backup",
+      "readonly": "This draft is read-only. You can view and export it.",
+      "draftLabel": "Research draft"
+    },
+    "form": {
+      "addLabel": "Sub-question",
+      "addSubmit": "Add",
+      "renameLabel": "Question text",
+      "renameSubmit": "Save name",
+      "moveLabel": "New parent",
+      "moveSubmit": "Confirm move",
+      "cancel": "Cancel",
+      "parentOption": "{kind} {name}",
+      "blank": "The question can’t be blank."
+    },
+    "remove": {
+      "title": "Delete this question branch?",
+      "description": "This removes “{name}” and its {count} sub-questions from the draft. Notes, sources and MOC entries are not affected.",
+      "cancel": "Cancel",
+      "confirm": "Delete"
+    },
+    "save": {
+      "saving": "Saving…",
+      "unsaved": "Not saved: {reason}",
+      "reasons": {
+        "conflict": "The stored version has changed. To keep your edits, export a backup first, then discard and reload.",
+        "frozen": "This draft is now read-only. To keep your edits, export a backup first.",
+        "db": "Writing to the local database failed. Your draft is still here; retry or export a backup.",
+        "unknown": "Saving failed. Your draft is still here; retry or export a backup."
+      },
+      "retry": "Retry save",
+      "discard": "Discard changes and reload",
+      "discardTitle": "Discard unsaved changes?",
+      "discardDescription": "Edits that are not in the database will be lost. Export a backup first to keep them.",
+      "discardConfirm": "Discard",
+      "keep": "Keep editing"
+    },
+    "workspaces": {
+      "label": "Draft version",
+      "local": "Local draft ({time})",
+      "imported": "Imported draft ({time})",
+      "readonly": "Read-only draft (version mismatch, {time})",
+      "new": "New draft from the MOC (not saved yet)"
+    },
+    "sources": {
+      "title": "Choose research sources",
+      "description": "Only the content listed below is sent. Confirming does not send it: use “Start research” or “Suggest sub-questions” in the “Ready to research” panel.",
+      "question": "Research question: {name}",
+      "loading": "Reading notes…",
+      "empty": "This domain has no notes to choose from.",
+      "unavailable": "{count} collected notes could not be read and cannot be selected.",
+      "size": "{length} characters",
+      "total": "{total} / {limit} characters",
+      "oversize": "{over} characters over the limit. Deselect some notes or use an excerpt; nothing is shortened automatically.",
+      "useExcerpt": "Use an excerpt: {name}",
+      "excerptLength": "Excerpt length: {name}",
+      "excerptPreview": "Excerpt preview: {name}",
+      "confirmExcerpt": "Confirm excerpt: {name}",
+      "excerpted": "Using an excerpt",
+      "cancelExcerpt": "Remove excerpt: {name}",
+      "preview": "Full content to be sent",
+      "close": "Close",
+      "confirm": "Confirm what is sent",
+      "confirmed": "Scope confirmed: {count} notes, {total} characters. Nothing sent yet; close this and use the “Ready to research” panel.",
+      "errors": {
+        "changed": "A note changed just now. The list was refreshed; select and review again.",
+        "stale": "The vault or draft changed, so nothing was saved. Close this and select again.",
+        "unsaved": "The selection was not saved to the draft, so nothing was confirmed.",
+        "load": "Could not read the notes.",
+        "failed": "Could not confirm the selection."
+      }
+    },
+    "backup": {
+      "exported": "Backup exported: {path}",
+      "draftOnly": "This backup contains only the draft; research records could not be read.",
+      "exportFailed": "Export failed.",
+      "rescue": "Export unsaved draft",
+      "importTitle": "Import research backup",
+      "file": "File: {name}",
+      "rejected": {
+        "unsupported-version": "This backup version is not supported. A newer version of the app may have exported it.",
+        "invalid": "This is not a readable research backup.",
+        "unreadable": "Could not read this file."
+      },
+      "untouched": "The original file was not modified and nothing was imported.",
+      "counts": "Questions {questions} · Runs {runs} · Evidence {evidence} · Publications {publications}",
+      "sameDomain": "This backup belongs to the current domain.",
+      "otherDomain": "This backup belongs to another domain, “{name}”.",
+      "unknownDomain": "The domain this backup belongs to is not in this vault.",
+      "foreign": "This backup comes from another vault: {source}",
+      "rebind": "I confirm rebinding this backup to the current vault",
+      "references": "Missing or changed references",
+      "reference": {
+        "noteMissing": "Note {id}: not found in this vault",
+        "noteChanged": "Note {id}: differs from the backup",
+        "mocMissing": "Domain MOC: not found in this vault",
+        "mocChanged": "Domain MOC: differs from the backup",
+        "noteUnreadable": "Note {id}: cannot be read right now",
+        "mocUnreadable": "Domain MOC: cannot be read right now"
+      },
+      "willBeReadonly": "References do not match the backup, so the imported draft is read-only.",
+      "unbound": "Unbound questions",
+      "inert": "Importing creates a new draft and overwrites nothing. Research records are read-only history: nothing runs again and no notes are written.",
+      "cancel": "Cancel",
+      "close": "Close",
+      "confirm": "Import as a new draft",
+      "failed": "Import failed. Nothing was imported.",
+      "imported": "Imported as a new draft.",
+      "importedElsewhere": "Imported into the domain “{name}”. Open its research map to see it.",
+      "importedUnknown": "Imported, but its domain is not in this vault.",
+      "willRecheck": "These references cannot be read right now. The import stays editable and is checked again at the next start; it becomes read-only if they do not match."
+    },
+    "side": "Node and outline",
+    "graph": {
+      "title": "Questions and materials",
+      "canvas": "Research graph",
+      "caption": "Solid lines link questions and chapters · dashed cards are cited material · click a node to see it in the panel; with a keyboard, use the text outline",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fitAll": "Fit all",
+      "fitSelected": "Locate selection",
+      "material": "Note · cited material",
+      "hidden": "{count} collapsed"
+    },
+    "inspector": {
+      "title": "Selected node",
+      "empty": "Select a node in the graph or the outline.",
+      "openNote": "Open note",
+      "resetPosition": "Reset position"
+    },
+    "runs": {
+      "title": "Research runs",
+      "status": {
+        "queued": "Queued",
+        "running": "Researching",
+        "ready": "Finished",
+        "insufficient": "Not enough evidence",
+        "unavailable": "Sources unavailable",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "interrupted": "Interrupted",
+        "stale": "Outdated (question changed)"
+      },
+      "cancel": "Cancel research",
+      "cancelNamed": "Cancel research: {name}",
+      "retry": "Run again",
+      "retryNamed": "Run again: {name}",
+      "loadFailed": "Could not read research runs.",
+      "refused": {
+        "feature-disabled": "Research is currently turned off.",
+        "scope-changed": "The vault changed, so no research was started.",
+        "role-disabled": "The researcher role is disabled. Enable it to run research.",
+        "stale-input": "The draft just changed. Try again.",
+        "public-web-disabled": "Public web research is not available yet.",
+        "model-unavailable": "No editor model is set. No run was used.",
+        "active-run": "This draft already has research in progress.",
+        "budget-exhausted": "Today’s manual research limit is used up.",
+        "input-changed": "The question changed. Choose sources again before researching.",
+        "materials-changed": "The selected notes changed. Choose sources again before researching.",
+        "run-active": "This research is still in progress.",
+        "frozen": "This draft is read-only.",
+        "not-found": "This research or draft no longer exists.",
+        "other": "That did not work. Try again.",
+        "input-too-large": "The content is too long for the editor model. Choose sources again with fewer notes or excerpts. No run was used.",
+        "no-search-capability": "The primary model cannot search the web (unavailable). No run was used.",
+        "question-too-long": "The question is over 500 characters and cannot be searched. No run was used."
+      },
+      "view": "View result",
+      "viewNamed": "View result: {name}",
+      "notLatest": "The result above is not the latest run. Latest status: {status}.",
+      "retryModels": "Models used by “Run again”"
+    },
+    "start": {
+      "title": "Ready to research",
+      "question": "Research question: {name}",
+      "materials": "Materials: {count} notes, {total} characters to send",
+      "materialList": "Materials",
+      "noMaterials": "No notes selected: the model can only use its own knowledge.",
+      "modeLabel": "Research mode",
+      "modeSelected": "Selected materials and model knowledge only",
+      "modePublic": "Search public sources",
+      "publicDisabled": "Public web research is not available yet.",
+      "loading": "Checking model settings…",
+      "checkFailed": "Could not read the model settings.",
+      "answerModel": "Answer model (editor model)",
+      "searchModel": "Search (primary model)",
+      "model": "{provider} / {model}",
+      "noAnswerModel": "No editor model is set, so research cannot start. Choose one in model settings.",
+      "noSearchModel": "No primary model set",
+      "roleNote": "The researcher role only provides instructions and the on/off switch. Answers always use the editor model.",
+      "searchUnavailable": "The primary model cannot search the web (unavailable). It will not switch to no-search on its own: change the primary model or web search settings, or choose “Selected materials and model knowledge only”.",
+      "layers": "Search methods that may be used",
+      "layer": {
+        "native": "Native web search of the primary model ({model})",
+        "third-party": "Third-party search (may try in order: {providers})",
+        "basic": "Basic search (may query several engines at once)"
+      },
+      "fallback": "Each research run makes one logical search, but the search service may switch methods or providers internally, so this is not necessarily one request or one charge. The provider that actually answered is recorded on the result.",
+      "publicSends": "Only the question goes to the search service. Up to 3 pages are fetched; their excerpts go to the answer model with the materials above.",
+      "size": "About {estimated} tokens to the answer model (limit about {budget}).",
+      "tooLarge": "This is longer than the editor model can take (about {estimated} tokens, limit about {budget}). Discard this confirmation and choose sources again: remove some notes or use excerpts. Nothing is truncated automatically. If the model really accepts more, set its context window in model settings.",
+      "budget": "“Start research” and “Suggest sub-questions” each use one of today’s manual research runs (10 per day). Failed or cancelled runs still count.",
+      "unsaved": "Save the draft before starting.",
+      "start": "Start research",
+      "suggest": "Suggest sub-questions",
+      "discard": "Discard this confirmation",
+      "modelLine": "{label}: {name}"
+    },
+    "expansion": {
+      "title": "Suggested sub-questions",
+      "question": "For the question: {name}",
+      "running": "Asking the answer model for sub-questions…",
+      "cancel": "Cancel suggestions",
+      "notice": "These are only suggestions. They appear on the research map after you choose “Add to draft”.",
+      "list": "Suggested sub-questions list",
+      "model": "Answer model: {provider} / {model}",
+      "add": "Add to draft",
+      "dismiss": "Discard suggestions",
+      "close": "Close",
+      "empty": "The model suggested no sub-questions.",
+      "outdated": "The original question was changed or removed, so these suggestions cannot be added.",
+      "addFailed": "Nothing was added: the vault or the draft has changed.",
+      "state": {
+        "model-unavailable": "Unavailable: no editor model is set.",
+        "model-error": "Model error: the answer model call failed. It was not retried.",
+        "invalid-output": "Model error: the reply was not an acceptable list of sub-questions. It was discarded without repair or retry.",
+        "input-too-large": "The content is too long for the editor model, so the model was not called.",
+        "timeout": "No suggestions within the 120-second limit.",
+        "cancelled": "Cancelled. No suggestions were received.",
+        "stale": "Out of date: the draft changed while waiting, so the suggestions were discarded."
+      },
+      "charged": "This used one of today’s manual research runs."
+    },
+    "result": {
+      "title": "Research result",
+      "question": "Question: {name}",
+      "state": {
+        "queued": "Queued. No result yet.",
+        "running": "Researching. No result yet.",
+        "ready": "Research finished. This is the model’s reading and has not been checked by a person.",
+        "insufficient": "Insufficient evidence: the model says the material cannot answer this question.",
+        "unavailable": "Sources unavailable: there was nothing to research.",
+        "failed": "Research failed.",
+        "cancelled": "Cancelled: this run has no result.",
+        "interrupted": "Interrupted: the app closed before this run finished. It will not rerun on its own.",
+        "stale": "Out of date: the question or materials changed during the run, so no result was kept."
+      },
+      "reason": {
+        "no-search-capability": "Unavailable: the primary model cannot search the web.",
+        "search-failed": "Unavailable: the search service did not respond.",
+        "no-results": "Unavailable: the search found no usable results.",
+        "no-usable-sources": "Unavailable: none of the pages found could be read.",
+        "model-unavailable": "Unavailable: no editor model was set when the run executed.",
+        "model-error": "Model error: the answer model call failed. It was not retried.",
+        "invalid-output": "Model error: the reply was not acceptable research data (wrong shape, extra fields, or unknown evidence). It was discarded without repair or retry.",
+        "timeout": "Research failed: it exceeded the 120-second limit.",
+        "input-too-large": "Research failed: the content is too long for the editor model, so the model was not called.",
+        "start:budget-exhausted": "Research did not start: today’s manual runs are used up.",
+        "start": "Research did not start. The model was not called."
+      },
+      "outdated": "Note: the question or materials changed after this run. This result is about the older version.",
+      "summary": "Summary",
+      "stance": {
+        "supports": "Supports",
+        "contradicts": "Contradicts",
+        "uncertain": "Unknown"
+      },
+      "noClaims": "No claims of this kind.",
+      "gaps": "What is still missing",
+      "noGaps": "The model listed no gaps.",
+      "citations": "Cited evidence",
+      "noCitation": "No evidence cited (the model’s own judgement only).",
+      "missingEvidence": "This cited evidence could not be read.",
+      "check": {
+        "selected_note": "From a note you selected",
+        "page_match": "Quote found on the fetched page (does not make the claim true)",
+        "metadata_only": "Search snippet only; the page was not retrieved",
+        "unverified": "Quote does not match the fetched page"
+      },
+      "evidence": "Collected evidence",
+      "partialEvidence": "Partial evidence collected",
+      "noEvidence": "There is no evidence for this run; the content is only the model’s reading.",
+      "failures": "{count} sources could not be read.",
+      "failureList": "Sources that could not be read",
+      "answerModel": "Answer model: {provider} / {model}",
+      "searchProvider": "Search provider that answered: {provider}",
+      "diagnostic": {
+        "show": "View raw model output (local diagnostics)",
+        "label": "Raw model output (local diagnostics, not a research result)",
+        "note": "Stored on this device only. It is never exported.",
+        "none": "No raw output was saved.",
+        "failed": "Could not read the diagnostics."
+      }
+    },
+    "proposal": {
+      "origin": "{name} · Research proposal",
+      "handover": "Hand to commander",
+      "handoverNote": "Uses one of today’s manual research runs and asks the commander (editor model) to turn the result into proposals for review. No note is written.",
+      "running": "The commander is drafting…",
+      "cancel": "Stop drafting",
+      "sent": "The commander’s proposal is on the workbench.",
+      "already": "This research was already handed to the commander.",
+      "openWorkbench": "Go to workbench",
+      "workbenchOnly": "Research proposals can only be handled on the workbench.",
+      "acceptLater": "Acceptance publishes one step at a time. To change the content, use Discuss to propose a new version.",
+      "preview": {
+        "title": "Research proposal preview",
+        "proposer": "Proposed by commander {name}",
+        "researcher": "Researcher: {name}",
+        "question": "Research question: {name}",
+        "model": "Answer model: {provider} / {model}",
+        "search": "Search provider: {provider}",
+        "insufficient": "This research concluded the material is insufficient.",
+        "affected": "Affected notes",
+        "create": "New note “{title}”",
+        "supplement": "Append to “{path}”",
+        "chapter": "After accepting, a separate proposal adds it to chapter “{chapter}” of “{moc}”: {relation}",
+        "diff": "Full changes",
+        "sources": "Cited sources",
+        "noSources": "The commander cited no source.",
+        "unchecked": "Some sources were not checked (search snippet only, or the quote did not match). Do not treat them as facts.",
+        "membership": "Add “{path}” to chapter “{chapter}” in “{moc}”: {relation}",
+        "membershipNote": "You can only accept or dismiss this entry. If you dismiss it, the note stays and is not added to this domain."
+      },
+      "notice": {
+        "quarantine": "Unreadable research proposals could not be saved to quarantine, so Collect is paused: nothing new is added and your saved data is unchanged.",
+        "reconcile": "Research proposal records could not be reconciled, so research proposals are hidden for now.",
+        "retry": "Retry"
+      },
+      "refused": {
+        "not-found": "Research not found. No run was charged.",
+        "not-finished": "This research did not finish, so it cannot be handed to the commander.",
+        "feature-disabled": "Research is turned off.",
+        "scope-changed": "The vault changed; no proposal was sent.",
+        "stale-input": "The question or materials changed after this research. Run it again.",
+        "commander-disabled": "The commander is disabled. Enable it to get proposals.",
+        "answer-changed": "The result just changed. Check it again.",
+        "already-proposed": "This research already has an undecided proposal.",
+        "invalid-targets": "The notes or chapters that can be changed no longer match the research.",
+        "moc-unavailable": "The chapters of this domain MOC cannot be read.",
+        "materials-changed": "A note used in this research has changed. Run the research again.",
+        "model-unavailable": "No editor model is set up. No run was charged.",
+        "input-too-large": "The content is longer than the editor model can take. No run was charged.",
+        "budget-exhausted": "Today’s manual research runs are used up.",
+        "duplicate-request": "This request was already sent; the model was not called again.",
+        "frozen": "This draft is read-only.",
+        "cancelled": "Cancelled; no proposal was sent.",
+        "timeout": "The commander did not reply within 120 seconds; no proposal was sent.",
+        "model-error": "The model call failed and was not retried.",
+        "invalid-output": "The commander’s reply is not an acceptable proposal (only adding or appending is allowed), so all of it was discarded.",
+        "submit-failed": "The proposal could not be saved, and no card that can be accepted was left behind.",
+        "start-failed": "That did not finish. Try again.",
+        "stale-card": "This card is no longer the latest version.",
+        "needs-repair": "The record of this proposal needs repair; it cannot be changed.",
+        "decided": "This proposal already has a decision; it cannot be changed.",
+        "readonly": "Imported history is read-only.",
+        "membership-no-revise": "Domain entry proposals cannot be discussed. Accept or dismiss them."
+      },
+      "publish": {
+        "editorBusy": "Save and close the target note's tab or separate editor window, then try again.",
+        "readonly": "The target note is read-only. Nothing was written.",
+        "conflict": "The target changed after this proposal. Nothing was written; you can dismiss this card.",
+        "interrupted": "The last write was interrupted and could not be confirmed. Accept again, or dismiss.",
+        "partial": "The write has not finished. Accept again to complete it.",
+        "stale": "This card has changed. Nothing was written.",
+        "frozen": "This research draft is read-only (unverified import or version conflict), so it cannot be accepted.",
+        "undoConflict": "The file changed afterwards. Nothing was undone.",
+        "undoExpired": "The undo window has passed. Nothing was undone.",
+        "undoDependent": "Undo this note's domain entry first, then undo the note.",
+        "undoMissing": "No recorded write was found to undo.",
+        "undoUnavailable": "This change came from a research publication. Enable Research and wait for it to finish loading before undoing."
+      }
+    }
+  },
+  "initialSetup": {
+    "back": "Back",
+    "steps": {
+      "workspace": "Workspace",
+      "model": "AI model",
+      "knowledge": "Knowledge base",
+      "sync": "Sync method"
+    },
+    "welcome": {
+      "title": "Capture first, organize later",
+      "description": "Jot down an idea, then use AI to turn it into a note.",
+      "capture": "Start a record",
+      "practice": "Try the guide",
+      "continuePractice": "Resume the guide",
+      "viewPractice": "View progress",
+      "enterApp": "Open the app",
+      "enter": "Open workspace",
+      "close": "Close guide",
+      "preferences": "Optional settings",
+      "defaultFolder": "Default folder",
+      "noModel": "No model selected"
+    },
+    "workspace": {
+      "title": "Where should your notes go?",
+      "description": "NoteGen saves Markdown files here. Use the default location or open a folder that already holds your notes.",
+      "default": "Use the default workspace",
+      "defaultDescription": "Start writing in a folder NoteGen sets up for you.",
+      "custom": "Open a local folder",
+      "customDescription": "Use a folder and notes you already have.",
+      "location": "Where your notes are saved",
+      "notSelected": "No folder selected",
+      "browse": "Choose folder",
+      "chooseFolder": "Choose a workspace folder",
+      "unsupportedDirectory": "This folder cannot be used directly. Choose an accessible local folder or use the default workspace.",
+      "invalidDirectory": "Choose a valid folder. Symbolic link folders are not supported.",
+      "failed": "Could not use this workspace. Try again or choose the default workspace.",
+      "changeFolder": "Change",
+      "apply": "Use this workspace"
+    },
+    "model": {
+      "title": "Choose a chat model",
+      "description": "Use this model for conversations and for turning your captures into notes.",
+      "chatHint": "Choose an AI model to start chatting.",
+      "chatAction": "Choose a model",
+      "save": "Use this model",
+      "choose": "Choose how to configure a model",
+      "free": "Built-in NoteGen model",
+      "freeDescription": "No API key needed. When the daily allowance runs out, NoteGen switches to a fallback model.",
+      "custom": "Connect your own model",
+      "customDescription": "Choose a provider or connect a local model.",
+      "settingsSavedFocusedHint": "Provider settings save automatically. Choose a chat model, then select Use this model.",
+      "saveFailed": "Could not save the model configuration. Please try again."
+    },
+    "knowledge": {
+      "title": "Choose knowledge base features",
+      "description": "You can change these options anytime in the getting started guide.",
+      "ragDescription": "Uses an embedding model to index your sources and find related material by meaning.",
+      "save": "Save settings",
+      "loadFailed": "Could not load knowledge base settings.",
+      "saveFailed": "Could not save knowledge base settings. Please try again.",
+      "retry": "Retry",
+      "disabled": "Disabled"
+    },
+    "sync": {
+      "title": "How would you like to sync?",
+      "description": "Keep your notes on this device or connect a service to continue writing on another.",
+      "remoteTitle": "Sync across devices",
+      "remoteDescription": "Use cloud storage or connect your own service.",
+      "done": "Done",
+      "settingsSavedHint": "Set up the connection, then confirm to enable sync.",
+      "loadFailed": "Could not load sync settings. Please reopen this step.",
+      "connectionFailed": "Could not connect. Check the address, credentials, and network.",
+      "activationFailed": "Sync is not enabled yet. Open the sync task to review it.",
+      "selfHostedSetupLaterHint": "Your sync setup progress is saved. You can enter NoteGen now and continue from Sync settings later.",
+      "cloudWorkspaceRequired": "Move or switch the current workspace into the selected cloud folder before enabling sync.",
+      "taskHint": "A sync task is running or waiting for your input. You can leave setup and return to its progress later.",
+      "categories": {
+        "local": {
+          "title": "Keep notes on this device",
+          "description": "Save notes in your current workspace."
+        }
+      },
+      "useLocal": "Switch to local only"
+    },
+    "reopen": {
+      "title": "Getting started",
+      "description": "Practice capturing and organizing notes, or adjust your workspace, chat model, knowledge base, and sync settings.",
+      "action": "Open guide"
+    }
   }
 }

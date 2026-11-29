@@ -25,6 +25,7 @@ import { NewNoteFields } from './new-note-fields'
 import { ProposalChanges, RiskBadge, ScottPinBadge } from './proposal-risk'
 import { MAX_DOMAINS } from '@/lib/moc/membership'
 import { MocBatchBody } from './moc-batch-body'
+import { ResearchProposalPreview } from '../research-map/research-proposal-preview'
 
 // Fork（almanac ALMNC-56.6，V06）：工作台的按鈕和對話、收集同一個高度與圓角（V3_BUTTON_SHAPE）；
 // 主要按鈕的顏色和 Button 的 default 一樣（V3 的 bg-primary 就是反白），不再手動加 bg-invert。
@@ -160,6 +161,8 @@ function CardBody({ card, onAction }: { card: WorkbenchCard, onAction: (action: 
   const decideT = useTranslations('decide')
   const organizeT = useTranslations('organize')
   const item = card.decide
+  // Fork（almanac ALMNC-96.8）：研究提案有自己的完整預覽（差異、影響筆記、研究員與來源）。
+  if (item?.researchReview) return <ResearchProposalPreview review={item.researchReview} />
   if (card.kind === 'batch') return <BatchBody card={card} onAction={onAction} />
   if (card.kind === 'mocBatch') return <MocBatchBody />
   if (item?.journalTag?.only) {
@@ -177,10 +180,17 @@ function CardBody({ card, onAction }: { card: WorkbenchCard, onAction: (action: 
         <VerdictLines item={item} />
         {item.preview.type === 'job'
           ? <JobReviewPreview criterion={item.preview.criterion} result={item.preview.result} />
-          : item.ref.source === 'collect' && (item.preview.type === 'newNote' || item.kind === 'create')
+          : item.kind === 'delete'
+            ? (
+                <>
+                  <p>{t('deletesTarget', { dest: destinationText(decideT, item.preview) })}</p>
+                  <p className="mt-1 text-xs text-muted-ink" data-testid="card-delete-notice">{t('deleteNotice')}</p>
+                </>
+              )
+            : item.ref.source === 'collect' && (item.preview.type === 'newNote' || item.kind === 'create')
             // Fork（almanac ALMNC-54.21）：新增筆記可以先改標題和存放位置再接受。
-            ? <NewNoteFields itemId={item.ref.itemId} proposalId={item.ref.proposalId} fallback={<p>{t('writesTo', { dest: destinationText(decideT, item.preview) })}</p>} />
-            : <p>{t('writesTo', { dest: destinationText(decideT, item.preview) })}</p>}
+              ? <NewNoteFields itemId={item.ref.itemId} proposalId={item.ref.proposalId} fallback={<p>{t('writesTo', { dest: destinationText(decideT, item.preview) })}</p>} />
+              : <p>{t('writesTo', { dest: destinationText(decideT, item.preview) })}</p>}
         {item.organizeMerge && <p className="mt-2 text-ink">{organizeT('mergeEffect', item.organizeMerge)}</p>}
         {/* Fork（almanac ALMNC-65.1）：風險等級＋完整差異（沒有完整前後文時退回原本的 DiffBlock）。 */}
         <ProposalChanges card={card} item={item} />
@@ -217,9 +227,11 @@ function CardBody({ card, onAction }: { card: WorkbenchCard, onAction: (action: 
   if (card.notePaths?.length) {
     return (
       <div className="space-y-2">
-        <div className="flex flex-wrap gap-1.5">
+        {/* Fork（almanac ALMNC-88）：專家回顧的親手整理卡：專家的理由＋那群筆記。 */}
+        {card.detail && <p className="text-ui-compact leading-6 text-muted-ink">{card.detail}</p>}
+        <div className="flex flex-wrap gap-1.5" role={card.reviewPackId ? 'list' : undefined} aria-label={card.reviewPackId ? t('reviewPack.notes') : undefined}>
           {card.notePaths.map(path => (
-            <span key={path} title={path} className="rounded-(--r-kbd) bg-hover px-2 py-0.5 text-xs text-muted-ink">{(path.split('/').pop() ?? path).replace(/\.md$/i, '')}</span>
+            <span key={path} title={path} role={card.reviewPackId ? 'listitem' : undefined} className="rounded-(--r-kbd) bg-hover px-2 py-0.5 text-xs text-muted-ink">{(path.split('/').pop() ?? path).replace(/\.md$/i, '')}</span>
           ))}
         </div>
         {card.domainProposalId && card.domainExpertName && <DomainExpertOption id={card.domainProposalId} name={card.domainExpertName} />}
@@ -364,6 +376,7 @@ export function ReviewCard({ card, now, current, expanded, leaving, onDesk, comm
                 type="button"
                 data-action={action}
                 aria-expanded={action === 'discuss' ? mode === 'discuss' : action === 'schedule' ? mode === 'schedule' : undefined}
+                disabled={card.disabledActions?.includes(action)}
                 className={cn(BTN, index === 0 && !card.choices?.length && BTN_PRIMARY)}
                 onClick={() => click(action)}
               >

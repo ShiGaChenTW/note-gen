@@ -4,12 +4,14 @@
 // 和 Scott 的偏好。設定頁上的操作都是 Scott 本人，所以寫入時 actor 一律是 'scott'。只在 V3 顯示（由 AgentSettings 控制）。
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
+import { researchPublicationNotice } from '@/lib/research-map/publication-errors'
 import {
   getAgentMemory, getScottPreferences, getSharedContext, listActivity, listActivityActors, saveScottPreferences, saveSharedContext,
   writeAgentMemory, type AgentMemoryView,
 } from '@/db/agent-memory'
 import {
-  activityActors, filterActivityByActor, formatContextLines, parseContextLines, SYSTEM_ACTOR_ID, validateSharedContext,
+  activityActors, advisorClientName, filterActivityByActor, formatContextLines, parseContextLines, SYSTEM_ACTOR_ID, validateSharedContext,
   type ActivityActor, type ActivityEntry, type ContextValidationError, type MemoryKind,
 } from '@/lib/agent-memory'
 import { agentRoleLabel } from '@/lib/agents/display'
@@ -28,9 +30,9 @@ const field = 'w-full rounded-md border border-line bg-bg px-3 py-2 text-ink'
 const textarea = `${field} min-h-32 font-mono text-xs`
 const ACTIVITY_LIMIT = 50
 
-/** Fork（almanac ALMNC-71）：note:／task: 連結裡的路徑是 encodeURI 過的，顯示時還原成看得懂的路徑。 */
+/** Fork（almanac ALMNC-71／84.7）：note:／task:／canvas: 連結裡的路徑可能經 encodeURI，顯示時還原。 */
 function displayTarget(link: string): string {
-  const match = /^(note|task):(.+)$/.exec(link)
+  const match = /^(note|task|canvas):(.+)$/.exec(link)
   if (!match) return link
   try {
     return `${match[1]}:${decodeURI(match[2])}`
@@ -68,6 +70,7 @@ export function AgentMemorySettings({ agents, onAgentsChanged }: { agents: Saved
   const t = useTranslations('agents.memory')
   const tDomainUndo = useTranslations('ops.domainUndo')
   const tRoles = useTranslations('agents.roles')
+  const tResearch = useTranslations('researchMap.proposal')
   const [selectedId, setSelectedId] = useState(agents[0]?.id ?? '')
   const [memory, setMemory] = useState<AgentMemoryView | null>(null)
   const [drafts, setDrafts] = useState<Record<MemoryKind, string>>({ soul: '', rules: '', work_notes: '' })
@@ -85,8 +88,29 @@ export function AgentMemorySettings({ agents, onAgentsChanged }: { agents: Saved
   const [opStates, setOpStates] = useState<Map<string, OpUiState>>(new Map())
   const [undoing, setUndoing] = useState<number | null>(null)
   const [compare, setCompare] = useState<{ target: UndoTarget, files: CompareFile[], prior?: DomainPrior } | null>(null)
+  /** Fork（almanac ALMNC-85.3）：V3 同步的這台裝置與裝置名稱（標出另一台寫的紀錄）；同步沒開時是 null。 */
+  const [devices, setDevices] = useState<{ deviceId: string, names: Record<string, string> } | null>(null)
 
   const agent = agents.find(item => item.id === selectedId) ?? agents[0]
+
+  useEffect(() => {
+    let active = true
+    import('@/lib/almanac-sync/runtime')
+      .then(({ getAlmanacSyncStatus }) => getAlmanacSyncStatus())
+      .then(status => {
+        if (!active || !status?.enabled) return
+        const names = Object.fromEntries(Object.entries(status.devices?.devices ?? {}).map(([id, info]) => [id, info.name]))
+        setDevices({ deviceId: status.deviceId, names })
+      })
+      .catch(err => console.debug('[agents] sync status unavailable', err))
+    return () => { active = false }
+  }, [])
+
+  /** 另一台寫的紀錄 → 那台的名稱；這台寫的（或同步沒開）→ null。 */
+  const otherDevice = (entry: ActivityEntry): string | null => {
+    if (!entry.originDevice || !devices || entry.originDevice === devices.deviceId) return null
+    return devices.names[entry.originDevice] || t('otherDevice')
+  }
 
   useEffect(() => {
     let active = true
@@ -173,7 +197,10 @@ export function AgentMemorySettings({ agents, onAgentsChanged }: { agents: Saved
       await reloadActivity()
     } catch (err) {
       console.error('[agents] undo failed', err)
-      setNotice({ section: 'activity', key: 'undoFailed' })
+      // Fork（almanac ALMNC-96.9）：研究發表的復原被拒絕時說明原因（後續編輯、收錄還在、分頁開著…）。
+      const research = researchPublicationNotice(err)
+      if (research) toast.error(tResearch(research))
+      else setNotice({ section: 'activity', key: 'undoFailed' })
     } finally {
       setUndoing(null)
     }
@@ -239,11 +266,13 @@ export function AgentMemorySettings({ agents, onAgentsChanged }: { agents: Saved
   const actorName = (entry: Pick<ActivityEntry, 'actorId' | 'actorRole'>) => {
     if (entry.actorRole === 'scott') return t('scott')
     if (entry.actorRole === 'system') return t('system')
+    if (entry.actorRole === 'advisor') return advisorClientName(entry.actorId)
     return agents.find(item => item.id === entry.actorId)?.name ?? entry.actorId
   }
 
   const roleLabel = (entry: Pick<ActivityEntry, 'actorId' | 'actorRole'>) => {
     if (entry.actorRole === 'scott' || entry.actorRole === 'system') return null
+    if (entry.actorRole === 'advisor') return tRoles('advisor')
     const known = agents.find(item => item.id === entry.actorId)
     return agentRoleLabel(known ?? { role: entry.actorRole }, tRoles)
   }
@@ -351,6 +380,9 @@ export function AgentMemorySettings({ agents, onAgentsChanged }: { agents: Saved
                   {shownActivity.map(entry => {
                     const target = undoTargetOf(entry)
                     const undone = entry.opId && opStates.get(entry.opId)?.state === 'undone' && entry.action !== 'undone'
+                    const fromDevice = otherDevice(entry)
+                    // Fork（almanac ALMNC-85.3）：另一台的操作在這台還找不到（ops 還沒同步到）：提示等同步完成再復原。
+                    const waitSync = Boolean(fromDevice && entry.opId && entry.action !== 'undone' && !opStates.has(entry.opId))
                     const repair = entry.source.kind === 'system' ? parseRepairRef(entry.source.ref) : null
                     return (
                     <li key={entry.id} className="space-y-0.5 px-3 py-2 text-xs">
@@ -364,6 +396,7 @@ export function AgentMemorySettings({ agents, onAgentsChanged }: { agents: Saved
                         {repair && <span>{t(`repair.${repair.kind}`, repair.values)}</span>}
                         <span className="break-all">{displayTarget(entry.targetLink)}</span>
                         {entry.correctsId !== null && <span className="text-muted-foreground">{t('correctsEntry', { id: entry.correctsId })}</span>}
+                        {fromDevice && <span className="text-muted-foreground">{t('fromDevice', { name: fromDevice })}</span>}
                       </div>
                       <div className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
                         <span>
@@ -373,12 +406,22 @@ export function AgentMemorySettings({ agents, onAgentsChanged }: { agents: Saved
                               <>
                                 {entry.source.ref.startsWith('op:')
                                   ? t('sourceDirect')
-                                  : t(entry.source.kind === 'proposal' ? 'sourceProposal' : 'sourceConversation', { ref: entry.source.ref })}
+                                  : entry.source.kind === 'conversation' && entry.source.ref.startsWith('conv:')
+                                    ? t('pendingConversation')
+                                    : t(
+                                    entry.source.kind === 'proposal'
+                                      ? 'sourceProposal'
+                                      : entry.source.kind === 'mcp'
+                                        ? 'sourceMcp'
+                                        : 'sourceConversation',
+                                    { ref: entry.source.ref },
+                                  )}
                                 {entry.note && ` · ${entry.note}`}
                               </>
                             )}
                         </span>
                         {undone && <span>{t('undoneMark')}</span>}
+                        {waitSync && <span>{t('waitSync')}</span>}
                         {target && (
                           <Button
                             type="button" size="sm" variant="outline" className="h-6 px-2 text-xs"

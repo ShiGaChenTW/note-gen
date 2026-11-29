@@ -2,6 +2,8 @@
 import Database, { type QueryResult } from '@tauri-apps/plugin-sql'
 import { invoke } from '@tauri-apps/api/core'
 
+export { isExpectedRowsMismatch, RECORD_EXPECTED_ROWS_MISMATCH, stripRecordErrorCode } from './record-errors'
+
 export interface RecordStatement {
   sql: string
   values: (string | number | boolean | null)[]
@@ -170,6 +172,8 @@ async function initializeAllDatabases() {
   const { initMemoriesDb } = await import('./memories');
   const { initActivityDb } = await import('./activity');
   const { initCanvasesDb } = await import('./canvases');
+  const { initTrashDb } = await import('./trash');
+  const { initSyncDeletionsDb } = await import('./sync-deletions');
   const { initConversationCompactionsDb } = await import('./conversation-compactions');
   const { initConversationSyncStateDb } = await import('./conversation-sync-state');
   const { initImageAnalysisCacheDb } = await import('./image-analysis-cache');
@@ -189,6 +193,8 @@ async function initializeAllDatabases() {
   await initVectorDb();
   await initMemoriesDb();
   await initCanvasesDb();
+  await initTrashDb();
+  await initSyncDeletionsDb();
   await initActivityDb();
   await initKnowledgeDb();
   await initWikiDb();

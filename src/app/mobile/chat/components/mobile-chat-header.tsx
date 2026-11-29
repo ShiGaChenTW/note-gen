@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 import dynamic from "next/dynamic"
-import { BookOpen, History, MessageSquareDashed, MessageSquarePlus, Search, Trash2 } from "lucide-react"
+import { History, MessageSquareDashed, MessageSquarePlus, Search, Trash2 } from "lucide-react"
 import { useTranslations } from "next-intl"
 import dayjs from "dayjs"
 import relativeTime from "dayjs/plugin/relativeTime"
@@ -13,6 +13,16 @@ import "dayjs/locale/pt-br"
 import "dayjs/locale/de"
 import useChatStore from "@/stores/chat"
 import useSettingStore from "@/stores/setting"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -23,8 +33,6 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer"
 import { MobileMeSheet } from "@/app/mobile/components/mobile-me-sheet"
-import { useWikiNavigation } from '@/components/wiki/use-wiki-navigation'
-import { useUiV3 } from '@/lib/fork-ui'
 
 const SearchDialog = dynamic(
   () => import('@/components/search-dialog').then(module => module.SearchDialog),
@@ -43,10 +51,6 @@ function formatRelativeTime(timestamp: number, locale: string): string {
 }
 
 export function MobileChatHeader() {
-  const { openFolder: openWikiFolder } = useWikiNavigation()
-  const tWiki = useTranslations('wiki')
-  // Fork（almanac ALMNC-83.1）：V3 下 LLM Wiki 入口隱藏
-  const v3 = useUiV3()
   const {
     startNewConversation,
     startTemporaryConversation,
@@ -66,6 +70,7 @@ export function MobileChatHeader() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
+  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null)
   const hasCurrentMessages = isTemporaryConversation
     ? chats.length > 0
     : conversations.some(
@@ -93,7 +98,6 @@ export function MobileChatHeader() {
         <MobileMeSheet />
 
         <div className="ml-auto flex shrink-0 items-center">
-          {!v3 && <Button variant="ghost" size="icon" aria-label={tWiki('open')} onClick={() => void openWikiFolder()}><BookOpen /></Button>}
           <Button
             variant="ghost"
             size="icon"
@@ -156,7 +160,10 @@ export function MobileChatHeader() {
                           variant="ghost"
                           size="icon"
                           className="my-auto shrink-0 text-muted-foreground active:text-destructive"
-                          onClick={() => deleteConversation(conversation.id)}
+                          onClick={() => {
+                            setDrawerOpen(false)
+                            setPendingDeleteId(conversation.id)
+                          }}
                           aria-label={tEmpty("deleteConversation")}
                         >
                           <Trash2 className="size-4" />
@@ -192,6 +199,28 @@ export function MobileChatHeader() {
         </div>
       </header>
       {searchOpen ? <SearchDialog open mobile onOpenChange={setSearchOpen} /> : null}
+      <AlertDialog open={pendingDeleteId !== null} onOpenChange={(open) => { if (!open) setPendingDeleteId(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{tEmpty("deleteConfirm.title")}</AlertDialogTitle>
+            <AlertDialogDescription>{tEmpty("deleteConfirm.description")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tEmpty("deleteConfirm.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                if (pendingDeleteId !== null) {
+                  void deleteConversation(pendingDeleteId)
+                  setPendingDeleteId(null)
+                }
+              }}
+            >
+              {tEmpty("deleteConfirm.confirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }

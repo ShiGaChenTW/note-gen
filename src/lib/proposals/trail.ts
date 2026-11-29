@@ -25,6 +25,8 @@ export interface ProposalDiscussion {
 
 export interface ProposalTrailEntry {
   conversationId?: number
+  /** Fork（almanac ALMNC-85.2）：V3 同步帶來的跨裝置對話編號（M2）；本機查不到這段對話時只有它。 */
+  conversationSyncId?: string
   discussion?: ProposalDiscussion
   supersededBy?: string
 }
@@ -54,9 +56,11 @@ export function supersede(trail: ProposalTrail, oldKey: string, newKey: string):
 }
 
 /** 從已保存的修訂版找舊提案，包含已接受或放棄的修訂版。 */
-export function replacedProposalKeys(items: readonly { proposals: readonly { previousProposalId?: string }[] }[]): Set<string> {
+export function replacedProposalKeys(items: readonly { held?: boolean, proposals: readonly { previousProposalId?: string }[] }[]): Set<string> {
   const keys = new Set<string>()
   for (const item of items) {
+    // Fork（almanac ALMNC-96.8）：還沒確定存好的研究新版本不能讓舊版消失。
+    if (item.held) continue
     for (const proposal of item.proposals) if (proposal.previousProposalId) keys.add(proposal.previousProposalId)
   }
   return keys
@@ -75,6 +79,7 @@ export function sanitizeTrail(value: unknown): ProposalTrail {
     const entry = raw as Record<string, unknown>
     const next: ProposalTrailEntry = {}
     if (typeof entry.conversationId === 'number' && Number.isInteger(entry.conversationId)) next.conversationId = entry.conversationId
+    if (typeof entry.conversationSyncId === 'string' && entry.conversationSyncId) next.conversationSyncId = entry.conversationSyncId
     if (typeof entry.supersededBy === 'string' && entry.supersededBy) next.supersededBy = entry.supersededBy
     const discussion = entry.discussion as Record<string, unknown> | undefined
     // 舊版留下或重開時中斷的修訂可以重送；原說明已寫在對話裡。

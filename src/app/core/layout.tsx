@@ -52,6 +52,9 @@ import { DesktopScreenshotBridge } from "@/components/desktop-screenshot-bridge"
 import { DesktopRecordControls } from './main/mark/desktop-record-controls'
 import { UnifiedRecordDialog } from './main/mark/unified-record-dialog'
 import { PROMPT_LIBRARY_ENABLED } from '@/lib/prompt-library/feature'
+import { InitialSetupScreen } from '@/components/initial-setup/initial-setup-screen'
+import { useInitialSetupStore } from '@/stores/initial-setup'
+import { getRecordIdFromTabPath, getRecordTabPath } from './main/mark/mark-record-tab'
 
 export default function RootLayout({
   children,
@@ -75,6 +78,8 @@ export default function RootLayout({
   const t = useTranslations()
   const { toast } = useToast()
   const [pluginsReady, setPluginsReady] = useState(false)
+  const setupVisible = useInitialSetupStore(state => state.visible)
+  const showSetup = pluginsReady && setupVisible
 
   useEffect(() => {
     let cancelled = false
@@ -348,6 +353,7 @@ export default function RootLayout({
   useEffect(() => {
     let cancelled = false
     let stopManagedBackup: (() => void) | undefined
+    let stopTrashAutoPurge: (() => void) | undefined
     let stopGitVersionAutoSnapshot: (() => void) | undefined
     let stopQuickRecord: (() => void) | undefined
     let stopWiki: (() => void) | undefined
@@ -398,6 +404,9 @@ export default function RootLayout({
         // Fork（almanac ALMNC-49）：開發模式提供 window.__almanacSleepPreview() 下載今天的休眠畫面 sleep.bmp（只讀）
         if (process.env.NODE_ENV !== 'production') void import('@/lib/eink/sleep').then(m => m.registerSleepPreview())
         stopManagedBackup = initManagedBackupRuntime()
+        const { initTrashAutoPurgeRuntime } = await import('@/lib/trash/runtime')
+        if (cancelled) return
+        stopTrashAutoPurge = initTrashAutoPurgeRuntime()
         stopGitVersionAutoSnapshot = initGitVersionAutoSnapshotRuntime()
 
         void initShortcut().catch((error) => console.error('Failed to initialize global shortcuts:', error))
@@ -429,6 +438,7 @@ export default function RootLayout({
     return () => {
       cancelled = true
       stopManagedBackup?.()
+      stopTrashAutoPurge?.()
       stopGitVersionAutoSnapshot?.()
       stopQuickRecord?.()
       stopWiki?.()
@@ -476,9 +486,33 @@ export default function RootLayout({
     }
   }, [currentLocale])
 
-  // 禁用浏览器后退快捷键（Backspace）和添加搜索快捷键（Cmd/Ctrl+F）
+  // 记录编辑快捷键、编辑器和侧栏搜索，以及浏览器后退键拦截。
   useEffect(() => {
+    const handleRecordShortcut = (e: KeyboardEvent) => {
+      if (pathname !== '/core/main' || useInitialSetupStore.getState().visible
+        || e.defaultPrevented || e.isComposing || (!e.metaKey && !e.ctrlKey) || e.altKey || e.shiftKey) return
+
+      const key = e.key.toLowerCase()
+      if (key !== 'f' && key !== 's') return
+
+      const target = e.target instanceof Element ? e.target : null
+      if (target?.closest('[role="dialog"], [role="alertdialog"]')) return
+
+      const { activeTabId, openTabs } = useArticleStore.getState()
+      const activeTab = openTabs.find((tab) => tab.id === activeTabId)
+      if (!activeTab) return
+      const pathMarkId = getRecordIdFromTabPath(activeTab.path)
+      const markId = activeTab.kind === 'record' ? activeTab.markId ?? pathMarkId : pathMarkId
+      if (markId === null || !Number.isSafeInteger(markId) || markId <= 0) return
+
+      e.preventDefault()
+      e.stopPropagation()
+      if (key === 'f') emitter.emit('editor-search-trigger', { filePath: getRecordTabPath(markId) })
+      else if (!e.repeat) emitter.emit('record-editor-save-requested', { markId })
+    }
+
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (useInitialSetupStore.getState().visible) return
       // 搜索快捷键：Cmd+F (macOS) 或 Ctrl+F (Windows/Linux)
       if ((e.metaKey || e.ctrlKey) && e.key === 'f') {
         if (e.defaultPrevented) return
@@ -491,7 +525,7 @@ export default function RootLayout({
         if (isFocusInEditor) {
           e.preventDefault()
           // 触发编辑器内搜索
-          emitter.emit('editor-search-trigger' as any)
+          emitter.emit('editor-search-trigger')
           return
         }
 
@@ -515,8 +549,10 @@ export default function RootLayout({
 
     }
 
+    window.addEventListener('keydown', handleRecordShortcut, true)
     window.addEventListener('keydown', handleKeyDown)
     return () => {
+      window.removeEventListener('keydown', handleRecordShortcut, true)
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [pathname, router])
@@ -529,13 +565,14 @@ export default function RootLayout({
       disableTransitionOnChange
     >
       <TextSizeProvider>
-        <TitleBar />
-        <UnifiedRecordDialog />
-        <DesktopRecordControls />
-        <main className="flex flex-1 flex-col overflow-hidden w-full h-[calc(100vh-36px)] mt-9">
+        <TitleBar minimal={showSetup} />
+        {!showSetup && <UnifiedRecordDialog />}
+        {!showSetup && <DesktopRecordControls />}
+        <main inert={showSetup} aria-hidden={showSetup} className="flex flex-1 flex-col overflow-hidden w-full h-[calc(100vh-36px)] mt-9">
           {children}
         </main>
-        <SettingsDialog />
+        {!showSetup && <SettingsDialog />}
+        <InitialSetupScreen ready={pluginsReady} />
         <SyncConfirmDialog />
         <MemoryAutoNotifications />
         <WebClipperBridge />

@@ -126,7 +126,9 @@ async function settle(rounds = 10) {
 async function send(request: Record<string, unknown>) {
   const before = bus.emitted.length
   await bus.emitTo('main', 'quick-record-request', request)
-  for (let i = 0; i < 50; i++) {
+  // 用時間上限而不是固定輪數：第一個請求要跑的非同步步驟較多（合併 dev 0.40 後超過 50 輪），固定輪數會誤判沒回應。
+  const deadline = Date.now() + 5000
+  while (Date.now() < deadline) {
     const response = bus.emitted.slice(before).find(entry => entry.event === 'quick-record-response' && (entry.payload as { id: string }).id === request.id)
     if (response) return response.payload as Record<string, unknown>
     await settle(1)

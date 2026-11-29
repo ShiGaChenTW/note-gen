@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { BookOpen, Layers } from 'lucide-react'
 import { toast } from 'sonner'
@@ -21,7 +22,9 @@ export default function KnowledgeSetting() {
   const t = useTranslations('settings.rag')
   const wiki = useTranslations('wiki')
   const errorMessage = useWikiErrorMessage()
-  const { data, refresh } = useWikiData()
+  const [failureLimit, setFailureLimit] = useState(5)
+  const wikiState = useWikiData(failureLimit)
+  const { data, refresh } = wikiState
   const { busy, beginAction } = useWikiActionScope(data?.context.id ?? 'loading')
   const semanticEnabled = data?.settings.semanticSearchEnabled ?? false
   // Fork（almanac ALMNC-83.1）：V3 下只留語意檢索；LLM Wiki 直接寫 Markdown、不經提案，入口隱藏（wiki 資料與設定保留）。
@@ -41,7 +44,7 @@ export default function KnowledgeSetting() {
   }
 
   return <SettingType id="rag" title={v3 ? t('semanticTitle') : wiki('title')} desc={v3 ? t('semanticDesc') : wiki('description')} icon={<BookOpen />}>
-    {v3 ? null : <WikiSettingsPanel />}
+    {v3 ? null : <WikiSettingsPanel state={wikiState} onShowMore={() => setFailureLimit(limit => limit + 10)} />}
     <KnowledgeSettingCard title={t('ragTitle')} description={t(v3 ? 'semanticCardDescription' : 'ragDescription')} icon={Layers} label={wiki('optionalMode')} enabled={semanticEnabled} actions={<Switch aria-label={t('ragTitle')} checked={semanticEnabled} disabled={busy || !data} onCheckedChange={enabled => void toggleSemantic(enabled)} />}>
       {semanticEnabled ? <>
         <ModelSetting kind="embedding" />
