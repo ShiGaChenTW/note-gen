@@ -22,6 +22,7 @@ import {
 import { hasActiveMarkdownPluginEditor, onDidChangeActivePluginEditor } from '@/lib/plugins/editor-bridge'
 import { getPluginPlatform, readPluginEntry } from '@/lib/plugins/backend'
 import { loadPluginMessages } from '@/lib/plugins/localization'
+import { autoRefreshPluginMarket } from '@/lib/plugins/market-auto-refresh'
 import { CommunityPluginRuntime } from '@/lib/plugins/runtime/community-runtime'
 import {
   getPluginManifestFingerprint,
@@ -138,9 +139,9 @@ export class PluginHost {
 
     this.initialized = true
     if (this.platform === 'desktop') {
-      void usePluginStore.getState().refreshMarket(true)
+      autoRefreshPluginMarket(usePluginStore.getState())
       this.marketRefreshTimer = setInterval(() => {
-        if (!usePluginStore.getState().marketLoading) void usePluginStore.getState().refreshMarket(true)
+        autoRefreshPluginMarket(usePluginStore.getState())
       }, 30 * 60 * 1_000)
     }
     if (this.surface === 'main' && this.platform === 'desktop') this.stopDevelopmentReload = startDevelopmentAutoReload()

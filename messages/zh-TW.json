@@ -2285,6 +2285,7 @@
       "version": "Almanac Notes v{version}",
       "checkReleases": "查詢歷史版本",
       "language": "語言",
+      "updateCheckDisabled": "此版本已停用更新檢查。",
       "checkUpdate": "檢查更新",
       "checkError": "檢查更新失敗",
       "installError": "下載或安裝更新失敗",

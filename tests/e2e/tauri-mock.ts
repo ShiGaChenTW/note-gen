@@ -400,6 +400,8 @@ export async function waitForMainBoot(page: Page) {
 }
 
 export interface TauriMockOptions {
+  /** 觀察所有 IPC 呼叫，包含 mock 已處理的命令。 */
+  onInvoke?: (command: string) => void
   /**
    * 模擬 Tauri 檔案監看（plugin:fs|watch）：App 經 fs plugin 寫入、刪除、搬移、建立資料夾時，送事件給監看那個路徑的 watcher，
    * 讓筆記庫索引（vault-index）像正式版一樣跟著更新。預設關閉，既有測試的時序不變；要驗證「寫入後索引畫面跟著變」的測試才打開。
@@ -990,7 +992,6 @@ export async function setupTauriMock(page: Page, options: TauriMockOptions = {})
     if (
       cmd === 'update_tray_record_toolbar_config' ||
       cmd === 'set_web_clipper_ready' ||
-      cmd === 'track_analytics_event' ||
       cmd === 'cleanup_screenshot_cache' ||
       cmd === 'git_version_set_auto_snapshot_context' ||
       cmd === 'eink_lan_configure' ||
@@ -1007,6 +1008,7 @@ export async function setupTauriMock(page: Page, options: TauriMockOptions = {})
   }
 
   await page.exposeFunction('__e2eTauriInvoke', async (cmd: string, args: unknown) => {
+    options.onInvoke?.(cmd)
     return await handleTauriInvoke(cmd, args)
   })
 
