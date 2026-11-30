@@ -22,9 +22,9 @@ import {
 import { hasActiveMarkdownPluginEditor, onDidChangeActivePluginEditor } from '@/lib/plugins/editor-bridge'
 import { getPluginPlatform, readPluginEntry } from '@/lib/plugins/backend'
 import { loadPluginMessages } from '@/lib/plugins/localization'
-import { autoRefreshPluginMarket } from '@/lib/plugins/market-auto-refresh'
 import { CommunityPluginRuntime } from '@/lib/plugins/runtime/community-runtime'
 import {
+  autoRefreshPluginMarket,
   getPluginManifestFingerprint,
   getPluginRevocation,
   type InstalledPlugin,

@@ -1,6 +1,6 @@
 // Fork（almanac ALMNC-103）：啟動與定時的市集刷新只為了讓已安裝的市集外掛拿到撤銷清單。
 import { describe, expect, it, vi } from 'vitest'
-import { autoRefreshPluginMarket } from './market-auto-refresh'
+import { autoRefreshPluginMarket } from './internal-types'
 
 const state = (sources: string[], marketLoading = false) => ({
   installed: sources.map(source => ({ source })),
