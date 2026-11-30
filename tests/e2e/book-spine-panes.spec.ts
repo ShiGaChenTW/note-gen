@@ -89,3 +89,40 @@ test('開三個窗格收成書背，點書背切換、x 關閉，關掉滑動模
   await page.keyboard.press('Alt+Shift+KeyS')
   await expect(spines(page)).toHaveText(['原子習慣', '番茄鐘'])
 })
+
+test('Shift+點文件連結在新書背窗格開啟；檔案樹 Shift+點仍是範圍多選', async ({ page }) => {
+  mock.writeVaultFile('知識/原子習慣.md', '# 原子習慣\n\n搭配 [[番茄鐘]] 一起用。\n')
+  await openNote(page, '原子習慣')
+  await expect(spines(page)).toHaveCount(0)
+
+  // wikilink 是沒有 href 的 <a>，無障礙樹裡沒有 link 角色，用段落裡的可見文字找
+  const link = () => page.getByRole('paragraph').filter({ hasText: '搭配' }).getByText('番茄鐘', { exact: true })
+  await link().click({ modifiers: ['Shift'] })
+  await expect(spines(page)).toHaveText(['原子習慣', '番茄鐘'])
+  await expect(page.getByRole('button', { name: '展開窗格：番茄鐘' })).toHaveAttribute('aria-current', 'true')
+  await expect(page.getByRole('textbox', { name: '標題', exact: true })).toHaveValue('番茄鐘')
+
+  // 一般點連結照舊在同一個窗格開，不新增窗格
+  await page.getByRole('button', { name: '展開窗格：原子習慣' }).click()
+  await link().click()
+  await expect(spines(page)).toHaveCount(2)
+
+  // 檔案樹的 Shift+點是範圍多選，不開新窗格
+  const tree = page.getByRole('tree', { name: '工作區檔案' })
+  await tree.getByRole('treeitem', { name: /卡片盒/ }).click({ modifiers: ['Shift'] })
+  await expect(spines(page)).toHaveCount(2)
+})
+
+test('打開「點側欄筆記直接開新窗格」後，點側欄筆記會開新書背', async ({ page }) => {
+  await openNote(page, '原子習慣')
+  await page.evaluate(() => localStorage.setItem('almanac:book-spine-settings', JSON.stringify({
+    enabled: true, width: 38, showActiveSpine: true, hideTabBar: true, sidebarOpensPane: true,
+  })))
+  await page.reload()
+  await waitForMainBoot(page)
+  await openNote(page, '原子習慣')
+  const tree = page.getByRole('tree', { name: '工作區檔案' })
+  await tree.getByRole('treeitem', { name: /番茄鐘/ }).click()
+  await expect(spines(page)).toHaveText(['原子習慣', '番茄鐘'])
+  await expect(page.getByRole('textbox', { name: '標題', exact: true })).toHaveValue('番茄鐘')
+})
