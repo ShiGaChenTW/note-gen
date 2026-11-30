@@ -50,7 +50,7 @@ import { useUiV3 } from '@/lib/fork-ui'
 import { EditorNoteToolbar } from './editor-note-toolbar'
 import { BookSpinePanes } from './book-spine-panes'
 import { flattenToPaneRow, insertPaneAfter, paneIds } from './book-spine-layout'
-import { adjacentBookSpine, matchBookSpineShortcut } from './book-spine-shortcuts'
+import { adjacentBookSpine, matchBookSpineShortcut, registerBookSpinesActive } from './book-spine-shortcuts'
 import { tabTitle } from './doc-switcher/tab-meta'
 import { useBookSpineStore, type BookSpineCommand } from '@/stores/book-spine'
 import useEditorShortcutStore from '@/stores/editor-shortcut'
@@ -1502,10 +1502,12 @@ export const EditorLayout = memo(function EditorLayout({
       event.stopPropagation()
       runBookSpineCommandRef.current(command)
     }
+    registerBookSpinesActive(() => useBookSpineStore.getState().enabled && paneIds(layoutRef.current).length > 1)
     emitter.on('book-spine-command', onCommand)
     emitter.on('book-spine-open-path', onOpenPath)
     window.addEventListener('keydown', onKeyDown, { capture: true })
     return () => {
+      registerBookSpinesActive(null)
       emitter.off('book-spine-command', onCommand)
       emitter.off('book-spine-open-path', onOpenPath)
       window.removeEventListener('keydown', onKeyDown, { capture: true })

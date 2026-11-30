@@ -26,3 +26,17 @@ describe('book-spine shortcuts', () => {
     expect(adjacentBookSpine(panes, 'a', 'pushActivePane')).toBeUndefined()
   })
 })
+
+describe('bookSpineClaimsKey', () => {
+  it('並排書背窗格時才搶走拉／推鍵，其他時候讓給日記切換', async () => {
+    const { bookSpineClaimsKey, registerBookSpinesActive } = await import('./book-spine-shortcuts')
+    const mod = /Mac/i.test(globalThis.navigator?.platform ?? '') ? { metaKey: true } : { ctrlKey: true }
+    const event = { key: '“', code: 'BracketLeft', altKey: true, shiftKey: false, metaKey: false, ctrlKey: false, ...mod } as KeyboardEvent
+    expect(bookSpineClaimsKey(event)).toBe(false)
+    registerBookSpinesActive(() => true)
+    expect(bookSpineClaimsKey(event)).toBe(true)
+    expect(bookSpineClaimsKey({ ...event, code: 'KeyQ', key: 'œ' } as KeyboardEvent)).toBe(false)
+    registerBookSpinesActive(null)
+    expect(bookSpineClaimsKey(event)).toBe(false)
+  })
+})
