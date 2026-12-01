@@ -8,7 +8,7 @@
  * intentionally updated.
  */
 export const V3_ENTRY_INVENTORY = {
-  mainNav: ['今天', '工作台', '對話', '整理', '計畫'],
+  mainNav: ['總覽', '工作台', '對話', '整理', '計畫'],
   knowledgeTabs: ['筆記時間軸', '畫布', '標籤', '領域'],
   /** 領域頁裡的操作按鈕（DomainActions，研究圖需開實驗開關）。 */
   domainActions: ['研究圖'],
@@ -17,7 +17,7 @@ export const V3_ENTRY_INVENTORY = {
   commandPalette: [
     '問 AI（隨處對話）',
     '開始新對話',
-    '開啟首頁',
+    '開啟總覽',
     '開啟資料源',
     '開啟舊記錄',
     '聚焦側欄搜尋',

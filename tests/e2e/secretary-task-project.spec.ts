@@ -105,9 +105,9 @@ test('秘書新增任務時指定現有專案：任務掛上專案標籤，標�
   const noteName = taskFile.slice(taskFile.lastIndexOf('/') + 1).replace(/\.md$/, '')
   await expect(taggedNotes.getByRole('button', { name: new RegExp(noteName) })).toBeVisible()
 
-  // 今天的待辦看得到這個任務
-  await page.getByRole('navigation', { name: '主要導覽' }).getByRole('button', { name: '今天', exact: true }).click()
-  await expect(page.getByRole('region', { name: '今天' }).getByRole('checkbox', { name: new RegExp(TASK_TITLE) })).toBeVisible()
+  // 總覽的任務看得到這個任務
+  await page.getByRole('navigation', { name: '主要導覽' }).getByRole('button', { name: '總覽', exact: true }).click()
+  await expect(page.getByRole('region', { name: '總覽' }).getByRole('checkbox', { name: new RegExp(TASK_TITLE) })).toBeVisible()
 })
 
 test('秘書新增任務時說了不存在的專案：照樣寫入任務，但不掛專案標籤', async ({ page }) => {

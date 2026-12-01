@@ -55,6 +55,14 @@ import { JobMessages } from '../jobs/job-result'
 import { ThreadMessageCards } from '../threads/thread-cards'
 import { ExpertHandoffPrompt } from '../threads/expert-handoff'
 import { CommanderSpeaker } from './commander-name' // Fork（almanac ALMNC-54.7）
+import { createWorkspaceNoteLinks } from '@/components/markdown/remark-note-links'
+import type { ChatWorkspaceNotes } from '@/components/chat-ui/response-context'
+import { getAllMarkdownFiles } from '@/lib/files'
+import { getWorkspacePath } from '@/lib/workspace'
+import { getSkillWorkspaceIdentity } from '@/lib/skills/runtime'
+import { fingerprintWorkspaceIdentity } from '@/lib/chat-ui/workspace'
+import useArticleStore from '@/stores/article'
+import useSettingStore from '@/stores/setting'
 
 interface DisplayedConversationCompaction {
   revision: number
@@ -185,6 +193,36 @@ const ChatContent = React.memo(function ChatContent() {
     return true
   }, [loading, compactionRunning, agentState.isRunning, chats])
 
+  const workspaceKey = useSettingStore(state => state.workspacePath)
+  const fileTree = useArticleStore(state => state.fileTree)
+  const latestNoteReplyId = chats.findLast(chat => chat.role === 'system' && chat.agentHistory
+    && (/\.md/i.test(chat.content ?? '') || /\.md/i.test(chat.uiBlocks ?? '')))?.id
+  const [workspaceNotes, setWorkspaceNotes] = useState<(ChatWorkspaceNotes & { workspaceKey: string })>()
+  useEffect(() => {
+    if (latestNoteReplyId === undefined) return
+    let active = true
+    void (async () => {
+      const workspace = await getWorkspacePath()
+      const identity = getSkillWorkspaceIdentity(workspace)
+      const files = await getAllMarkdownFiles(false, true)
+      if (!active) return
+      const fingerprint = await fingerprintWorkspaceIdentity(identity)
+      const currentIdentity = getSkillWorkspaceIdentity(await getWorkspacePath())
+      if (!active || currentIdentity !== identity || useSettingStore.getState().workspacePath !== workspaceKey) return
+      const links = createWorkspaceNoteLinks(files.map(file => file.relativePath))
+      setWorkspaceNotes(previous => {
+        if (previous?.workspaceKey === workspaceKey && previous.fingerprint === fingerprint
+          && previous.links.notes.length === links.notes.length
+          && links.notes.every((path, index) => path === previous.links.notes[index])) return previous
+        return { workspaceKey, links, fingerprint, revision: (previous?.revision ?? 0) + 1 }
+      })
+    })().catch(() => {
+      if (active) setWorkspaceNotes(undefined)
+    })
+    return () => { active = false }
+  }, [workspaceKey, fileTree, latestNoteReplyId])
+  const notes = workspaceNotes?.workspaceKey === workspaceKey ? workspaceNotes : undefined
+
   return (
     <MessageScrollerProvider autoScroll defaultScrollPosition="last-anchor" scrollPreviousItemPeek={80} scrollMargin={16}>
       <MessageScroller className="flex-1">
@@ -201,7 +239,7 @@ const ChatContent = React.memo(function ChatContent() {
                   scrollAnchor={chat.role === 'user'}
                   className="w-full"
                 >
-                  <Message chat={chat} />
+                  <Message chat={chat} workspaceNotes={notes} />
                 </MessageScrollerItem>
                 {activeCompaction?.coveredThroughChatId === chat.id && (
                   <MessageScrollerItem className="w-full">
@@ -350,7 +388,7 @@ const MessageWrapper = React.memo(function MessageWrapper({ chat, children }: { 
 })
 MessageWrapper.displayName = 'MessageWrapper'
 
-const Message = React.memo(function Message({ chat }: { chat: Chat }) {
+const Message = React.memo(function Message({ chat, workspaceNotes }: { chat: Chat; workspaceNotes?: ChatWorkspaceNotes }) {
   const t = useTranslations()
   const v3 = useChatV3()
   const { chats, deleteChat, getMcpToolCallsByChatId, loading, agentState, saveChat } = useChatStore()
@@ -646,6 +684,7 @@ const Message = React.memo(function Message({ chat }: { chat: Chat }) {
               text={isStreamingAgentTimeline ? '' : liveAgentContent ?? content ?? ''}
               streaming={isGeneratingMessage && !isStreamingAgentTimeline}
               artifacts={artifacts}
+              workspaceNotes={workspaceNotes}
             />
             {!chat.agentHistory && !isLiveAgentVisible && <ChatUiMessages chat={chat} />}
             <ThreadMessageCards chatId={chat.id} />

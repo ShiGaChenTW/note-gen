@@ -134,11 +134,13 @@ export function AnywhereCommandPalette() {
     // Fork（almanac ALMNC-101）：V3 滑動書背窗格的五個快捷動作
     if (v3) coreIds.push(...BOOK_SPINE_COMMANDS)
     if (livePagesEnabled) coreIds.push('livePages')
+    // Fork（almanac ALMNC-113.1）：V3 的首頁是「總覽」，同一個指令（⌘⇧H）改用總覽的名稱；classic 仍是「開啟首頁」。
+    const textKey = (id: CoreCommandId) => (v3 && id === 'home' ? 'overview' : id)
     const core: PaletteItem[] = coreIds.map(id => ({
       id: `${CORE_PREFIX}${id}`,
       kind: 'command',
-      title: t(`commands.${id}.title`),
-      keywords: t(`commands.${id}.keywords`).split(/[,，]/).map(word => word.trim()).filter(Boolean),
+      title: t(`commands.${textKey(id)}.title`),
+      keywords: t(`commands.${textKey(id)}.keywords`).split(/[,，]/).map(word => word.trim()).filter(Boolean),
     }))
     const plugins: PaletteItem[] = pluginCommands.filter(command => !command.disabled).map(command => ({
       id: `${PLUGIN_PREFIX}${command.id}`,

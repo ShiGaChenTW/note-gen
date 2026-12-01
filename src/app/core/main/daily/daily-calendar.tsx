@@ -135,7 +135,8 @@ export function stepDailyNoteWithFeedback(direction: -1 | 1, messages: { none: s
 
 function TodayDateStatusItem() {
   const dates = useDateFormats()
-  const t = useTranslations('sidebarV3.nav')
+  // Fork（almanac ALMNC-113.1）：主導覽第一頁改名「總覽」，日期按鈕的提示仍是「今天」，改用日曆導覽的字。
+  const t = useTranslations('today.calendarNav')
   const [today, setToday] = useState(() => new Date())
   useEffect(() => {
     const update = () => {

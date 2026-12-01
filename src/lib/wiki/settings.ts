@@ -94,6 +94,8 @@ async function writeSettings(patch: Partial<WikiSettings>, contextId: string, sy
   await assertCurrent()
   const store = await Store.load('store.json')
   const contexts = await store.get<Record<string, Partial<WikiSettings>>>(SETTINGS_KEY) || {}
+  // A retry in an active queue must not emit a settings change and cancel the worker.
+  if (patch.paused === false && Object.keys(patch).length === 1 && !contexts[contextId]?.paused) return
   if (patch.language !== undefined && patch.languageClock === undefined) {
     const device = await getWikiDeviceId()
     const clock = contexts[contextId]?.languageClock ?? {}
@@ -119,7 +121,8 @@ async function writeSettings(patch: Partial<WikiSettings>, contextId: string, sy
     const active = useWikiActivityStore.getState().active
     if (active?.contextId === contextId) endWikiActivity(active.token)
   }
-  if (sync) {
+  if (sync && (patch.scopes !== undefined || patch.started !== undefined || patch.language !== undefined
+    || patch.generation !== undefined)) {
     await setWikiMeta(contextId, 'dirty', true)
     void import('./sync').then(({ notifyWikiChanged }) => notifyWikiChanged())
       .catch(error => console.error('Failed to schedule Wiki settings sync:', error))

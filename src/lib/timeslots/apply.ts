@@ -1,4 +1,4 @@
-import { loadCalendarEvents } from '@/lib/calendar/calendar'
+import { loadCalendarEvents, type CalendarAccess } from '@/lib/calendar/calendar'
 import type { AcceptResult } from '@/lib/collect/write'
 import type { Proposal } from '@/lib/collect/types'
 import { dailyNotePath, toDateKey } from '@/lib/daily/format'
@@ -10,6 +10,13 @@ import useSettingStore from '@/stores/setting'
 import { scheduleSlot, slotContext, validateSlots, type SlotTarget } from './model'
 
 export class SlotUnavailable extends Error {}
+
+/** Fork（almanac ALMNC-116）：行事曆沒開放存取，不是時段或任務的問題；提示要說清楚，並讓使用者去開權限。 */
+export class CalendarAccessRequired extends SlotUnavailable {
+  constructor(readonly access: CalendarAccess) {
+    super(`calendar access is ${access}`)
+  }
+}
 
 let tail: Promise<unknown> = Promise.resolve()
 
@@ -33,7 +40,8 @@ async function writeSlot(proposal: Proposal & { slot: SlotTarget }, now: Date): 
   if (!isCurrent()) throw new SlotUnavailable()
 
   const calendar = await loadCalendarEvents(now)
-  if (!isCurrent() || calendar.access !== 'granted') throw new SlotUnavailable()
+  if (!isCurrent()) throw new SlotUnavailable()
+  if (calendar.access !== 'granted') throw new CalendarAccessRequired(calendar.access)
   const before = await readNote(path)
   if (!isCurrent() || before === null) throw new SlotUnavailable()
 

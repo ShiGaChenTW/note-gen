@@ -15,6 +15,7 @@ import {
   enqueueAssetSnapshot,
   enqueueFileSnapshot,
   enqueueFolderSnapshot,
+  isWikiOutboxNote,
   materializeOutbox,
   replaceUnsafeOfficialSettingsCommand,
 } from './outbox'
@@ -89,6 +90,7 @@ interface OutboxRow {
 }
 
 type SyncItemProgress = Pick<SwitchOperationProgress, 'current' | 'total' | 'path'>
+type LibrarySyncActivity = { phase: 'syncing' | 'waiting'; error?: never } | { phase: 'failed'; error: string }
 
 export class SelfHostedSyncRuntime {
   #manualRetryRequested = false
@@ -110,6 +112,28 @@ export class SelfHostedSyncRuntime {
   #progressListeners = new Set<(progress: SwitchOperationProgress) => void>()
   #conflictResolution: Promise<void> | null = null
   #lastLibraryDiscoveryAt = 0
+  #receivedLibraries = new Map<string, { profileId: string; localRoot: string; epoch: string; writable: boolean }>()
+  #libraryActivity = new Map<string, LibrarySyncActivity>()
+  #checkingLibrary: string | null = null
+
+  /** A bound directory may still be empty or midway through its first snapshot. */
+  getReceivedLibrary(workspaceId: string) {
+    return this.#stopped ? undefined : this.#receivedLibraries.get(workspaceId)
+  }
+
+  getLibraryActivity(workspaceId: string): LibrarySyncActivity | undefined {
+    return this.#secureStoragePaused ? { phase: 'failed', error: 'self-hosted-secure-storage-unavailable' }
+      : this.#libraryActivity.get(workspaceId)
+  }
+
+  #setLibraryActivity(binding: Binding, activity?: LibrarySyncActivity) {
+    if (binding.workspaceType !== 'library' || !binding.localRoot || this.#stopped) return
+    const previous = this.#libraryActivity.get(binding.workspaceId)
+    if (previous?.phase === activity?.phase && previous?.error === activity?.error) return
+    if (activity) this.#libraryActivity.set(binding.workspaceId, activity)
+    else this.#libraryActivity.delete(binding.workspaceId)
+    emitter.emit('self-hosted-library-activity', { localRoot: binding.localRoot })
+  }
 
   async withConflictResolution<T>(operation: () => Promise<T>): Promise<T> {
     const previous = this.#conflictResolution
@@ -163,6 +187,9 @@ export class SelfHostedSyncRuntime {
 
   stop() {
     this.#stopped = true
+    this.#receivedLibraries.clear()
+    this.#libraryActivity.clear()
+    this.#checkingLibrary = null
     this.#lastLibraryDiscoveryAt = 0
     this.#socketGeneration++
     if (this.#socketRetryTimer) clearTimeout(this.#socketRetryTimer)
@@ -282,6 +309,7 @@ export class SelfHostedSyncRuntime {
     this.#running = true
     const completion = this.#runWake(reason)
     this.#wakeCompletion = completion
+    useSyncStore.setState({ selfHostedSyncRunning: true })
     return completion
   }
 
@@ -302,21 +330,32 @@ export class SelfHostedSyncRuntime {
         const sessions: Array<{ profileId: string; session: SyncSession }> = []
         for (const binding of bindings) {
           if (this.#stopped) break
+          const bindingErrors = new Set<string>()
           try {
-            const session = await this.#syncBinding(binding, errors, manualRetry)
+            const session = await this.#syncBinding(binding, bindingErrors, manualRetry)
             if (session) sessions.push({ profileId: binding.profileId, session })
+            if (this.#libraryActivity.get(binding.workspaceId)?.phase === 'syncing') {
+              const error = !this.#receivedLibraries.has(binding.workspaceId) && [...bindingErrors]
+                .find(message => message !== 'remote_path_move_pending' && message !== 'SELF_HOSTED_LOCAL_CHANGES_PENDING')
+              this.#setLibraryActivity(binding, error ? { phase: 'failed', error } : undefined)
+            }
           } catch (error) {
+            this.#receivedLibraries.delete(binding.workspaceId)
+            const message = error instanceof Error ? error.message : String(error)
+            this.#setLibraryActivity(binding, { phase: 'failed', error: message })
             if (error instanceof SelfHostedApiError && (error.status === 0 || error.status >= 500)) {
               useSyncStore.getState().setSelfHostedServiceAvailable(false)
             }
             if (isSelfHostedAuthenticationError(error) || isSelfHostedSecureStorageError(error)) throw error
-            errors.add(error instanceof Error ? error.message : String(error))
+            errors.add(message)
             console.warn('[self-hosted-sync] Workspace synchronization failed', {
               reason,
               workspaceId: binding.workspaceId,
               workspaceType: binding.workspaceType,
               error,
             })
+          } finally {
+            for (const error of bindingErrors) errors.add(error)
           }
         }
         if (!this.#stopped && sessions.length > 0) this.#connectSocket(sessions[0].profileId, sessions.map(item => item.session))
@@ -335,6 +374,7 @@ export class SelfHostedSyncRuntime {
         const shouldStop = !localCredentials || (await Promise.all(profileIds.map(selfHostedSessionNeedsLogin))).some(Boolean)
         if (shouldStop) {
           this.#stopped = true
+          this.#receivedLibraries.clear()
           this.#socket?.close()
           this.#socket = null
           this.#socketWorkspaceSignature = ''
@@ -343,12 +383,13 @@ export class SelfHostedSyncRuntime {
         console.warn('[self-hosted-sync] Synchronization paused until the next retry', { reason, error })
       }
     } finally {
-      emitter.emit('sync-engine-completed', { provider: 'selfHosted', errors: [...errors] })
       this.#running = false
       this.#wakeCompletion = null
       if (!this.#stopped) {
         this.#timer = setTimeout(() => void this.wake('network'), 30_000)
       }
+      useSyncStore.setState({ selfHostedSyncRunning: false })
+      emitter.emit('sync-engine-completed', { provider: 'selfHosted', errors: [...errors] })
     }
   }
 
@@ -377,13 +418,25 @@ export class SelfHostedSyncRuntime {
   }
 
   async #syncBinding(binding: Binding, errors: Set<string>, manualRetry: boolean) {
+    this.#checkingLibrary = binding.workspaceType === 'library' ? binding.workspaceId : null
+    const received = this.#receivedLibraries.get(binding.workspaceId)
+    if (received && (received.localRoot !== binding.localRoot || received.profileId !== binding.profileId
+      || received.epoch !== binding.syncEpoch || binding.bindingState !== 'bound')) {
+      this.#receivedLibraries.delete(binding.workspaceId)
+    }
     if (binding.workspaceType === 'library' && binding.localRoot) {
       await ensureWorkspaceDirectory(binding.localRoot)
     }
     const report = (
       startupTask: NonNullable<SwitchOperationProgress['startupTask']>,
       value: Partial<Omit<SwitchOperationProgress, 'phase' | 'kind' | 'startupTask'>> = {},
-    ) => this.#reportProgress({ startupTask, source: 'remote', path: binding.localRoot ?? undefined, current: 0, total: 0, ...value })
+    ) => {
+      if (binding.workspaceType === 'library' && !this.#receivedLibraries.has(binding.workspaceId)
+        && (startupTask === 'connect' || !this.#libraryActivity.has(binding.workspaceId))) {
+        this.#setLibraryActivity(binding, { phase: 'syncing' })
+      }
+      this.#reportProgress({ startupTask, source: 'remote', path: binding.localRoot ?? undefined, current: 0, total: 0, ...value })
+    }
     report('connect')
     const { profile, client } = await authenticatedClient(binding.profileId)
     if (this.#stopped) return null
@@ -406,18 +459,25 @@ export class SelfHostedSyncRuntime {
         useSyncStore.getState().setSelfHostedServiceAvailable(false)
       }
       if (error instanceof SelfHostedApiError && error.body.code === 'sync_epoch_changed') {
+        this.#receivedLibraries.delete(binding.workspaceId)
         if (official) await this.#requireOfficialEpochReview(binding)
         await setBindingState(binding.workspaceId, 'epoch-changed')
         this.#rerun = true
         return null
       }
       if (error instanceof SelfHostedApiError && (error.status === 403 || error.status === 404)) {
+        this.#receivedLibraries.delete(binding.workspaceId)
         await revokeBindingAccess(binding.workspaceId)
         return null
       }
       throw error
     }
     if (this.#stopped) return null
+    const writable = session.workspace.capabilities.includes('content.create') && session.workspace.capabilities.includes('content.update')
+    if (received && (received.epoch !== session.syncEpoch || received.writable !== writable
+      || session.latestSequence !== binding.appliedSequence || !session.protocol.compatible)) {
+      this.#receivedLibraries.delete(binding.workspaceId)
+    }
     if (official && binding.syncEpoch && session.syncEpoch !== binding.syncEpoch) {
       await this.#requireOfficialEpochReview(binding)
     }
@@ -439,7 +499,7 @@ export class SelfHostedSyncRuntime {
     const isDocumentSubscribed = (objectId: string) => this.#documentSubscriptions.has(`${binding.workspaceId}\0${objectId}`)
     const pushAvailableOutbox = async (pathMovesOnly = false) => {
       try {
-        return await pushOutbox(binding, session, pathMovesOnly, errors)
+        return await pushOutbox(binding, session, pathMovesOnly, errors, activity => this.#setLibraryActivity(binding, activity))
       } catch (error) {
         if (binding.workspaceType !== 'account-data' || !(error instanceof Error)
           || error.message !== NOTE_REVISION_CONFLICT) throw error
@@ -456,6 +516,7 @@ export class SelfHostedSyncRuntime {
       || await hasIncompleteBootstrap(binding)
       || await hasAmbiguousTombstonedLibraryFile(binding)
     ) {
+      this.#receivedLibraries.delete(binding.workspaceId)
       // A pending rename owns its local paths until its frozen commands reach
       // the server. Do not enter bootstrap and replay the old paths meanwhile.
       if ((await pendingPathMovesForBinding(binding)).length > 0) {
@@ -562,6 +623,8 @@ export class SelfHostedSyncRuntime {
     if (this.#stopped) return null
     report('pull')
     const pulledThrough = await pullEvents(binding, session, value => report('pull', value))
+    // A page can arrive after session negotiation advertised an unchanged cursor.
+    if (pulledThrough !== binding.appliedSequence) this.#receivedLibraries.delete(binding.workspaceId)
     if (this.#stopped) return null
     report('apply')
     const application = await applyInbox(
@@ -591,10 +654,18 @@ export class SelfHostedSyncRuntime {
       await updateCursor(binding.workspaceId, appliedThrough, acknowledged)
     }
     if (application.error) {
+      this.#receivedLibraries.delete(binding.workspaceId)
       if (!(application.error instanceof PendingNoteConflict || application.error instanceof PendingPathMove)) {
         throw application.error
       }
       errors.add(application.error.message)
+    }
+    if (!application.error && binding.workspaceType === 'library' && binding.localRoot
+      && appliedThrough === pulledThrough && BigInt(appliedThrough) >= BigInt(session.latestSequence)
+      && !this.#stopped && this.#checkingLibrary === binding.workspaceId && !this.#receivedLibraries.has(binding.workspaceId)) {
+      this.#receivedLibraries.set(binding.workspaceId, {
+        profileId: binding.profileId, localRoot: binding.localRoot, epoch: session.syncEpoch, writable,
+      })
     }
     await pruneDurableSyncHistory(binding.workspaceId)
     emitter.emit('self-hosted-binding-ready', { workspaceId: binding.workspaceId })
@@ -649,6 +720,13 @@ export class SelfHostedSyncRuntime {
       socket.addEventListener('message', event => {
         if (this.#socket !== socket) return
         const message = JSON.parse(String(event.data)) as { type?: string; workspaceId?: string }
+        // A notice can arrive while the previous pull is applying or acknowledging.
+        // Only the next session can confirm that content and permissions are current.
+        if (message.workspaceId && (message.type === 'workspace.changed' || message.type === 'workspace.members-changed'
+          || message.type === 'workspace.access-revoked')) {
+          this.#receivedLibraries.delete(message.workspaceId)
+          if (this.#checkingLibrary === message.workspaceId) this.#checkingLibrary = null
+        }
         for (const listener of this.#realtimeListeners) listener(message)
         if (message.type === 'authenticated') {
           clearTimeout(authTimeout)
@@ -898,7 +976,8 @@ async function listBindings(): Promise<Binding[]> {
   `)
 }
 
-async function pushOutbox(binding: Binding, session: SyncSession, pathMovesOnly = false, errors?: Set<string>) {
+async function pushOutbox(binding: Binding, session: SyncSession, pathMovesOnly: boolean, errors: Set<string>,
+  onWikiTransfer: (activity: LibrarySyncActivity) => void) {
   const database = await getDb()
   const profile = binding.workspaceType === 'account-data' ? await getProfile(binding.profileId) : null
   if (binding.workspaceType === 'account-data' && !profile) throw new Error('自托管同步配置不存在')
@@ -975,6 +1054,7 @@ async function pushOutbox(binding: Binding, session: SyncSession, pathMovesOnly 
   let activatedCollaborativeObject = false
   let restoredPersonalSnapshot = false
   const commands: Record<string, unknown>[] = []
+  const wikiWrites = new Set<string>()
   const official = profile !== null && isOfficialSyncOrigin(profile.serverUrl)
   for (const row of rows) {
     if (binding.workspaceType === 'library' && row.effectiveKind !== 'folder'
@@ -1000,6 +1080,11 @@ async function pushOutbox(binding: Binding, session: SyncSession, pathMovesOnly 
       }
     }
     commands.push(command)
+    if (binding.workspaceType === 'library' && row.effectiveKind === 'note'
+      && (command.type === 'upsert-object' || command.type === 'append-update')
+      && isWikiOutboxNote(row.commandId, row.sourcePath, row.mappingPath)) {
+      wikiWrites.add(row.commandId)
+    }
     if (changed) {
       row.payload = JSON.stringify(command)
       await database.execute(
@@ -1009,10 +1094,17 @@ async function pushOutbox(binding: Binding, session: SyncSession, pathMovesOnly 
     }
   }
   if (commands.length === 0) return rows.length === session.limits.maxCommandsPerBatch
+  if (wikiWrites.size) onWikiTransfer({ phase: 'syncing' })
   const { client } = await authenticatedClient(binding.profileId)
-  const response = await client.pushCommands(
-    binding.workspaceId, commands, session.syncEpoch,
-  )
+  const response = await client.pushCommands(binding.workspaceId, commands, session.syncEpoch)
+  if (wikiWrites.size) {
+    const receipts = new Map(response.results.map(result => [result.commandId, result]))
+    const unconfirmed = [...wikiWrites].some(commandId => {
+      const result = receipts.get(commandId)
+      return !result || (result.code !== 'revision_conflict' && !['applied', 'conflict', 'rejected'].includes(result.status))
+    })
+    if (unconfirmed) onWikiTransfer({ phase: 'waiting' })
+  }
   let revisionConflicted = false
   for (const result of response.results) {
     const row = rows.find(candidate => candidate.commandId === result.commandId)
@@ -1044,6 +1136,7 @@ async function pushOutbox(binding: Binding, session: SyncSession, pathMovesOnly 
       // A CAS rejection has no durable server conflict object. Save the local
       // bytes before allowing independent inbox and outbox work to continue.
       await preserveRejectedRevision(binding, row, result.revision)
+      if (wikiWrites.has(result.commandId)) onWikiTransfer({ phase: 'failed', error: 'WIKI_SYNC_FILE_CONFLICT' })
       revisionConflicted = true
       continue
     }
@@ -1130,6 +1223,7 @@ async function pushOutbox(binding: Binding, session: SyncSession, pathMovesOnly 
         )
       }
       if (result.conflictId) await recordProtocolConflict(binding.workspaceId, command.objectId, result.conflictId)
+      if (result.status === 'conflict' && wikiWrites.has(result.commandId)) onWikiTransfer({ phase: 'failed', error: 'WIKI_SYNC_FILE_CONFLICT' })
       if (result.documentSequence && command.documentId && command.ciphertext) {
         await database.execute(
           `insert or replace into self_hosted_yjs_updates(
@@ -1154,6 +1248,7 @@ async function pushOutbox(binding: Binding, session: SyncSession, pathMovesOnly 
       }
     } else {
       const retry = result.retryable === true && result.code !== 'checkpoint_not_current'
+      if (wikiWrites.has(result.commandId)) onWikiTransfer({ phase: 'failed', error: result.code ?? 'rejected' })
       const rejectedState = result.code === 'checkpoint_not_current' ? 'superseded' : 'failed'
       if (!retry) {
         for (const id of JSON.parse(row.sourceChangeIds) as number[]) {
@@ -3362,6 +3457,12 @@ function mergeTextSnapshots(base: string, local: string, remote: string) {
 
 const runtimeGlobal = globalThis as typeof globalThis & {
   __noteGenSelfHostedSyncRuntime?: SelfHostedSyncRuntime
+}
+
+// Fast Refresh can leave older Wiki listeners using the same live engine.
+// That engine can still confirm received files, but cannot report transfer activity.
+if (process.env.NODE_ENV === 'development' && runtimeGlobal.__noteGenSelfHostedSyncRuntime) {
+  runtimeGlobal.__noteGenSelfHostedSyncRuntime.getLibraryActivity ??= () => undefined
 }
 
 export function getSelfHostedSyncRuntime() {

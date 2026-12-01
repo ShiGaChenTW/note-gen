@@ -8,6 +8,7 @@ import { AdvancedSettings } from './advanced-settings'
 import { SystemBehaviorSettings } from './system-behavior-settings'
 import { OrganizeSettings } from '../../main/organize/organize-settings'
 import { AutoAcceptSettings } from './auto-accept-settings'
+import { UserNameSettings } from './user-name-settings'
 import { AgentSettings } from '../agents/agent-settings'
 import { RssSettings } from '../rss/rss-settings'
 import { ReopenSetup } from '@/components/initial-setup/reopen-setup'
@@ -23,6 +24,8 @@ export default function GeneralSettingsPage() {
       icon={<Settings className="size-4 lg:size-6" />}
     >
       <ReopenSetup />
+      {/* Fork（almanac ALMNC-114）：你的名字（總覽招呼語用，只在 V3）。 */}
+      <UserNameSettings />
       <SystemBehaviorSettings />
       <InterfaceSettings />
       <AgentSettings />
