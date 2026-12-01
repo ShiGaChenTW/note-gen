@@ -54,7 +54,7 @@ export function openDailyNoteFromSidebar(date: Date, errorMessage: string) {
   openDailyNoteWithFeedback(date, errorMessage)
 }
 
-function V3MonthDayButton({ day, modifiers, children, className, ...props }: DayButtonProps) {
+export function V3MonthDayButton({ day, modifiers, children, className, ...props }: DayButtonProps) {
   const ref = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (modifiers.focused) ref.current?.focus()

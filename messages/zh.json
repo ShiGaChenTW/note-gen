@@ -9462,6 +9462,19 @@
       "empty": "这个文件夹还没有笔记",
       "close": "关闭笔记列表"
     },
+    "journal": {
+      "close": "关闭日志",
+      "newToday": "新增今天的日志",
+      "calendar": "日志月历",
+      "list": "日志列表",
+      "empty": "还没有日志",
+      "dayWithNote": "{date}，有日志",
+      "missing": "{date} 还没有日志",
+      "create": "新增这天的日志",
+      "today": "今天",
+      "yesterday": "昨天",
+      "tasks": "待办 {done}/{total}"
+    },
     "rules": {
       "label": "规则",
       "text": "伙伴只能提案；写入一律经过工作台。"

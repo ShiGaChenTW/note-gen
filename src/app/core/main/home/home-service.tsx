@@ -15,6 +15,7 @@ import emitter from '@/lib/emitter'
 import { isUiV3, useUiModeStore } from '@/lib/fork-ui'
 import { useWeekOverlay } from '@/lib/week/overlay'
 import { useMainPageOverlay } from '@/lib/sidebar-v3/main-page-overlay'
+import { keepsJournalPage } from '@/lib/journal/keep-journal-page'
 import { openV3Page } from '@/lib/sidebar-v3/open-page'
 import { useKnowledgeOverlay } from '@/lib/sidebar-v3/knowledge'
 import { useNoteListStore } from '@/lib/note-list/note-list'
@@ -134,6 +135,8 @@ export function HomeService() {
     const unsubscribe = useArticleStore.subscribe((state, prev) => {
       if (state.activeFilePath === prev.activeFilePath && state.activeTabId === prev.activeTabId) return
       if (Date.now() - touchedAt > LEFT_SIDEBAR_OPEN_WINDOW_MS) return
+      // ALMNC-119.3：開著日誌頁時打開的是日誌筆記，日誌頁（編輯器旁的一欄）留著
+      if (keepsJournalPage(state.activeFilePath)) return
       // ALMNC-22：原本漏了等你定，改用同一份清單
       hideAllOverlays(ALL_OVERLAYS)
     })
