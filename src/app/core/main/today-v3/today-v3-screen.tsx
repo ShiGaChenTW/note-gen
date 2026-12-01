@@ -79,7 +79,7 @@ function Greeting({ data }: { data: OverviewData }) {
   return (
     <header className="flex flex-col gap-0.5">
       <p className="text-xs text-muted-ink tabular-nums">{t('dateLabel', { date: dates.full(now), week: dates.week(now) })}</p>
-      <h1 className="text-2xl leading-8 font-semibold tracking-tight text-ink">{formatGreeting(t, now, userName)}</h1>
+      <h1 className="truncate text-2xl leading-8 font-semibold tracking-tight text-ink">{formatGreeting(t, now, userName)}</h1>
       <p className="text-ui-emphasis leading-6 text-muted-ink tabular-nums" data-testid="overview-summary">{formatOverviewSummary(t, summary)}</p>
     </header>
   )

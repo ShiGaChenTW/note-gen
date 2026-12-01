@@ -9461,6 +9461,14 @@
     "description": "When a proposal only adds one link, the change is applied automatically. Undo it within 30 days in the activity log.",
     "settingsError": "Could not save the auto-accept setting."
   },
+  "userNameSetting": {
+    "title": "Your name",
+    "description": "The Overview greeting uses this name, e.g. “Good morning, Scott”. Leave it empty for a plain greeting.",
+    "placeholder": "e.g. Scott",
+    "saved": "Greeting name updated",
+    "cleared": "Name cleared; the greeting no longer uses a name",
+    "error": "Couldn't save your name. Please try again."
+  },
   "organize": {
     "title": "Auto-organize",
     "description": "After 60 minutes of inactivity, suggest up to five changes. Changes that need approval appear in the Workbench.",

@@ -119,6 +119,36 @@ test('打開 App 預設落在總覽：招呼語接使用者名稱、說明句數
   await expect(page.getByRole('button', { name: '往前一週' })).toHaveCount(0)
 })
 
+test('ALMNC-114：在設定填「你的名字」，回到總覽招呼語立刻換名字；清空後只打招呼', async ({ page }) => {
+  await prepare(page)
+  await openApp(page)
+  const heading = overview(page).getByRole('heading', { level: 1 })
+  await expect(heading).toHaveText('早安，Scott')
+
+  await page.getByRole('button', { name: '設定', exact: true }).click()
+  const settings = page.getByRole('dialog', { name: '設定' })
+  // 設定打開預設在「關於」；你的名字在「常規設定」
+  await settings.getByRole('tab', { name: '常規設定', exact: true }).click()
+  const field = settings.getByRole('textbox', { name: '你的名字' })
+  await expect(field).toHaveValue('Scott')
+  await field.fill('  Mia  ')
+  await field.press('Enter')
+  await expect(field).toHaveValue('Mia')
+  await expect.poll(() => mock.getStoreKey('userName')).toBe('Mia')
+  await page.keyboard.press('Escape')
+  await expect(settings).toBeHidden()
+  await expect(heading).toHaveText('早安，Mia')
+
+  // 清空：只打招呼，不留多餘標點
+  await page.getByRole('button', { name: '設定', exact: true }).click()
+  await settings.getByRole('tab', { name: '常規設定', exact: true }).click()
+  await settings.getByRole('textbox', { name: '你的名字' }).fill('')
+  await settings.getByRole('textbox', { name: '你的名字' }).press('Enter')
+  await expect.poll(() => mock.getStoreKey('userName')).toBeUndefined()
+  await page.keyboard.press('Escape')
+  await expect(heading).toHaveText('早安')
+})
+
 test('勾選任務：任務區與說明句的數字同步更新，並寫回日誌檔', async ({ page }) => {
   await prepare(page)
   await openApp(page)

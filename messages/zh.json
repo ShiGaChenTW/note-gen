@@ -9461,6 +9461,14 @@
     "description": "只补一条普通链接的提案会自动生效，30 天内可在活动记录中撤销。",
     "settingsError": "无法保存自动接受设置。"
   },
+  "userNameSetting": {
+    "title": "你的名字",
+    "description": "总览的问候语会用这个名字称呼你，例如「早安，Scott」。留空就只打招呼。",
+    "placeholder": "例如：Scott",
+    "saved": "已更新问候语的名字",
+    "cleared": "已清除名字，问候语只打招呼",
+    "error": "名字没有保存成功，请再试一次。"
+  },
   "organize": {
     "title": "自动整理",
     "description": "闲置 60 分钟后，最多提出五项变更。需要确认的变更会显示在「工作台」。",

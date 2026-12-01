@@ -106,6 +106,14 @@ describe('總覽：開頭', () => {
     expect(screen.getByRole('heading', { level: 1, name: '晚安' })).toBeInTheDocument()
   })
 
+  it('ALMNC-114：名字很長時招呼語單行截斷，不換行', () => {
+    const long = '名'.repeat(40)
+    state.data = fixture({ userName: long })
+    renderV3(<TodayV3Screen />)
+    const heading = screen.getByRole('heading', { level: 1, name: `午安，${long}` })
+    expect(heading).toHaveClass('truncate')
+  })
+
   it('沒有日期列、專注模式、06–24 時間軸', () => {
     renderV3(<TodayV3Screen />)
     expect(screen.queryByRole('group', { name: /日期列/ })).not.toBeInTheDocument()

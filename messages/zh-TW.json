@@ -9527,6 +9527,14 @@
     "description": "只補一則一般連結的提案會自動生效，30 天內可在活動紀錄復原。",
     "settingsError": "無法儲存自動接受設定。"
   },
+  "userNameSetting": {
+    "title": "你的名字",
+    "description": "總覽的招呼語會用這個名字稱呼你，例如「早安，Scott」。留空就只打招呼。",
+    "placeholder": "例如：Scott",
+    "saved": "已更新招呼語的名字",
+    "cleared": "已清除名字，招呼語只打招呼",
+    "error": "名字沒有存成功，請再試一次。"
+  },
   "organize": {
     "title": "自動整理",
     "description": "閒置 60 分鐘後，最多提出五項變更。需要確認的變更會顯示在「工作台」。",
