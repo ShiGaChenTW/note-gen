@@ -21,6 +21,7 @@ import { SourceArchiveService } from './decide/source-archive-service'
 import { IdScanService } from './id-scan/id-scan-service'
 import { ExploreService } from './moc/explore-service'
 import { MocRebuildService } from './moc/moc-rebuild-service'
+import { JournalDigestService } from './today-v3/journal-digest-service'
 
 /**
  * F3: keep the vault index in sync with the active workspace.
@@ -62,6 +63,7 @@ export function ForkServices() {
       <IdScanService />
       <MocRebuildService />
       <ExploreService />
+      <JournalDigestService />
     </>
   )
 }
