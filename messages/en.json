@@ -9313,6 +9313,8 @@
     "untitledEvent": "Untitled event",
     "reviewProposal": "Review proposed time slot {description}",
     "slotUnavailable": "This slot is no longer available or the task has changed.",
+    "calendarAccessRequired": "Calendar access is off, so this task can't be scheduled into the slot.",
+    "openCalendarAccess": "Allow calendar access",
     "tasksUnavailable": "The task index is unavailable.",
     "loadingTasks": "Loading tasks…",
     "calendarLabel": "Calendar",

@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { DraftNotApplied } from '@/lib/decide/actions'
 import { OrganizeConflict } from '@/lib/organize/transaction'
-import { SlotUnavailable } from '@/lib/timeslots/apply'
+import { slotErrorToast } from '@/lib/timeslots/slot-error'
 import { useAgentTaskStore } from '@/lib/agent-tasks'
 import { discussProposal, openConversation } from '@/lib/proposals/actions'
 import { researchRefusalOf } from '@/lib/research-map/proposal-refusal'
@@ -108,8 +108,9 @@ export function useCardActions({ visible, commanderName }: { visible: readonly W
       toast.error(error.conflict ? decideT('conflict') : decideT('failed'), { action: { label: decideT('openReview'), onClick: () => useAgentTaskStore.getState().openSheet(taskId) } })
     } else if (error instanceof OrganizeConflict) {
       toast.error(organize('conflict'))
-    } else if (error instanceof SlotUnavailable) {
-      toast.error(week('slotUnavailable'))
+    } else if (slotErrorToast(error, week)) {
+      const notice = slotErrorToast(error, week)!
+      toast.error(notice.message, notice.action ? { action: notice.action } : undefined)
     } else if (error instanceof Error && error.name === 'MocBatchStale') {
       // Fork（almanac ALMNC-69.10）：整批檢查卡按下去前 MOC 又被改過：卡片已重新比對，請 Scott 再確認。
       toast.error(t('toast.mocBatchStale'))

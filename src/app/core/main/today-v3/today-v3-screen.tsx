@@ -342,6 +342,13 @@ function Stat({ label, value, detail, emphasis, onClick }: { label: string, valu
   )
 }
 
+/** Fork（almanac ALMNC-115）：從總覽點「進行中專案」一定看到依專案分組，即使之前切到「最近」；其他入口不改使用者選的分組。 */
+export function openProjectGroups() {
+  const threads = useThreadsStore.getState()
+  threads.setMode('project')
+  threads.show()
+}
+
 function Status({ data }: { data: OverviewData }) {
   const t = useTranslations('todayV3.status')
   const { workbench, sources, projects } = data.status
@@ -355,7 +362,7 @@ function Status({ data }: { data: OverviewData }) {
           value={projects.active}
           detail={projects.stale > 0 ? t('projectsStale', { count: projects.stale }) : t('projectsFresh')}
           emphasis={projects.stale > 0}
-          onClick={() => useThreadsStore.getState().show()}
+          onClick={openProjectGroups}
         />
       </div>
     </Section>

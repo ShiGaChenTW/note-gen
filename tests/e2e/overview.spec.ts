@@ -95,7 +95,7 @@ test.beforeEach(({ page }) => {
 })
 
 /** 每支測試先呼叫：建 mock、固定時鐘、寫入今天的日誌。calendarAccess 預設同 mock（unavailable）。 */
-async function prepare(page: Page, options: { calendarAccess?: 'granted' } = {}) {
+async function prepare(page: Page, options: { calendarAccess?: 'granted' | 'denied' } = {}) {
   // 外部改日誌（writeVaultFileExternally）要靠檔案監看事件讓索引的修改時間變新
   mock = await setupTauriMock(page, { fsWatch: true, ...options })
   await pinClockAtTen(page)
@@ -233,6 +233,40 @@ test('秘書時段提案在行程區按「接受」：工作台件數與狀態�
   // 時段寫回日誌裡那個任務（setTaskSchedule：📅 日期後面加 ⏰ 時間）
   await expect.poll(() => mock.readVaultFile(JOURNAL_PATH).split('\n').find(entry => entry.includes(SLOT_TASK)))
     .toBe(`- [ ] ${SLOT_TASK} 📅 ${TODAY} ⏰ 14:00`)
+})
+
+test('ALMNC-116：行事曆沒開放存取時按「接受」，提示說是權限問題並可去開權限；任務檔不動、提案留著', async ({ page }) => {
+  await prepare(page, { calendarAccess: 'denied' })
+  const content = `${journal().trimEnd()}\n- [ ] ${SLOT_TASK} 📅 ${TODAY}\n`
+  mock.writeVaultFile(JOURNAL_PATH, content)
+  const lines = content.split('\n')
+  const line = lines.findIndex(entry => entry.includes(SLOT_TASK))
+  mock.setStoreKey('collectItems', [{
+    id: `scheduler::${TODAY}`,
+    input: { kind: 'text', text: '' },
+    createdAt: NOW.getTime(),
+    state: 'ready',
+    proposals: [{
+      id: '1', kind: 'event', title: SLOT_TASK, body: '', due: TODAY, time: '14:00', tags: [],
+      slot: { workspace: '', path: JOURNAL_PATH, line, raw: lines[line] },
+      status: 'wait',
+    }],
+  }])
+  await openApp(page)
+
+  const screen = overview(page)
+  const status = screen.getByRole('region', { name: '狀態' })
+  await expect(status.getByRole('button', { name: '工作台 4 件待審核', exact: true })).toBeVisible()
+  const schedule = screen.getByRole('list', { name: '行程' })
+  await schedule.getByRole('button', { name: `接受「${SLOT_TASK}」` }).click()
+
+  await expect(page.getByText('行事曆還沒開放存取，無法把任務排進這個時段。')).toBeVisible()
+  await expect(page.getByRole('button', { name: '開啟行事曆權限' })).toBeVisible()
+  await expect(page.getByText('此時段已無法使用，或原任務已變更。')).toHaveCount(0)
+  // 提案還在、件數不變、任務檔沒被改
+  await expect(schedule.getByRole('button', { name: `接受「${SLOT_TASK}」` })).toBeVisible()
+  await expect(status.getByRole('button', { name: '工作台 4 件待審核', exact: true })).toBeVisible()
+  expect(mock.readVaultFile(JOURNAL_PATH)).toBe(content)
 })
 
 test('點狀態區三個數字：分別打開工作台審核、資料源，以及對話頁的專案分組', async ({ page }) => {
