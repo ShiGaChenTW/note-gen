@@ -105,6 +105,22 @@ export async function scheduleTask(task: TaskRef, time: string, now: Date = new 
   return applyWrites({ writes: [{ path: task.path, before, after }] }, [rebaseOnTask(task, edit)])
 }
 
+/** Fork（almanac ALMNC-119.4）：只改到期日（📅／due::），⏰ 時間與其他欄位照舊；沒有日期的任務會加上 📅。 */
+export async function rescheduleTask(task: TaskRef, due: string): Promise<WriteRecord> {
+  const { before } = await readTaskSource(task)
+  const edit = (_content: string, lines: string[]) => {
+    const updated = setTaskSchedule(lines[task.line], { due, time: task.time })
+    if (updated === null) return null
+    const next = [...lines]
+    next[task.line] = updated
+    return next.join('\n')
+  }
+  const after = edit(before, before.split('\n'))
+  if (after === null) throw new StaleTaskError(task.path)
+  if (after === before) return { writes: [] }
+  return applyWrites({ writes: [{ path: task.path, before, after }] }, [rebaseOnTask(task, edit)])
+}
+
 /** D4：把一行自然語言轉成 Obsidian Tasks 任務，寫進今日筆記的捕捉區塊。 */
 export async function quickAddTask(input: string, now: Date = new Date()): Promise<WriteRecord & { task: NaturalTask }> {
   const task = parseNaturalTask(input, now)

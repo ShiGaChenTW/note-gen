@@ -35,7 +35,8 @@ test('依序開啟六個主導覽頁與夥伴列對話，各頁有內容且互�
     await expect(region.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(button).toHaveAttribute('aria-current', 'page')
     if (previous) await expect(previous).toBeHidden()
-    if (index >= 3) await expect(region.getByText('即將推出', { exact: true })).toBeVisible()
+    // 待辦事項頁（ALMNC-119.4）已有內容；日誌、知識還是外殼
+    if (index >= 3 && name !== '待辦事項') await expect(region.getByText('即將推出', { exact: true })).toBeVisible()
     previous = region
   }
 

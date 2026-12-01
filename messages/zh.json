@@ -347,6 +347,7 @@
     "taskStale": "{name} 已在别处修改，请刷新后再试",
     "writeFailed": "写入失败",
     "taskDoneNext": "已完成，下一次 {date}（{name}）",
+    "taskRescheduled": "已改到 {date}，写回 {name}",
     "noDate": "不限日期",
     "calendarNav": {
       "open": "日记月历",
@@ -9272,6 +9273,36 @@
   },
   "dateNavigation": {
     "weekNumber": "第 {week} 周"
+  },
+  "todosV3": {
+    "title": "待办事项",
+    "subtitle": "{count} 项未完成",
+    "subtitleOverdue": "{count} 项未完成，其中 {overdue} 项逾期",
+    "search": "搜索任务",
+    "showDone": "显示已完成",
+    "list": "任务清单",
+    "groups": {
+      "overdue": "逾期",
+      "today": "今天",
+      "week": "7 天内",
+      "later": "之后",
+      "none": "没有日期",
+      "done": "已完成"
+    },
+    "open": "打开「{title}」所在的笔记",
+    "changeDate": "改「{title}」的日期",
+    "setDate": "排日期",
+    "picker": {
+      "today": "今天",
+      "tomorrow": "明天",
+      "nextMonday": "下周一",
+      "calendar": "选择日期"
+    },
+    "loading": "正在建立任务索引…",
+    "empty": "没有未完成的任务。",
+    "emptyDone": "没有符合的任务。",
+    "emptySearch": "找不到符合「{query}」的任务。",
+    "doneHidden": "还有 {count} 件已完成没有列出"
   },
   "todayV3": {
     "title": "总览",
