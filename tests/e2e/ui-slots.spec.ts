@@ -3,6 +3,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { buildResearchVaultFiles } from '../research-map-fixture'
 import { setupTauriMock, waitForMainBoot, type TauriMockController } from './tauri-mock'
+import { openOrganize } from './open-organize'
 
 const FLAG = '可自訂區塊（實驗）'
 const OVERVIEW_SLOT = '總覽自訂區塊'
@@ -59,7 +60,8 @@ async function openOverview(page: Page) {
 }
 
 async function openHealthDomain(page: Page) {
-  await page.getByRole('navigation', { name: '主要導覽' }).getByRole('button', { name: '整理', exact: true }).click()
+  // 導覽改版（ALMNC-119.1）後整理不在主導覽，暫時從 ⌘K「開啟整理」進入
+  await openOrganize(page)
   await page.getByRole('tab', { name: '領域' }).click()
   const domain = page.getByRole('article', { name: '健康' })
   if (!await domain.isVisible()) await page.getByRole('button', { name: /^健康/ }).first().click()
