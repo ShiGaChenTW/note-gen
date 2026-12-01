@@ -11,6 +11,8 @@ export const V3_ENTRY_INVENTORY = {
   mainNav: ['總覽', '工作台', '行事曆', '日誌', '待辦事項', '知識'],
   companionRow: ['對話', 'Mia · 指揮官', 'Leo · 秘書', 'Nora · 研究員'],
   knowledgeTabs: ['筆記時間軸', '畫布', '標籤', '領域'],
+  /** 主導覽「知識」頁的固定入口：頁首的新領域（探索）與左欄的未歸屬（ALMNC-119.5）。 */
+  knowledgePage: ['新領域', '未歸屬'],
   /** 領域頁裡的操作按鈕（DomainActions，研究圖需開實驗開關）。 */
   domainActions: ['研究圖'],
   quickMenu: ['新增資料源', '新增對話', '新增畫布'],

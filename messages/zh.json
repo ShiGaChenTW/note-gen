@@ -9555,6 +9555,11 @@
         "select": "选取「{title}」",
         "readingBodies": "正在读取正文…"
       }
+    },
+    "knowledgePage": {
+      "subtitle": "领域、MOC 与知识笔记",
+      "tree": "领域列表",
+      "pick": "从左边选一个领域，打开它的 MOC。"
     }
   },
   "autoAcceptLinks": {

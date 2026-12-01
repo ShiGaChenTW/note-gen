@@ -9555,6 +9555,11 @@
         "select": "Select \"{title}\"",
         "readingBodies": "Reading note text…"
       }
+    },
+    "knowledgePage": {
+      "subtitle": "Domains, MOCs and knowledge notes",
+      "tree": "Domain list",
+      "pick": "Pick a domain on the left to open its MOC."
     }
   },
   "autoAcceptLinks": {
