@@ -9257,7 +9257,20 @@
     "digest": {
       "label": "Journal digest",
       "open": "Open journal",
-      "empty": "Your commander’s digest of today’s journal will appear here."
+      "empty": "No journal yet today.",
+      "start": "Start writing",
+      "by": "{who} · digested at {time}",
+      "stale": "New content",
+      "refresh": "Refresh",
+      "refreshing": "Digesting…",
+      "happened": "What happened",
+      "pending": "Stuck or undecided",
+      "original": "Last 3 paragraphs of the journal",
+      "fallback": {
+        "noModel": "No model is set up, so here are the last 3 paragraphs of the journal.",
+        "failed": "The commander couldn’t digest it this time, so here are the last 3 paragraphs of the journal.",
+        "notYet": "The commander hasn’t digested today’s journal yet, so here are the last 3 paragraphs."
+      }
     },
     "tasks": {
       "label": "Tasks",

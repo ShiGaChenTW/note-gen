@@ -17,6 +17,7 @@ import type { TaskRef } from '@/lib/vault-index/index-core'
 import { matchesStatus } from '@/lib/workbench/sources-tab'
 import { useSourceRows, useWorkbenchCount } from '@/lib/workbench/use-workbench'
 import useDailySettingsStore from '@/stores/daily-settings'
+import useSettingStore from '@/stores/setting'
 import useVaultIndexStore, { selectAllTasks } from '@/stores/vault-index'
 
 /** 分鐘級的「現在」，讓現在線與招呼語每分鐘更新。 */
@@ -109,12 +110,14 @@ export function useOverviewData() {
   const indexedTasks = useMemo(() => selectAllTasks({ notes, revision }), [notes, revision])
   const tasks = demo?.tasks ?? indexedTasks
 
+  const workspace = useSettingStore(state => state.workspacePath)
   const dailyFolder = useDailySettingsStore(state => state.dailyFolder)
   const dailyPattern = useDailySettingsStore(state => state.dailyPattern)
   const initDailySettings = useDailySettingsStore(state => state.initSettings)
   useEffect(() => { void initDailySettings() }, [initDailySettings])
   const todayPath = dailyNotePath(now, dailyFolder, dailyPattern)
-  const readContent = useJournalContent(todayPath, notes.get(todayPath)?.mtime ?? 0)
+  const journalMtime = notes.get(todayPath)?.mtime ?? 0
+  const readContent = useJournalContent(todayPath, journalMtime)
   const journalContent = demo?.journalContent !== undefined ? demo.journalContent : readContent
   const dailyNote = useMemo(() => (journalContent === null ? null : parseDailyNote(journalContent)), [journalContent])
 
@@ -143,6 +146,10 @@ export function useOverviewData() {
     now,
     tasks,
     todayPath,
+    /** 今天日誌筆記的全文（沒有為 null）與修改時間（ms；今日誌整理判斷「有新內容」與退回原文用）。 */
+    journalContent,
+    journalMtime,
+    workspace,
     userName,
     schedule,
     taskView,

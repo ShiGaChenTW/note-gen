@@ -1,4 +1,4 @@
-// Fork（almanac ALMNC-113.1）：總覽一欄式——招呼語＋說明句、行程（提案 · 秘書、接受／放棄）、今日誌整理（只有位置與空狀態）、
+// Fork（almanac ALMNC-113.1）：總覽一欄式——招呼語＋說明句、行程（提案 · 秘書、接受／放棄）、今日誌整理（ALMNC-113.2）、
 // 任務三組（每組最多 5、還有 N 件）、狀態三格與連結；沒有「總覽」大標、日期列、專注模式、06–24 時間軸。
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderV3, screen, within } from '@/test/render-v3'
@@ -7,6 +7,7 @@ import { indexNote } from '@/lib/vault-index/index-note'
 import { buildOverviewSchedule, buildOverviewTasks, summaryInput } from '@/lib/overview/overview'
 import type { TaskRef } from '@/lib/vault-index/index-core'
 import type { CalendarEvent } from '@/lib/today/today-model'
+import type { DigestEntry } from '@/lib/overview/journal-digest'
 
 vi.mock('@tauri-apps/plugin-store', () => ({
   Store: { load: async () => ({ get: async () => undefined, set: vi.fn(), save: vi.fn() }) },
@@ -17,10 +18,22 @@ const NOW = new Date(2026, 11, 1, 14, 20)
 const at = (day: number, h: number, m = 0) => new Date(2026, 11, day, h, m).getTime()
 const SLOT_KEY = 'collect:cap1:p1'
 
-const actions = vi.hoisted(() => ({ toggleTask: vi.fn(), openNote: vi.fn(), accept: vi.fn(), reject: vi.fn() }))
+const actions = vi.hoisted(() => ({ toggleTask: vi.fn(), openNote: vi.fn(), accept: vi.fn(), reject: vi.fn(), openDailyNote: vi.fn(), refresh: vi.fn(async () => {}) }))
 const state = vi.hoisted(() => ({ data: null as unknown }))
 
-function fixture({ userName = 'Scott', extraTasks = [] as string[], now = NOW } = {}) {
+const JOURNAL = [
+  '# 2026-12-01',
+  '',
+  '早上跟設計組對了報價單欄位。',
+  '',
+  '下午規格討論卡在權限要不要分兩層。',
+  '',
+  '要記得回覆合約修改。',
+  '',
+  '晚上把週報素材整理了一半。',
+].join('\n')
+
+function fixture({ userName = 'Scott', extraTasks = [] as string[], now = NOW, journalContent = JOURNAL as string | null, journalMtime = 1000 } = {}) {
   const tasks: TaskRef[] = collectTasks([indexNote('Daily/2026-12-01.md', [
     '- [ ] 回覆合約修改 📅 2026-11-28',
     '- [ ] 交 Q4 預算表初稿 📅 2026-12-01 ⏰ 15:00',
@@ -35,7 +48,7 @@ function fixture({ userName = 'Scott', extraTasks = [] as string[], now = NOW } 
   const schedule = buildOverviewSchedule({ now, dailyNote: null, tasks, events, proposals: [{ key: SLOT_KEY, title: '整理 Q4 欄位', time: '15:30' }] })
   const taskView = buildOverviewTasks(tasks, now)
   return {
-    now, tasks, todayPath: 'Daily/2026-12-01.md', userName, schedule, taskView,
+    now, tasks, todayPath: 'Daily/2026-12-01.md', journalContent, journalMtime, workspace: '/vault', userName, schedule, taskView,
     summary: summaryInput(schedule, taskView),
     status: { workbench: 4, sources: 5, projects: { active: 3, stale: 1, staleNames: ['報價單改版'] } },
     calendarAccess: 'granted',
@@ -47,12 +60,25 @@ vi.mock('../today/use-today-actions', () => ({ useTodayActions: () => ({ busy: n
 vi.mock('@/lib/decide/use-decisions', () => ({ useDecisions: () => [{ key: 'collect:cap1:p1', title: '整理 Q4 欄位' }] }))
 vi.mock('../decide/decide-parts', () => ({ useDecideActions: () => ({ busy: null, accept: actions.accept, reject: actions.reject }) }))
 vi.mock('./composer', () => ({ TodayComposer: () => null }))
+vi.mock('@/lib/daily/open-daily-note', () => ({ openDailyNote: actions.openDailyNote }))
 
 const { TodayV3Screen } = await import('./today-v3-screen')
 const useWeekOverlay = (await import('@/lib/week/overlay')).useWeekOverlay
 const useDecideStore = (await import('@/stores/decide')).default
 const useWorkbenchStore = (await import('@/stores/workbench')).default
 const useThreadsStore = (await import('@/stores/threads')).default
+const useJournalDigestStore = (await import('@/lib/overview/journal-digest-store')).default
+const useHomeStore = (await import('@/stores/home')).default
+
+const DIGEST: DigestEntry = {
+  kind: 'ok', date: '2026-12-01', path: 'Daily/2026-12-01.md', journalMtime: 1000, at: new Date(2026, 11, 1, 14, 5).getTime(), commander: 'Mia',
+  happened: ['跟設計組對齊了報價單欄位。', '週報素材整理了一半。'],
+  pending: ['權限要不要分兩層還沒定。'],
+}
+
+function setDigest(entry: DigestEntry | null) {
+  useJournalDigestStore.setState({ workspace: '/vault', date: '2026-12-01', entry, running: false, refresh: actions.refresh })
+}
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -62,6 +88,7 @@ beforeEach(() => {
   useDecideStore.setState({ visible: false })
   useWorkbenchStore.setState({ tab: 'review' })
   useThreadsStore.setState({ visible: false })
+  setDigest(DIGEST)
 })
 
 describe('總覽：開頭', () => {
@@ -114,11 +141,76 @@ describe('總覽：行程', () => {
 })
 
 describe('總覽：今日誌整理', () => {
-  it('只有標題、空狀態與「打開日誌 ›」', async () => {
+  it('顯示「本名 · 指揮官 整理於 HH:MM」與兩組條列；打開總覽不會重跑', () => {
+    renderV3(<TodayV3Screen />)
+    const section = screen.getByRole('region', { name: '今日誌整理' })
+    expect(within(section).getByText('Mia · 指揮官 整理於 14:05')).toBeInTheDocument()
+    expect(within(section).getByRole('list', { name: '發生了什麼' })).toHaveTextContent('跟設計組對齊了報價單欄位。')
+    expect(within(within(section).getByRole('list', { name: '發生了什麼' })).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(section).getByRole('list', { name: '卡住或還沒定的事' })).toHaveTextContent('權限要不要分兩層還沒定。')
+    expect(within(section).queryByText('有新內容')).not.toBeInTheDocument()
+    // 條列不是任務：沒有勾選框
+    expect(within(section).queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(actions.refresh).not.toHaveBeenCalled()
+  })
+
+  it('日誌比整理時間新：標「有新內容」', () => {
+    state.data = fixture({ journalMtime: 2000 })
+    renderV3(<TodayV3Screen />)
+    expect(within(screen.getByRole('region', { name: '今日誌整理' })).getByText('有新內容')).toBeInTheDocument()
+  })
+
+  it('「重新整理」手動觸發（不是去抖的 auto）', async () => {
+    const { user } = renderV3(<TodayV3Screen />)
+    await user.click(within(screen.getByRole('region', { name: '今日誌整理' })).getByRole('button', { name: '重新整理' }))
+    expect(actions.refresh).toHaveBeenCalledOnce()
+    expect(actions.refresh.mock.calls[0]).toEqual([expect.not.objectContaining({ auto: true })])
+  })
+
+  it('整理中：按鈕停用並顯示「整理中…」', () => {
+    useJournalDigestStore.setState({ running: true })
+    renderV3(<TodayV3Screen />)
+    expect(screen.getByRole('button', { name: '整理中…' })).toBeDisabled()
+  })
+
+  it('沒設定模型：一行小字說明，退回日誌最後 3 段原文', () => {
+    setDigest({ kind: 'error', reason: 'noModel', date: '2026-12-01', path: 'Daily/2026-12-01.md', journalMtime: 1000, at: 1 })
+    renderV3(<TodayV3Screen />)
+    const section = screen.getByRole('region', { name: '今日誌整理' })
+    expect(within(section).getByText('還沒設定模型，先顯示日誌最後 3 段原文。')).toBeInTheDocument()
+    const paragraphs = within(within(section).getByRole('list', { name: '日誌最後 3 段原文' })).getAllByRole('listitem').map(item => item.textContent)
+    expect(paragraphs).toEqual(['下午規格討論卡在權限要不要分兩層。', '要記得回覆合約修改。', '晚上把週報素材整理了一半。'])
+  })
+
+  it('呼叫失敗：說明原因，同樣退回原文', () => {
+    setDigest({ kind: 'error', reason: 'failed', date: '2026-12-01', path: 'Daily/2026-12-01.md', journalMtime: 1000, at: 1 })
+    renderV3(<TodayV3Screen />)
+    expect(screen.getByText('指揮官這次沒整理成功，先顯示日誌最後 3 段原文。')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: '日誌最後 3 段原文' })).toHaveTextContent('晚上把週報素材整理了一半。')
+  })
+
+  it('別天的快取不顯示：當作還沒整理，退回原文', () => {
+    setDigest({ ...DIGEST, date: '2026-11-30', path: 'Daily/2026-11-30.md' })
+    renderV3(<TodayV3Screen />)
+    expect(screen.getByText('指揮官還沒整理今天的日誌，先顯示最後 3 段原文。')).toBeInTheDocument()
+    expect(screen.queryByText('Mia · 指揮官 整理於 14:05')).not.toBeInTheDocument()
+  })
+
+  it('當天沒有日誌：空狀態＋「開始寫」打開（建立）今天的日誌', async () => {
+    state.data = fixture({ journalContent: null })
+    useHomeStore.setState({ visible: true })
     const { user } = renderV3(<TodayV3Screen />)
     const section = screen.getByRole('region', { name: '今日誌整理' })
-    expect(within(section).getByText('指揮官整理好今天的日誌後，會出現在這裡。')).toBeInTheDocument()
-    await user.click(within(section).getByRole('button', { name: /打開日誌/ }))
+    expect(within(section).getByText('今天還沒寫日誌。')).toBeInTheDocument()
+    expect(within(section).queryByText('Mia · 指揮官 整理於 14:05')).not.toBeInTheDocument()
+    await user.click(within(section).getByRole('button', { name: /開始寫/ }))
+    expect(actions.openDailyNote).toHaveBeenCalledWith(NOW)
+    expect(useHomeStore.getState().visible).toBe(false)
+  })
+
+  it('「打開日誌 ›」打開今天的日誌', async () => {
+    const { user } = renderV3(<TodayV3Screen />)
+    await user.click(within(screen.getByRole('region', { name: '今日誌整理' })).getByRole('button', { name: /打開日誌/ }))
     expect(actions.openNote).toHaveBeenCalledWith('Daily/2026-12-01.md')
   })
 })
