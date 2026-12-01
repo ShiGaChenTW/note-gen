@@ -66,7 +66,7 @@ function MoreLink({ label, onClick }: { label: string, onClick: () => void }) {
   )
 }
 
-function openPlan() {
+function openCalendar() {
   useWeekOverlay.getState().show()
 }
 
@@ -153,7 +153,7 @@ function Schedule({ data }: { data: OverviewData }) {
   ))
   items.splice(nowIndex, 0, <NowLine key="now" now={data.now} />)
   return (
-    <Section title={t('schedule.label')} trailing={<MoreLink label={t('schedule.plan')} onClick={openPlan} />}>
+    <Section title={t('schedule.label')} trailing={<MoreLink label={t('schedule.openCalendar')} onClick={openCalendar} />}>
       <div className={BOX}>
         <ul aria-label={t('schedule.label')} className="divide-y divide-line-soft">{items}</ul>
         {(noAccess || data.schedule.remainingToday === 0) && (
@@ -316,7 +316,7 @@ function Tasks({ data, busy, toggleTask }: { data: OverviewData, busy: TodayActi
         {groups.map(group => <TaskGroup key={group.id} group={group} busy={busy} onToggle={onToggle} />)}
         {hidden > 0 && (
           <div className="flex justify-end px-3 pt-1.5">
-            <MoreLink label={t('more', { count: hidden })} onClick={openPlan} />
+            <MoreLink label={t('more', { count: hidden })} onClick={openCalendar} />
           </div>
         )}
       </div>
