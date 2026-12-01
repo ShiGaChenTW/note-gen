@@ -9161,6 +9161,10 @@
         "title": "開啟總覽",
         "keywords": "overview,home,總覽,今天,首頁"
       },
+      "organize": {
+        "title": "開啟整理",
+        "keywords": "organize,整理"
+      },
       "collect": {
         "title": "開啟資料源",
         "keywords": "資料源,新增資料源"
@@ -9432,7 +9436,7 @@
     },
     "schedule": {
       "label": "行程",
-      "plan": "計畫",
+      "openCalendar": "行事曆",
       "tomorrow": "明天",
       "calendar": "行事曆 · 唯讀",
       "empty": "今天接下來沒有行程。"
@@ -9476,7 +9480,7 @@
     }
   },
   "week": {
-    "title": "計畫",
+    "title": "行事曆",
     "subtitle": "{range} · {week}",
     "previous": "上一週",
     "next": "下一週",
@@ -9516,16 +9520,25 @@
     "search": "搜尋或下指令",
     "mainSection": "主要",
     "count": "{count} 件",
+    "todoCount": "{count} 項未完成",
+    "comingSoon": "即將推出",
     "nav": {
-      "today": "總覽",
-      "decide": "工作台",
-      "collect": "資料源",
-      "threads": "對話",
-      "knowledge": "整理",
-      "plan": "計畫"
+      "overview": "總覽",
+      "workbench": "工作台",
+      "calendar": "行事曆",
+      "journal": "日誌",
+      "todos": "待辦事項",
+      "knowledge": "知識"
     },
     "agents": {
       "title": "夥伴",
+      "chat": "對話",
+      "initials": {
+        "commander": "指",
+        "secretary": "秘",
+        "researcher": "研",
+        "expert": "專"
+      },
       "running": "{count} 執行中",
       "add": "新增夥伴",
       "addFirst": "新增第一位夥伴"

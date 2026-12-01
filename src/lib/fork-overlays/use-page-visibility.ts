@@ -7,6 +7,7 @@ import usePromptLibraryStore from '@/stores/prompt-library'
 import { useResearchMapStore } from '@/stores/research-map'
 import useThreadsStore from '@/stores/threads'
 import { useKnowledgeOverlay } from '@/lib/sidebar-v3/knowledge'
+import { useMainPageOverlay } from '@/lib/sidebar-v3/main-page-overlay'
 import { useWeekOverlay } from '@/lib/week/overlay'
 
 export function usePageVisibility() {
@@ -19,7 +20,8 @@ export function usePageVisibility() {
   const knowledge = useKnowledgeOverlay(state => state.visible)
   const promptLibrary = usePromptLibraryStore(state => state.visible)
   const researchMap = useResearchMapStore(state => state.visible)
-  return { home, decide, collect, inbox, threads, week, knowledge, promptLibrary, researchMap }
+  const mainPage = useMainPageOverlay(state => state.page)
+  return { home, decide, collect, inbox, threads, week, knowledge, promptLibrary, researchMap, mainPage }
 }
 
 export function useWorkspaceCovered() {
@@ -27,5 +29,5 @@ export function useWorkspaceCovered() {
   const pages = usePageVisibility()
   const homeLoaded = useHomeStore(state => state.loaded)
   return isV3 && ((pages.home && homeLoaded) || pages.decide || pages.collect
-    || pages.inbox || pages.threads || pages.week || pages.knowledge || pages.promptLibrary || pages.researchMap)
+    || pages.inbox || pages.threads || pages.week || pages.knowledge || pages.promptLibrary || pages.researchMap || pages.mainPage !== null)
 }

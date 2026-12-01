@@ -9095,6 +9095,10 @@
         "title": "Open Overview",
         "keywords": "overview,home,today"
       },
+      "organize": {
+        "title": "Open Organize",
+        "keywords": "organize"
+      },
       "collect": {
         "title": "Open sources",
         "keywords": "source,sources,add source"
@@ -9366,7 +9370,7 @@
     },
     "schedule": {
       "label": "Schedule",
-      "plan": "Plan",
+      "openCalendar": "Calendar",
       "tomorrow": "Tomorrow",
       "calendar": "Calendar · read-only",
       "empty": "Nothing else scheduled today."
@@ -9410,7 +9414,7 @@
     }
   },
   "week": {
-    "title": "Plan",
+    "title": "Calendar",
     "subtitle": "{range} · {week}",
     "previous": "Previous week",
     "next": "Next week",
@@ -9450,16 +9454,25 @@
     "search": "Search or run a command",
     "mainSection": "Main",
     "count": "{count} items",
+    "todoCount": "{count, plural, one {# incomplete task} other {# incomplete tasks}}",
+    "comingSoon": "Coming soon",
     "nav": {
-      "today": "Overview",
-      "decide": "Workbench",
-      "collect": "Sources",
-      "threads": "Threads",
-      "knowledge": "Organize",
-      "plan": "Plan"
+      "overview": "Overview",
+      "workbench": "Workbench",
+      "calendar": "Calendar",
+      "journal": "Journal",
+      "todos": "To-dos",
+      "knowledge": "Knowledge"
     },
     "agents": {
       "title": "The Crew",
+      "chat": "Threads",
+      "initials": {
+        "commander": "C",
+        "secretary": "S",
+        "researcher": "R",
+        "expert": "E"
+      },
       "running": "{count} running",
       "add": "Add crew member",
       "addFirst": "Add your first crew member"
