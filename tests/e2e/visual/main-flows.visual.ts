@@ -93,11 +93,11 @@ for (const scheme of SCHEMES) {
       expect(pageErrors, `Uncaught page errors: ${pageErrors.map(e => e.message).join('; ')}`).toHaveLength(0)
     })
 
-    test('今天', async ({ page }) => {
-      await page.getByRole('button', { name: '今天', exact: true }).click()
-      await expect(page.getByRole('region', { name: '今天' })).toBeVisible()
+    test('總覽', async ({ page }) => {
+      await page.getByRole('button', { name: '總覽', exact: true }).click()
+      await expect(page.getByRole('region', { name: '總覽' })).toBeVisible()
       await settle(page, scheme)
-      await snap(page, `today-${scheme}`)
+      await snap(page, `overview-${scheme}`)
     })
 
     test('工作台', async ({ page }) => {
@@ -139,8 +139,8 @@ for (const scheme of SCHEMES) {
     })
 
     test('命令面板', async ({ page }) => {
-      await page.getByRole('button', { name: '今天', exact: true }).click()
-      await expect(page.getByRole('region', { name: '今天' })).toBeVisible()
+      await page.getByRole('button', { name: '總覽', exact: true }).click()
+      await expect(page.getByRole('region', { name: '總覽' })).toBeVisible()
       await page.keyboard.press('ControlOrMeta+k')
       const palette = page.getByRole('dialog', { name: '命令面板' })
       await expect(palette).toBeVisible()

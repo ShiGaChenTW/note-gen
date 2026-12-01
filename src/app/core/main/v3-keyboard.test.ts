@@ -116,7 +116,7 @@ async function openQuickMenu() {
 it('puts 新增資料源, 新增對話 and 新增畫布 in the ＋ menu next to search and no 收集 in the nav', async () => {
   await render(React.createElement(LeftSidebar))
   const nav = host.querySelector('[data-sidebar-v3] nav')!
-  expect([...nav.querySelectorAll('button')].map(button => button.textContent?.replace(/\d+$/, ''))).toEqual(['今天', '工作台', '對話', '整理', '計畫'])
+  expect([...nav.querySelectorAll('button')].map(button => button.textContent?.replace(/\d+$/, ''))).toEqual(['總覽', '工作台', '對話', '整理', '計畫'])
   const trigger = host.querySelector<HTMLButtonElement>('[data-testid="sidebar-quick"]')!
   expect(trigger.getAttribute('aria-label')).toBe(zhTW.workbench.quick.label)
   const items = await openQuickMenu()
