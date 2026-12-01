@@ -146,9 +146,8 @@ export function useOverviewData() {
     now,
     tasks,
     todayPath,
-    /** 今天日誌筆記的全文（沒有為 null）與修改時間（ms；今日誌整理判斷「有新內容」與退回原文用）。 */
+    /** 今天日誌筆記的全文（沒有為 null；今日誌整理判斷「有新內容」與退回原文用）。修改時間只用來觸發重讀。 */
     journalContent,
-    journalMtime,
     workspace,
     userName,
     schedule,

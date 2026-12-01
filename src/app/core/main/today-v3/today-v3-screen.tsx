@@ -227,7 +227,7 @@ function Digest({ data, openNote }: { data: OverviewData, openNote: TodayActions
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <p className="text-ui-compact text-muted-ink tabular-nums">{t('by', { who, time: clock(entry.at) })}</p>
-          {isDigestStale(entry, data.journalMtime) && (
+          {isDigestStale(entry, data.journalContent) && (
             <span className="rounded-(--r-kbd) bg-hover px-1.5 text-ui-compact font-medium text-ink">{t('stale')}</span>
           )}
           <span className="ml-auto">{refreshButton}</span>

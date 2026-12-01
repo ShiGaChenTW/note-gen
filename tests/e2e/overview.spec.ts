@@ -38,10 +38,7 @@ const SLOT_TASK = '寫週報'
 
 function journal(extra = ''): string {
   return [
-    // 帶合法 id：沒有 id 的筆記會在索引就緒後被補號掃描（id-scan-service）改寫，修改時間變新就會被誤標「有新內容」
-    '---',
-    `id: N-${TODAY.replaceAll('-', '')}-090000-JN01`,
-    '---',
+    // 不帶 id：補號掃描（id-scan-service）會改寫 frontmatter；今日誌整理比的是正文（ALMNC-117），不會因此標「有新內容」
     `# ${TODAY}`,
     '',
     `- [ ] ${TODAY_TASK} 📅 ${TODAY}`,
@@ -170,6 +167,13 @@ test('今日誌整理：重新整理後出現條列，改了日誌標「有新�
   await expect(digest.getByRole('list', { name: '卡住或還沒定的事' }).getByRole('listitem')).toHaveText(['廠商報價還沒回，週五前要定案'])
   await expect(digest.getByText('有新內容', { exact: true })).toHaveCount(0)
   expect(digestCalls).toBe(1)
+
+  // ALMNC-117：在總覽勾完成任務會改寫日誌（[x]、✅ 日期），但不算新內容
+  const tasks = overview(page).getByRole('region', { name: '任務' })
+  await tasks.getByRole('checkbox', { name: `完成「${TODAY_TASK}」` }).click()
+  await expect.poll(() => mock.readVaultFile(JOURNAL_PATH)).toMatch(new RegExp(`^- \\[x\\] ${TODAY_TASK} .*✅ ${TODAY}`, 'm'))
+  await expect(tasks.getByRole('checkbox', { name: `取消完成「${TODAY_TASK}」` })).toHaveAttribute('aria-checked', 'true')
+  await expect(digest.getByText('有新內容', { exact: true })).toHaveCount(0)
 
   // App 外改了日誌（例如 Obsidian）：索引的修改時間變新，標「有新內容」，條列先留著
   mock.writeVaultFileExternally(JOURNAL_PATH, journal('下午決定把發表會延到下週。'))
