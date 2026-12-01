@@ -414,6 +414,11 @@ export interface TauriMockOptions {
   fsWatch?: boolean
   /** plugin:os|hostname 的回傳值（V3 同步的裝置名稱）；預設 e2e-mac。雙裝置測試用來分辨 A、B。 */
   hostname?: string
+  /**
+   * 行事曆存取狀態（calendar_events／calendar_request_access／calendar_week 的 access；事件一律空）。預設 unavailable。
+   * 秘書時段提案接受時要求 granted（src/lib/timeslots/apply.ts），總覽 E2E 用。
+   */
+  calendarAccess?: 'granted' | 'denied' | 'restricted' | 'notDetermined' | 'unavailable'
 }
 
 export async function setupTauriMock(page: Page, options: TauriMockOptions = {}): Promise<TauriMockController> {
@@ -968,7 +973,7 @@ export async function setupTauriMock(page: Page, options: TauriMockOptions = {})
     if (cmd === 'plugin:os|hostname') return options.hostname ?? 'e2e-mac'
     if (cmd === 'get_app_storefront_country_code') return 'TW'
     if (cmd === 'calendar_events' || cmd === 'calendar_request_access' || cmd === 'calendar_week') {
-      return { access: 'unavailable', events: [] }
+      return { access: options.calendarAccess ?? 'unavailable', events: [] }
     }
     if (cmd === 'create_managed_backup') {
       return { id: 'e2e-backup', path: '', createdAt: Date.now(), size: 0 }

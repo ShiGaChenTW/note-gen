@@ -6943,7 +6943,19 @@
         "rag": "RAG index",
         "sync": "File sync",
         "wikiWorking": "Compiling source content",
-        "wikiIdle": "No compilation running",
+        "wikiUpdating": "Organized, updating",
+        "wikiUnorganized": "Not organized yet",
+        "wikiLoading": "Reading Wiki status",
+        "wikiUnknown": "Wiki status unavailable",
+        "wikiProgress": {
+          "ready": "{kind, select, folder {{count} organized} other {Organized}}",
+          "stale": "{kind, select, folder {{count} awaiting an update} other {Organized, update needed}}",
+          "pending": "{kind, select, folder {{count} awaiting compilation} other {Awaiting first compilation}}",
+          "failed": "{kind, select, folder {{count} failed to compile} other {Compilation failed}}",
+          "updateFailed": "{kind, select, folder {{count} failed to update} other {Organized, update failed}}",
+          "unavailable": "{kind, select, folder {{count} unavailable} other {Source unavailable}}",
+          "archived": "{kind, select, folder {{count} archived} other {Archived}}"
+        },
         "ragWorking": "Updating the index",
         "ragIndexed": "Index available",
         "ragIdle": "No index yet",
@@ -8005,6 +8017,7 @@
     "localOnlyDescription": "Data stays on this device and will not sync remotely.",
     "enableSync": "Set up sync",
     "title": "Sync status",
+    "details": "Sync details",
     "target": "Sync destination",
     "lastSuccess": "Last successful sync",
     "openSettings": "Sync settings",
@@ -8628,6 +8641,7 @@
     "pause": "Pause organization",
     "resume": "Resume organization",
     "retry": "Retry",
+    "retryAll": "Retry all",
     "rebuild": "Reorganize",
     "sourceCount": "{count} sources",
     "noTasks": "No pending tasks",
@@ -8687,20 +8701,30 @@
       "WIKI_INVALID_RESPONSE": "The model returned an invalid format. Retry or choose another model.",
       "WIKI_MODEL_NOT_CONFIGURED": "Configure a primary or organization model first.",
       "WIKI_OUTPUT_TRUNCATED": "The model output was truncated. Retry or adjust its output limit.",
-      "WIKI_EMPTY_SOURCE": "The source contains no text to organize.",
+      "WIKI_EMPTY_SOURCE": "Skipped this source because it contains no text.",
       "WIKI_SOURCE_CHANGED": "The source changed and awaits reorganization.",
       "WIKI_SUMMARY_TOO_LARGE": "The source summary is too large. Adjust the model and retry.",
       "WIKI_TOPIC_TOO_LARGE": "The topic exceeds the model capacity. Adjust the model and retry.",
       "WIKI_SOURCE_NOT_FOUND": "The original is not downloaded or no longer exists.",
       "WIKI_UNSUPPORTED_SCOPE": "Choose notes or folders as Wiki sources.",
+      "WIKI_SYNC_INCOMPLETE": "Wait for Wiki sync to finish before organizing sources.",
+      "WIKI_SYNC_FILE_CONFLICT": "The local and remote copies differ. Resolve the listed notes in file sync, then retry.",
+      "WIKI_SYNC_TRANSFER_FAILED": "Some Wiki files could not be synced.",
+      "WIKI_SYNC_ACCESS_REVOKED": "Your account no longer has access to this workspace.",
+      "WIKI_SYNC_PROTOCOL_INCOMPATIBLE": "The sync protocols are incompatible. Check the versions of NoteGen and the sync service.",
       "WIKI_SYNC_CONTEXT_CHANGED": "The workspace changed while saving Wiki files. Saving will retry in the current workspace.",
       "WIKI_FILE_EDITED": "This Wiki file was edited manually. Automatic organization has kept your changes. To generate it again, right-click the Wiki file and choose Reorganize. The existing file will be backed up first.",
       "WIKI_FILE_DELETED": "This Wiki file was deleted, so organization has stopped. Select its source again or use Reorganize to generate it again.",
       "WIKI_SYNC_DEVICE_UNAVAILABLE": "The device identifier is unavailable. Reopen the app and try again.",
       "WIKI_INVALID_MARKDOWN_METADATA": "The source metadata or section markers in this Wiki file have changed. The original file has been kept. Use Reorganize in the file menu to back up the current content and generate it again."
     },
-    "syncFailed": "Wiki files could not be saved",
-    "retrySync": "Retry saving",
+    "syncFailed": "Wiki sync failed",
+    "syncProgress": "Checked {checked} of {total} files",
+    "syncInProgress": "Syncing Wiki…",
+    "syncWaiting": "Waiting for Wiki sync",
+    "syncManual": "Automatic Wiki downloads are off.",
+    "syncNow": "Sync Wiki",
+    "retrySync": "Retry sync",
     "wikiTitle": "LLM Wiki",
     "defaultMode": "Default approach",
     "optionalMode": "Optional enhancement",
@@ -8736,6 +8760,70 @@
       "outputLabel": "AI-organized knowledge",
       "overviewTitle": "Wiki space overview",
       "overviewDescription": "These counts cover the entire Wiki. Source summaries preserve key points, while topic notes bring knowledge from multiple sources together. Both remain ordinary Markdown files.",
+      "maintenanceSettings": "Maintenance settings",
+      "graph": {
+        "title": "Knowledge graph",
+        "topics": "Topics",
+        "sources": "Sources",
+        "topic": "Topic",
+        "source": "Source",
+        "relatedSources": "Cited sources ({count})",
+        "relatedTopics": "Related topics ({count})",
+        "summaryHeading": "Summary",
+        "summaryLoading": "Loading summary…",
+        "noSummary": "No summary available.",
+        "summaryError": "Couldn’t load the summary.",
+        "expandSummary": "Show full summary",
+        "collapseSummary": "Collapse summary",
+        "noRelatedSources": "This topic has no cited sources.",
+        "noRelatedTopics": "No topics cite this source yet.",
+        "previousNode": "Back to previous node",
+        "chooseTopic": "Choose a topic",
+        "selectedTopic": "Selected topic: {title}",
+        "allTopics": "All topics",
+        "searchTopics": "Search topics by title or path",
+        "showMore": "Show more",
+        "noTopicsFound": "No topics found",
+        "links": "{count, plural, one {# connection} other {# connections}}",
+        "openTopic": "Read topic",
+        "openSummary": "Read summary",
+        "fit": "Show full graph",
+        "fitView": "Fit to view",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "close": "Close node details",
+        "empty": "Organize your sources to see how they connect to topics.",
+        "loading": "Loading knowledge graph…",
+        "loadError": "Couldn’t load the graph",
+        "retry": "Retry"
+      },
+      "sync": {
+        "label": "Sync status",
+        "local": "Local only",
+        "localDescription": "This Wiki is stored in the local workspace.",
+        "unknown": "No sync status yet",
+        "idle": "Sync idle",
+        "manual": "Manual sync",
+        "waiting": "Waiting to sync",
+        "syncing": "Syncing",
+        "failed": "Sync failed",
+        "synced": "Synced",
+        "lastCheck": "Last checked {time}"
+      },
+      "player": {
+        "disabled": "Automatic maintenance is off",
+        "ready": "Ready to start",
+        "paused": "Maintenance paused",
+        "idle": "Waiting for source changes",
+        "completed": "Finished organizing",
+        "needsAttention": "{count, plural, one {# task needs attention} other {# tasks need attention}}",
+        "retryResumesQueue": "Retrying or rebuilding a task resumes automatic maintenance.",
+        "queued": "Waiting to organize",
+        "configure": "Configure maintenance",
+        "queue": "Queue",
+        "issues": "Issues",
+        "clear": "No issues to resolve"
+      },
       "openIndex": "Open index",
       "selectSources": "Choose sources",
       "noMatchingSources": "No matching sources",
@@ -8979,6 +9067,10 @@
         "title": "Open Home",
         "keywords": "home,today"
       },
+      "overview": {
+        "title": "Open Overview",
+        "keywords": "overview,home,today"
+      },
       "collect": {
         "title": "Open sources",
         "keywords": "source,sources,add source"
@@ -9179,11 +9271,8 @@
     "weekNumber": "W{week}"
   },
   "todayV3": {
-    "title": "Today",
+    "title": "Overview",
     "dateLabel": "{date} · {week}",
-    "summaryDue": "{count, plural, one {# item due} other {# items due}}",
-    "summaryOverdue": "{count, plural, one {# item overdue} other {# items overdue}}",
-    "viewing": "Viewing",
     "strip": {
       "label": "Date strip, {range}",
       "previous": "Back one week",
@@ -9201,46 +9290,15 @@
       "anchor": "Journal slot",
       "empty": "Nothing scheduled for this day.",
       "noAccess": "Calendar access is off, so events will not show here.",
-      "proposal": "Proposal · Scheduler",
+      "proposal": "Proposal · Secretary",
       "accept": "Accept",
       "reject": "Discard",
       "namedAction": "{action} “{title}”"
     },
-    "journal": {
-      "label": "Journal",
-      "focus": "Focus mode",
-      "focusOff": "Exit focus",
-      "empty": "Today's journal has no paragraphs yet.",
-      "open": "Open journal",
-      "emptyDay": "This day's journal has no paragraphs yet.",
-      "missingDay": "No daily note for this day.",
-      "create": "Create daily note"
-    },
     "todo": {
-      "label": "To finish today",
-      "empty": "No tasks to finish today.",
       "overdue": "{days}d overdue",
       "check": "Complete \"{title}\"",
-      "uncheck": "Reopen \"{title}\"",
-      "labelDay": "Due {date}",
-      "emptyDay": "No tasks due this day."
-    },
-    "decide": {
-      "label": "Workbench",
-      "empty": "All items have been handled.",
-      "all": "All"
-    },
-    "captures": {
-      "label": "Sources added today",
-      "all": "All",
-      "empty": "No sources added today.",
-      "reading": "Reading",
-      "kind": {
-        "text": "Text",
-        "link": "Link",
-        "image": "Screenshot",
-        "file": "File"
-      }
+      "uncheck": "Reopen \"{title}\""
     },
     "composer": {
       "modeLabel": "Input mode",
@@ -9262,10 +9320,65 @@
       "captured": "Source added. Splitting into proposals.",
       "noModel": "No model configured yet. Pick one in settings first."
     },
-    "titleDay": "{date}",
-    "workbench": {
-      "line": "Workbench · {count, number}",
-      "open": "Open the workbench, {count, number} waiting for you"
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "named": "{greeting}, {name}"
+    },
+    "summary": {
+      "schedule": "{count, plural, one {# event} other {# events}} left today",
+      "next": "next is {title} at {time}",
+      "todo": "{count, plural, one {# to-do} other {# to-dos}}",
+      "overdue": "{count} overdue",
+      "empty": "Nothing scheduled and no to-dos today.",
+      "comma": ", ",
+      "semicolon": "; ",
+      "end": "."
+    },
+    "schedule": {
+      "label": "Schedule",
+      "plan": "Plan",
+      "tomorrow": "Tomorrow",
+      "calendar": "Calendar · read-only",
+      "empty": "Nothing else scheduled today."
+    },
+    "digest": {
+      "label": "Journal digest",
+      "open": "Open journal",
+      "empty": "No journal yet today.",
+      "start": "Start writing",
+      "by": "{who} · digested at {time}",
+      "stale": "New content",
+      "refresh": "Refresh",
+      "refreshing": "Digesting…",
+      "happened": "What happened",
+      "pending": "Stuck or undecided",
+      "original": "Last 3 paragraphs of the journal",
+      "fallback": {
+        "noModel": "No model is set up, so here are the last 3 paragraphs of the journal.",
+        "failed": "The commander couldn’t digest it this time, so here are the last 3 paragraphs of the journal.",
+        "notYet": "The commander hasn’t digested today’s journal yet, so here are the last 3 paragraphs."
+      }
+    },
+    "tasks": {
+      "label": "Tasks",
+      "progress": "Today {done} / {total}",
+      "overdue": "Overdue",
+      "today": "Today",
+      "week": "Next 7 days",
+      "more": "{count} more",
+      "empty": "No overdue tasks, and nothing due in the next 7 days."
+    },
+    "status": {
+      "label": "Status",
+      "workbench": "Workbench",
+      "workbenchDetail": "to review",
+      "sources": "Sources",
+      "sourcesDetail": "not analyzed",
+      "projects": "Active projects",
+      "projectsStale": "{count} stalled",
+      "projectsFresh": "none stalled"
     }
   },
   "week": {
@@ -9289,6 +9402,8 @@
     "untitledEvent": "Untitled event",
     "reviewProposal": "Review proposed time slot {description}",
     "slotUnavailable": "This slot is no longer available or the task has changed.",
+    "calendarAccessRequired": "Calendar access is off, so this task can't be scheduled into the slot.",
+    "openCalendarAccess": "Allow calendar access",
     "tasksUnavailable": "The task index is unavailable.",
     "loadingTasks": "Loading tasks…",
     "calendarLabel": "Calendar",
@@ -9308,7 +9423,7 @@
     "mainSection": "Main",
     "count": "{count} items",
     "nav": {
-      "today": "Today",
+      "today": "Overview",
       "decide": "Workbench",
       "collect": "Sources",
       "threads": "Threads",
@@ -9434,6 +9549,14 @@
     "title": "Automatically accept link additions",
     "description": "When a proposal only adds one link, the change is applied automatically. Undo it within 30 days in the activity log.",
     "settingsError": "Could not save the auto-accept setting."
+  },
+  "userNameSetting": {
+    "title": "Your name",
+    "description": "The Overview greeting uses this name, e.g. “Good morning, Scott”. Leave it empty for a plain greeting.",
+    "placeholder": "e.g. Scott",
+    "saved": "Greeting name updated",
+    "cleared": "Name cleared; the greeting no longer uses a name",
+    "error": "Couldn't save your name. Please try again."
   },
   "organize": {
     "title": "Auto-organize",
