@@ -12,7 +12,7 @@ import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 import {
   FileText, FolderInput, Inbox, House, MessageSquarePlus, MessageCircleQuestion, Moon, PanelLeft, PanelRight, Search, Settings, Shapes, TabletSmartphone, BookmarkPlus, Focus,
-  ArrowLeftToLine, ArrowRightToLine, Columns2, SquareX, BookOpen, FlaskConical,
+  ArrowLeftToLine, ArrowRightToLine, Columns2, SquareX, BookOpen, Library, FlaskConical,
 } from 'lucide-react'
 import {
   Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut,
@@ -24,6 +24,7 @@ import {
 } from '@/lib/plugins/command-registry'
 import { buildPaletteSections, noteTitleParts, type PaletteItem, type PaletteKind } from '@/lib/anywhere/palette-search'
 import { useAnywhereStore } from '@/lib/anywhere/store'
+import { openV3Page } from '@/lib/sidebar-v3/open-page'
 import useVaultIndexStore from '@/stores/vault-index'
 import useArticleStore from '@/stores/article'
 import useCanvasStore from '@/stores/canvas'
@@ -51,13 +52,14 @@ import { useLivePagesSupported } from '@/lib/live-pages/availability'
 const LivePagesDialog = dynamic(() => import('../live-pages/live-pages-dialog'), { ssr: false })
 
 type CoreCommandId = 'ask' | 'newChat' | 'home' | 'collect' | 'inbox' | 'searchSidebar' | 'leftSidebar' | 'rightSidebar' | 'theme' | 'settings'
-  | 'einkPin' | 'einkUnpin' | 'readLater' | 'focusMode' | 'newCanvas' | 'livePages' | BookSpineCommand
+  | 'organize' | 'einkPin' | 'einkUnpin' | 'readLater' | 'focusMode' | 'newCanvas' | 'livePages' | BookSpineCommand
 
 const CORE_COMMAND_ICONS: Record<CoreCommandId, typeof Search> = {
   ask: MessageCircleQuestion,
   newChat: MessageSquarePlus,
   home: House,
   collect: FolderInput,
+  organize: Library,
   inbox: Inbox,
   searchSidebar: Search,
   leftSidebar: PanelLeft,
@@ -128,7 +130,7 @@ export function AnywhereCommandPalette() {
     const coreIds: CoreCommandId[] = [...CORE_COMMAND_ORDER]
     if (einkPinTarget) coreIds.push(einkPinned ? 'einkUnpin' : 'einkPin')
     // Fork（almanac ALMNC-46）：開啟稍後讀清單（設定 > 電子紙）
-    if (v3) coreIds.push('readLater')
+    if (v3) coreIds.push('readLater', 'organize')
     // Fork（almanac ALMNC-63）：開著 Markdown 筆記時才有專注模式（同 ⌘⇧D）
     if (v3 && activeFilePath?.toLowerCase().endsWith('.md')) coreIds.push('focusMode')
     // Fork（almanac ALMNC-101）：V3 滑動書背窗格的五個快捷動作
@@ -185,6 +187,7 @@ export function AnywhereCommandPalette() {
         useAnywhereStore.getState().setChatOpen(true)
         break
       case 'home': useHomeStore.getState().show(); break
+      case 'organize': openV3Page('organize'); break
       case 'collect': useCollectStore.getState().show(); break
       case 'inbox': useInboxStore.getState().show(); break
       case 'searchSidebar': await sidebar.requestSidebarSearchFocus(); break

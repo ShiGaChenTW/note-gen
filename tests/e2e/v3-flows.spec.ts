@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openOrganize } from './open-organize'
 import { setupTauriMock, waitForMainBoot, type TauriMockController } from './tauri-mock'
 
 // 側欄頂端的「新增」（＋）選單。右側 AI 對話輸入框也有一顆同名的「新增」（附加）按鈕，
@@ -94,7 +95,7 @@ test('V3 流程二：工作台再次討論失敗時顯示錯誤並留住已輸�
 })
 
 test('V3 流程三：整理 → 畫布 → 新建空白畫布並開啟', async ({ page }) => {
-  await page.getByRole('button', { name: '整理', exact: true }).click()
+  await openOrganize(page)
 
   const knowledgeRegion = page.getByRole('region', { name: '整理' })
   await expect(knowledgeRegion).toBeVisible()

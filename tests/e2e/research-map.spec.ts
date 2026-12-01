@@ -2,6 +2,7 @@
 // 模型回覆固定，不呼叫任何真實模型或搜尋。這裡的 reload 不算原生重開；崩潰恢復與原生編輯器另由整合測試與隔離 Tauri UAT 驗。
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { openOrganize } from './open-organize'
 import en from '../../messages/en.json'
 import zhTW from '../../messages/zh-TW.json'
 import zh from '../../messages/zh.json'
@@ -143,7 +144,7 @@ async function boot(page: Page) {
 }
 
 async function openDomain(page: Page) {
-  await mainNav(page).getByRole('button', { name: '整理', exact: true }).click()
+  await openOrganize(page)
   await page.getByRole('tab', { name: '領域' }).or(page.getByRole('button', { name: '領域', exact: true })).first().click()
   // 整理頁會記得上次看的領域：直接停在該領域，或停在領域清單。
   const domain = page.getByRole('article', { name: '健康' })
@@ -460,7 +461,7 @@ for (const { locale, messages } of LOCALES) {
     await expect(nav).toBeVisible()
     await expect(page.getByRole('textbox', { name: messages.editor.docTitle.label })).toBeVisible()
     await page.waitForTimeout(1500)
-    await nav.getByRole('button', { name: messages.sidebarV3.nav.knowledge, exact: true }).click()
+    await openOrganize(page, messages.anywhere.commands.organize.title)
     await page.getByRole('tab', { name: messages.sidebarV3.tabs.domains }).click()
     const domain = page.getByRole('article', { name: '健康' })
     await expect(domain.or(page.getByRole('button', { name: /^健康/ }).first()).first()).toBeVisible()
