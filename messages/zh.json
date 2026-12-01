@@ -8978,6 +8978,10 @@
         "title": "打开首页",
         "keywords": "home,今天,首页"
       },
+      "overview": {
+        "title": "打开总览",
+        "keywords": "overview,home,总览,今天,首页"
+      },
       "collect": {
         "title": "打开资料源",
         "keywords": "资料源,新增资料源"
@@ -9178,11 +9182,8 @@
     "weekNumber": "第 {week} 周"
   },
   "todayV3": {
-    "title": "今天",
+    "title": "总览",
     "dateLabel": "{date} · {week}",
-    "summaryDue": "{count} 项到期",
-    "summaryOverdue": "{count} 项逾期",
-    "viewing": "正在看",
     "strip": {
       "label": "日期栏，{range}",
       "previous": "往前一周",
@@ -9200,46 +9201,15 @@
       "anchor": "日志时段",
       "empty": "这天还没有安排日程。",
       "noAccess": "日历还没开放访问，行程不会出现在这里。",
-      "proposal": "提案 · 排程员",
+      "proposal": "提案 · 秘书",
       "accept": "接受",
       "reject": "放弃",
       "namedAction": "{action}「{title}」"
     },
-    "journal": {
-      "label": "日志",
-      "focus": "专注模式",
-      "focusOff": "结束专注",
-      "empty": "今天的日志还没有段落。",
-      "open": "打开日志",
-      "emptyDay": "这天的日志还没有段落。",
-      "missingDay": "这天还没有日记。",
-      "create": "创建日记"
-    },
     "todo": {
-      "label": "今天要完成",
-      "empty": "今天没有待完成的任务。",
       "overdue": "逾期 {days} 天",
       "check": "完成“{title}”",
-      "uncheck": "取消完成“{title}”",
-      "labelDay": "{date} 到期",
-      "emptyDay": "这天没有到期的任务。"
-    },
-    "decide": {
-      "label": "工作台",
-      "empty": "都处理完了。",
-      "all": "全部"
-    },
-    "captures": {
-      "label": "今天新增的资料源",
-      "all": "全部",
-      "empty": "今天还没有新增资料源。",
-      "reading": "正在识别",
-      "kind": {
-        "text": "文字",
-        "link": "链接",
-        "image": "截图",
-        "file": "文件"
-      }
+      "uncheck": "取消完成“{title}”"
     },
     "composer": {
       "modeLabel": "输入模式",
@@ -9261,10 +9231,52 @@
       "captured": "已加入资料源，正在拆分成提案",
       "noModel": "还没设置模型，请先到设置里选一个。"
     },
-    "titleDay": "{date}",
-    "workbench": {
-      "line": "工作台 · {count, number} 件",
-      "open": "打开工作台，{count, number} 件等你处理"
+    "greeting": {
+      "morning": "早安",
+      "afternoon": "午安",
+      "evening": "晚安",
+      "named": "{greeting}，{name}"
+    },
+    "summary": {
+      "schedule": "今天还有 {count} 个行程",
+      "next": "下一个是 {time} {title}",
+      "todo": "待办 {count} 件",
+      "overdue": "其中 {count} 件已经逾期",
+      "empty": "今天没有行程，也没有待办。",
+      "comma": "，",
+      "semicolon": "；",
+      "end": "。"
+    },
+    "schedule": {
+      "label": "行程",
+      "plan": "计划",
+      "tomorrow": "明天",
+      "calendar": "日历 · 只读",
+      "empty": "今天接下来没有行程。"
+    },
+    "digest": {
+      "label": "今日志整理",
+      "open": "打开日志",
+      "empty": "指挥官整理好今天的日志后，会出现在这里。"
+    },
+    "tasks": {
+      "label": "任务",
+      "progress": "今天 {done} / {total}",
+      "overdue": "逾期",
+      "today": "今天",
+      "week": "7 天内",
+      "more": "还有 {count} 件",
+      "empty": "没有逾期、今天或 7 天内到期的任务。"
+    },
+    "status": {
+      "label": "状态",
+      "workbench": "工作台",
+      "workbenchDetail": "件待审核",
+      "sources": "资料源",
+      "sourcesDetail": "件未分析",
+      "projects": "进行中项目",
+      "projectsStale": "{count} 个停滞",
+      "projectsFresh": "没有停滞"
     }
   },
   "week": {
@@ -9307,7 +9319,7 @@
     "mainSection": "主要",
     "count": "{count} 件",
     "nav": {
-      "today": "今天",
+      "today": "总览",
       "decide": "工作台",
       "collect": "资料源",
       "threads": "对话",

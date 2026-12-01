@@ -8978,6 +8978,10 @@
         "title": "Open Home",
         "keywords": "home,today"
       },
+      "overview": {
+        "title": "Open Overview",
+        "keywords": "overview,home,today"
+      },
       "collect": {
         "title": "Open sources",
         "keywords": "source,sources,add source"
@@ -9178,11 +9182,8 @@
     "weekNumber": "W{week}"
   },
   "todayV3": {
-    "title": "Today",
+    "title": "Overview",
     "dateLabel": "{date} · {week}",
-    "summaryDue": "{count, plural, one {# item due} other {# items due}}",
-    "summaryOverdue": "{count, plural, one {# item overdue} other {# items overdue}}",
-    "viewing": "Viewing",
     "strip": {
       "label": "Date strip, {range}",
       "previous": "Back one week",
@@ -9200,46 +9201,15 @@
       "anchor": "Journal slot",
       "empty": "Nothing scheduled for this day.",
       "noAccess": "Calendar access is off, so events will not show here.",
-      "proposal": "Proposal · Scheduler",
+      "proposal": "Proposal · Secretary",
       "accept": "Accept",
       "reject": "Discard",
       "namedAction": "{action} “{title}”"
     },
-    "journal": {
-      "label": "Journal",
-      "focus": "Focus mode",
-      "focusOff": "Exit focus",
-      "empty": "Today's journal has no paragraphs yet.",
-      "open": "Open journal",
-      "emptyDay": "This day's journal has no paragraphs yet.",
-      "missingDay": "No daily note for this day.",
-      "create": "Create daily note"
-    },
     "todo": {
-      "label": "To finish today",
-      "empty": "No tasks to finish today.",
       "overdue": "{days}d overdue",
       "check": "Complete \"{title}\"",
-      "uncheck": "Reopen \"{title}\"",
-      "labelDay": "Due {date}",
-      "emptyDay": "No tasks due this day."
-    },
-    "decide": {
-      "label": "Workbench",
-      "empty": "All items have been handled.",
-      "all": "All"
-    },
-    "captures": {
-      "label": "Sources added today",
-      "all": "All",
-      "empty": "No sources added today.",
-      "reading": "Reading",
-      "kind": {
-        "text": "Text",
-        "link": "Link",
-        "image": "Screenshot",
-        "file": "File"
-      }
+      "uncheck": "Reopen \"{title}\""
     },
     "composer": {
       "modeLabel": "Input mode",
@@ -9261,10 +9231,52 @@
       "captured": "Source added. Splitting into proposals.",
       "noModel": "No model configured yet. Pick one in settings first."
     },
-    "titleDay": "{date}",
-    "workbench": {
-      "line": "Workbench · {count, number}",
-      "open": "Open the workbench, {count, number} waiting for you"
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "named": "{greeting}, {name}"
+    },
+    "summary": {
+      "schedule": "{count, plural, one {# event} other {# events}} left today",
+      "next": "next is {title} at {time}",
+      "todo": "{count, plural, one {# to-do} other {# to-dos}}",
+      "overdue": "{count} overdue",
+      "empty": "Nothing scheduled and no to-dos today.",
+      "comma": ", ",
+      "semicolon": "; ",
+      "end": "."
+    },
+    "schedule": {
+      "label": "Schedule",
+      "plan": "Plan",
+      "tomorrow": "Tomorrow",
+      "calendar": "Calendar · read-only",
+      "empty": "Nothing else scheduled today."
+    },
+    "digest": {
+      "label": "Journal digest",
+      "open": "Open journal",
+      "empty": "Your commander’s digest of today’s journal will appear here."
+    },
+    "tasks": {
+      "label": "Tasks",
+      "progress": "Today {done} / {total}",
+      "overdue": "Overdue",
+      "today": "Today",
+      "week": "Next 7 days",
+      "more": "{count} more",
+      "empty": "No overdue tasks, and nothing due in the next 7 days."
+    },
+    "status": {
+      "label": "Status",
+      "workbench": "Workbench",
+      "workbenchDetail": "to review",
+      "sources": "Sources",
+      "sourcesDetail": "not analyzed",
+      "projects": "Active projects",
+      "projectsStale": "{count} stalled",
+      "projectsFresh": "none stalled"
     }
   },
   "week": {
@@ -9307,7 +9319,7 @@
     "mainSection": "Main",
     "count": "{count} items",
     "nav": {
-      "today": "Today",
+      "today": "Overview",
       "decide": "Workbench",
       "collect": "Sources",
       "threads": "Threads",
