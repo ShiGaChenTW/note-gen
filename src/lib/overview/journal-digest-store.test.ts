@@ -13,11 +13,15 @@ const io = vi.hoisted(() => ({
   readNote: vi.fn(async () => JOURNAL as string | null),
   addProposals: vi.fn(async () => {}),
   collectItems: [] as { id: string, proposals: { title: string }[] }[],
+  waitIndex: vi.fn(async () => {}),
 }))
 
 vi.mock('@/stores/setting', () => ({ default: { getState: () => ({ workspacePath: '/vault' }) } }))
 vi.mock('@/stores/daily-settings', () => ({ default: { getState: () => ({ dailyFolder: 'Daily', dailyPattern: 'YYYY-MM-DD', initSettings: async () => {} }) } }))
-vi.mock('@/stores/vault-index', () => ({ default: { getState: () => ({ notes: new Map([[PATH, { mtime: io.mtime }]]) }) } }))
+vi.mock('@/stores/vault-index', () => ({
+  default: { getState: () => ({ notes: io.mtime ? new Map([[PATH, { mtime: io.mtime }]]) : new Map() }) },
+  waitForVaultIndexSettled: io.waitIndex,
+}))
 vi.mock('@/stores/collect', () => ({
   default: { getState: () => ({ items: io.collectItems, hydrate: async () => {}, addProposals: io.addProposals }) },
 }))
@@ -49,6 +53,7 @@ beforeEach(() => {
   io.ask.mockClear()
   io.readNote.mockClear()
   io.addProposals.mockClear()
+  io.waitIndex.mockReset().mockImplementation(async () => {})
   useJournalDigestStore.setState({ workspace: '', date: '', entry: null, running: false })
 })
 
@@ -101,6 +106,14 @@ describe('journal digest store', () => {
     await useJournalDigestStore.getState().refresh({ labels })
     expect(io.ask).not.toHaveBeenCalled()
     expect(useJournalDigestStore.getState().entry).toMatchObject({ kind: 'error', reason: 'noModel' })
+  })
+
+  it('ALMNC-117：啟動後索引還在掃就按重新整理，等索引掃完再記日誌版本，不會一整理完就標「有新內容」', async () => {
+    io.mtime = 0
+    io.waitIndex.mockImplementation(async () => { io.mtime = 1000 })
+    await useJournalDigestStore.getState().refresh({ labels })
+    expect(io.waitIndex).toHaveBeenCalled()
+    expect(useJournalDigestStore.getState().entry).toMatchObject({ kind: 'ok', journalMtime: 1000 })
   })
 
   it('同一時間只跑一次', async () => {

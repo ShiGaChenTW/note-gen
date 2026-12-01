@@ -36,12 +36,14 @@ let inflight: Promise<void> | null = null
 
 async function defaultDeps(labels: DigestLabels, onSave: (entry: DigestEntry) => void): Promise<{ deps: DigestDeps, workspace: string, record: DigestCacheRecord }> {
   const [
-    { default: useSettingStore }, { default: useDailySettingsStore }, { default: useVaultIndexStore }, { default: useCollectStore },
+    { default: useSettingStore }, { default: useDailySettingsStore }, { default: useVaultIndexStore, waitForVaultIndexSettled }, { default: useCollectStore },
     { dailyNotePath, toDateKey }, { readNote }, { getEditorAISettings }, { askCollectModel }, { listAgentSettings },
   ] = await Promise.all([
     import('@/stores/setting'), import('@/stores/daily-settings'), import('@/stores/vault-index'), import('@/stores/collect'),
     import('@/lib/daily/format'), import('@/lib/daily/note-io'), import('@/lib/ai/utils'), import('@/lib/collect/ai'), import('@/db/agents'),
   ])
+  // ALMNC-117：啟動後索引還在掃時，日誌的修改時間還是 0；這時記下的版本會在索引掃完後被當成過時，一整理完就標「有新內容」。
+  await waitForVaultIndexSettled()
   const now = new Date()
   const workspace = useSettingStore.getState().workspacePath || ''
   await useDailySettingsStore.getState().initSettings()
