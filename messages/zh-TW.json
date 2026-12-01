@@ -9379,6 +9379,8 @@
     "untitledEvent": "無標題事件",
     "reviewProposal": "查看時段提案 {description}",
     "slotUnavailable": "此時段已無法使用，或原任務已變更。",
+    "calendarAccessRequired": "行事曆還沒開放存取，無法把任務排進這個時段。",
+    "openCalendarAccess": "開啟行事曆權限",
     "tasksUnavailable": "目前無法讀取任務索引。",
     "loadingTasks": "正在讀取任務…",
     "calendarLabel": "月曆",

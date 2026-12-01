@@ -256,4 +256,16 @@ describe('總覽：狀態', () => {
     await user.click(within(section).getByRole('button', { name: /進行中專案/ }))
     expect(useThreadsStore.getState().visible).toBe(true)
   })
+
+  it('ALMNC-115：先切到「最近」，從總覽點「進行中專案」仍切回依專案分組；直接打開對話頁不改分組', async () => {
+    useThreadsStore.getState().setMode('recent')
+    useThreadsStore.getState().show()
+    expect(useThreadsStore.getState().mode).toBe('recent')
+
+    const { user } = renderV3(<TodayV3Screen />)
+    const section = screen.getByRole('region', { name: '狀態' })
+    await user.click(within(section).getByRole('button', { name: /進行中專案/ }))
+    expect(useThreadsStore.getState().mode).toBe('project')
+    expect(useThreadsStore.getState().visible).toBe(true)
+  })
 })

@@ -9313,6 +9313,8 @@
     "untitledEvent": "无标题事件",
     "reviewProposal": "查看时段提案 {description}",
     "slotUnavailable": "此时段已无法使用，或原任务已变更。",
+    "calendarAccessRequired": "日历还没开放访问，无法把任务排进这个时段。",
+    "openCalendarAccess": "开启日历权限",
     "tasksUnavailable": "目前无法读取任务索引。",
     "loadingTasks": "正在读取任务…",
     "calendarLabel": "月历",
