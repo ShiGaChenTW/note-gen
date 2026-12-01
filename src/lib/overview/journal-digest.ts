@@ -23,8 +23,11 @@ interface DigestBase {
   date: string
   /** 整理的日誌筆記路徑（vault 相對）。 */
   path: string
-  /** 整理當下日誌筆記的修改時間（ms）；之後日誌比這個新就標「有新內容」。 */
-  journalMtime: number
+  /**
+   * 整理當下日誌正文的指紋（digestFingerprint）；之後正文不一樣就標「有新內容」（ALMNC-117：比內容，不比修改時間）。
+   * 舊版快取只有 journalMtime、沒有這欄：當成「不確定」，不標，下次整理後補上。
+   */
+  fingerprint?: string
   /** 整理（或失敗）的時間（ms）。 */
   at: number
 }
@@ -97,13 +100,32 @@ export function normalizeSentence(text: string): string {
 }
 
 /** 句子的穩定雜湊（FNV-1a 32 位元，十六進位）。 */
-export function sentenceKey(text: string): string {
+function fnv1a(text: string): string {
   let hash = 0x811C9DC5
-  for (const char of normalizeSentence(text)) {
+  for (const char of text) {
     hash ^= char.codePointAt(0)!
     hash = Math.imul(hash, 0x01000193) >>> 0
   }
   return hash.toString(16).padStart(8, '0')
+}
+
+export function sentenceKey(text: string): string {
+  return fnv1a(normalizeSentence(text))
+}
+
+const DONE_MARK_RE = /\s*✅️?\s*\d{4}-\d{2}-\d{2}/gu
+const TASK_BOX_RE = /^(\s*[-*+]\s+)\[[xX]\]/
+
+/**
+ * 日誌正文的指紋，判斷「有新內容」用（ALMNC-117）。正文同 journalBody（frontmatter、標題、空白列不算），
+ * 另外不算任務的完成狀態：勾完成（[x] 與 ✅ 日期）不是今日誌整理要整理的內容。
+ */
+export function digestFingerprint(content: string | null | undefined): string {
+  const body = journalBody(content)
+    .split('\n')
+    .map(line => (TASK_RE.test(line) ? line.replace(TASK_BOX_RE, '$1[ ]').replace(DONE_MARK_RE, '') : line).trimEnd())
+    .join('\n')
+  return fnv1a(body)
 }
 
 export function digestCollectId(date: string, sentence: string): string {
@@ -196,8 +218,6 @@ export interface DigestDeps {
   path: string
   /** 當天的日誌筆記全文；沒有檔案為 null。 */
   readJournal: () => Promise<string | null>
-  /** 目前日誌筆記的修改時間（ms；取不到為 0）。 */
-  journalMtime: () => number
   /** 有沒有可用的模型。 */
   hasModel: () => Promise<boolean>
   ask: (prompt: string) => Promise<string>
@@ -234,11 +254,10 @@ export function newTaskSentences(tasks: readonly string[], sent: ReadonlySet<str
  * 沒有日誌（或只有範本）回傳 empty、不動快取。沒設定模型或呼叫失敗存成 error（畫面退回最後 3 段原文）。
  */
 export async function runJournalDigest(deps: DigestDeps): Promise<DigestOutcome> {
-  const journalMtime = deps.journalMtime()
   const content = await deps.readJournal()
   const body = journalBody(content)
   if (!body) return { kind: 'empty' }
-  const base = { date: deps.date, path: deps.path, journalMtime }
+  const base = { date: deps.date, path: deps.path, fingerprint: digestFingerprint(content) }
 
   let reply: DigestReply
   let commander: DigestCommander
@@ -272,9 +291,10 @@ export async function runJournalDigest(deps: DigestDeps): Promise<DigestOutcome>
   return { kind: 'ok', entry, sentTasks: sent }
 }
 
-/** 日誌比整理時的版本新：標「有新內容」。 */
-export function isDigestStale(entry: DigestEntry | null | undefined, journalMtime: number): boolean {
-  return Boolean(entry && entry.kind === 'ok' && journalMtime > entry.journalMtime)
+/** 日誌正文和整理時不一樣：標「有新內容」。讀不到日誌、或舊快取沒有指紋時不標。 */
+export function isDigestStale(entry: DigestEntry | null | undefined, content: string | null | undefined): boolean {
+  if (!entry || entry.kind !== 'ok' || !entry.fingerprint || content == null) return false
+  return digestFingerprint(content) !== entry.fingerprint
 }
 
 // ---------- 去抖 ----------

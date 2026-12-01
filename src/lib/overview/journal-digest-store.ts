@@ -3,12 +3,12 @@
 // Fork（almanac ALMNC-113.2）：今日誌整理的畫面狀態與實際 I/O。
 // - load：打開總覽只讀本機快取，不重跑。
 // - refresh：「重新整理」按鈕與日誌存檔後 2 分鐘的去抖（JournalDigestService）都呼叫這裡；同一時間只跑一次。
-//   auto（去抖觸發）時，快取裡的整理已經涵蓋目前的日誌版本就不重跑。
+//   auto（去抖觸發）時，日誌正文和快取整理時一樣（digestFingerprint）就不重跑。
 // 依賴都在 refresh 裡延遲載入，總覽與測試不必載入模型、資料庫、收集。
 import { create } from 'zustand'
 import { readDigestCache, writeDigestCache, type DigestCacheRecord } from './journal-digest-cache'
 import {
-  DIGEST_COLLECT_PREFIX, normalizeSentence, runJournalDigest, sentenceKey, type DigestCommander, type DigestDeps, type DigestEntry,
+  DIGEST_COLLECT_PREFIX, digestFingerprint, normalizeSentence, runJournalDigest, sentenceKey, type DigestCommander, type DigestDeps, type DigestEntry,
 } from './journal-digest'
 
 export interface DigestLabels {
@@ -18,7 +18,7 @@ export interface DigestLabels {
 
 export interface DigestRefreshOptions {
   labels: DigestLabels
-  /** 去抖觸發：快取已涵蓋目前的日誌版本就不重跑。 */
+  /** 去抖觸發：日誌正文和快取整理時一樣就不重跑。 */
   auto?: boolean
 }
 
@@ -36,14 +36,12 @@ let inflight: Promise<void> | null = null
 
 async function defaultDeps(labels: DigestLabels, onSave: (entry: DigestEntry) => void): Promise<{ deps: DigestDeps, workspace: string, record: DigestCacheRecord }> {
   const [
-    { default: useSettingStore }, { default: useDailySettingsStore }, { default: useVaultIndexStore, waitForVaultIndexSettled }, { default: useCollectStore },
+    { default: useSettingStore }, { default: useDailySettingsStore }, { default: useCollectStore },
     { dailyNotePath, toDateKey }, { readNote }, { getEditorAISettings }, { askCollectModel }, { listAgentSettings },
   ] = await Promise.all([
-    import('@/stores/setting'), import('@/stores/daily-settings'), import('@/stores/vault-index'), import('@/stores/collect'),
+    import('@/stores/setting'), import('@/stores/daily-settings'), import('@/stores/collect'),
     import('@/lib/daily/format'), import('@/lib/daily/note-io'), import('@/lib/ai/utils'), import('@/lib/collect/ai'), import('@/db/agents'),
   ])
-  // ALMNC-117：啟動後索引還在掃時，日誌的修改時間還是 0；這時記下的版本會在索引掃完後被當成過時，一整理完就標「有新內容」。
-  await waitForVaultIndexSettled()
   const now = new Date()
   const workspace = useSettingStore.getState().workspacePath || ''
   await useDailySettingsStore.getState().initSettings()
@@ -57,7 +55,6 @@ async function defaultDeps(labels: DigestLabels, onSave: (entry: DigestEntry) =>
     date,
     path,
     readJournal: () => readNote(path),
-    journalMtime: () => useVaultIndexStore.getState().notes.get(path)?.mtime ?? 0,
     hasModel: async () => Boolean(await getEditorAISettings()),
     ask: prompt => askCollectModel(prompt, undefined, { silent: true }),
     commander: async () => {
@@ -111,7 +108,8 @@ const useJournalDigestStore = create<JournalDigestState>((set, get) => ({
       set({ running: true })
       try {
         const { deps, workspace, record } = await defaultDeps(options.labels, entry => set({ workspace, date: entry.date, entry }))
-        if (options.auto && record.entry?.kind === 'ok' && record.entry.path === deps.path && record.entry.journalMtime >= deps.journalMtime()) return
+        if (options.auto && record.entry?.kind === 'ok' && record.entry.path === deps.path && record.entry.fingerprint
+          && record.entry.fingerprint === digestFingerprint(await deps.readJournal())) return
         await runJournalDigest(deps)
       } catch (error) {
         console.warn('[journal-digest] refresh failed', error)

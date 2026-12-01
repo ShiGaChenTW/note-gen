@@ -7,7 +7,7 @@ import { indexNote } from '@/lib/vault-index/index-note'
 import { buildOverviewSchedule, buildOverviewTasks, summaryInput } from '@/lib/overview/overview'
 import type { TaskRef } from '@/lib/vault-index/index-core'
 import type { CalendarEvent } from '@/lib/today/today-model'
-import type { DigestEntry } from '@/lib/overview/journal-digest'
+import { digestFingerprint, type DigestEntry } from '@/lib/overview/journal-digest'
 
 vi.mock('@tauri-apps/plugin-store', () => ({
   Store: { load: async () => ({ get: async () => undefined, set: vi.fn(), save: vi.fn() }) },
@@ -33,7 +33,7 @@ const JOURNAL = [
   '晚上把週報素材整理了一半。',
 ].join('\n')
 
-function fixture({ userName = 'Scott', extraTasks = [] as string[], now = NOW, journalContent = JOURNAL as string | null, journalMtime = 1000 } = {}) {
+function fixture({ userName = 'Scott', extraTasks = [] as string[], now = NOW, journalContent = JOURNAL as string | null } = {}) {
   const tasks: TaskRef[] = collectTasks([indexNote('Daily/2026-12-01.md', [
     '- [ ] 回覆合約修改 📅 2026-11-28',
     '- [ ] 交 Q4 預算表初稿 📅 2026-12-01 ⏰ 15:00',
@@ -48,7 +48,7 @@ function fixture({ userName = 'Scott', extraTasks = [] as string[], now = NOW, j
   const schedule = buildOverviewSchedule({ now, dailyNote: null, tasks, events, proposals: [{ key: SLOT_KEY, title: '整理 Q4 欄位', time: '15:30' }] })
   const taskView = buildOverviewTasks(tasks, now)
   return {
-    now, tasks, todayPath: 'Daily/2026-12-01.md', journalContent, journalMtime, workspace: '/vault', userName, schedule, taskView,
+    now, tasks, todayPath: 'Daily/2026-12-01.md', journalContent, workspace: '/vault', userName, schedule, taskView,
     summary: summaryInput(schedule, taskView),
     status: { workbench: 4, sources: 5, projects: { active: 3, stale: 1, staleNames: ['報價單改版'] } },
     calendarAccess: 'granted',
@@ -71,7 +71,7 @@ const useJournalDigestStore = (await import('@/lib/overview/journal-digest-store
 const useHomeStore = (await import('@/stores/home')).default
 
 const DIGEST: DigestEntry = {
-  kind: 'ok', date: '2026-12-01', path: 'Daily/2026-12-01.md', journalMtime: 1000, at: new Date(2026, 11, 1, 14, 5).getTime(), commander: 'Mia',
+  kind: 'ok', date: '2026-12-01', path: 'Daily/2026-12-01.md', fingerprint: digestFingerprint(JOURNAL), at: new Date(2026, 11, 1, 14, 5).getTime(), commander: 'Mia',
   happened: ['跟設計組對齊了報價單欄位。', '週報素材整理了一半。'],
   pending: ['權限要不要分兩層還沒定。'],
 }
@@ -154,10 +154,22 @@ describe('總覽：今日誌整理', () => {
     expect(actions.refresh).not.toHaveBeenCalled()
   })
 
-  it('日誌比整理時間新：標「有新內容」', () => {
-    state.data = fixture({ journalMtime: 2000 })
+  it('日誌正文和整理時不一樣：標「有新內容」', () => {
+    state.data = fixture({ journalContent: `${JOURNAL}\n\n傍晚決定把發表會延到下週。` })
     renderV3(<TodayV3Screen />)
     expect(within(screen.getByRole('region', { name: '今日誌整理' })).getByText('有新內容')).toBeInTheDocument()
+  })
+
+  it('ALMNC-117：只改 frontmatter 或勾完成任務，不標「有新內容」', () => {
+    state.data = fixture({ journalContent: `---\nid: N-1\n---\n${JOURNAL}` })
+    const { unmount } = renderV3(<TodayV3Screen />)
+    expect(within(screen.getByRole('region', { name: '今日誌整理' })).queryByText('有新內容')).not.toBeInTheDocument()
+    unmount()
+    const withTask = `${JOURNAL}\n- [ ] 回覆設計組 📅 2026-12-01`
+    setDigest({ ...DIGEST, fingerprint: digestFingerprint(withTask) })
+    state.data = fixture({ journalContent: withTask.replace('- [ ] 回覆設計組 📅 2026-12-01', '- [x] 回覆設計組 📅 2026-12-01 ✅ 2026-12-01') })
+    renderV3(<TodayV3Screen />)
+    expect(within(screen.getByRole('region', { name: '今日誌整理' })).queryByText('有新內容')).not.toBeInTheDocument()
   })
 
   it('「重新整理」手動觸發（不是去抖的 auto）', async () => {
@@ -174,7 +186,7 @@ describe('總覽：今日誌整理', () => {
   })
 
   it('沒設定模型：一行小字說明，退回日誌最後 3 段原文', () => {
-    setDigest({ kind: 'error', reason: 'noModel', date: '2026-12-01', path: 'Daily/2026-12-01.md', journalMtime: 1000, at: 1 })
+    setDigest({ kind: 'error', reason: 'noModel', date: '2026-12-01', path: 'Daily/2026-12-01.md', fingerprint: digestFingerprint(JOURNAL), at: 1 })
     renderV3(<TodayV3Screen />)
     const section = screen.getByRole('region', { name: '今日誌整理' })
     expect(within(section).getByText('還沒設定模型，先顯示日誌最後 3 段原文。')).toBeInTheDocument()
@@ -183,7 +195,7 @@ describe('總覽：今日誌整理', () => {
   })
 
   it('呼叫失敗：說明原因，同樣退回原文', () => {
-    setDigest({ kind: 'error', reason: 'failed', date: '2026-12-01', path: 'Daily/2026-12-01.md', journalMtime: 1000, at: 1 })
+    setDigest({ kind: 'error', reason: 'failed', date: '2026-12-01', path: 'Daily/2026-12-01.md', fingerprint: digestFingerprint(JOURNAL), at: 1 })
     renderV3(<TodayV3Screen />)
     expect(screen.getByText('指揮官這次沒整理成功，先顯示日誌最後 3 段原文。')).toBeInTheDocument()
     expect(screen.getByRole('list', { name: '日誌最後 3 段原文' })).toHaveTextContent('晚上把週報素材整理了一半。')

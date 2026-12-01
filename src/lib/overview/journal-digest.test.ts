@@ -2,7 +2,7 @@
 // 像任務的句子送提案卡且同一句不重複、存檔後 2 分鐘去抖。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  createSaveDebouncer, DIGEST_DEBOUNCE_MS, digestCollectId, isDigestStale, journalBody, lastParagraphs, newTaskSentences,
+  createSaveDebouncer, DIGEST_DEBOUNCE_MS, digestCollectId, digestFingerprint, isDigestStale, journalBody, lastParagraphs, newTaskSentences,
   parseDigestReply, runJournalDigest, sentenceKey, type DigestDeps, type DigestEntry,
 } from './journal-digest'
 import { DIGEST_CACHE_KEY, readDigestCache, writeDigestCache } from './journal-digest-cache'
@@ -38,7 +38,6 @@ function fakeDeps(overrides: Partial<DigestDeps> = {}) {
     date: '2026-12-01',
     path: 'Daily/2026-12-01.md',
     readJournal: async () => JOURNAL,
-    journalMtime: () => 1000,
     hasModel: async () => true,
     ask: vi.fn(async () => REPLY),
     commander: async () => ({ id: 'agent-c', name: 'Mia' }),
@@ -94,7 +93,7 @@ describe('runJournalDigest', () => {
     const outcome = await runJournalDigest(deps)
     expect(outcome.kind).toBe('ok')
     expect(saved).toEqual([{
-      kind: 'ok', date: '2026-12-01', path: 'Daily/2026-12-01.md', journalMtime: 1000, at: 5000, commander: 'Mia',
+      kind: 'ok', date: '2026-12-01', path: 'Daily/2026-12-01.md', fingerprint: digestFingerprint(JOURNAL), at: 5000, commander: 'Mia',
       happened: ['跟設計組對了報價單欄位。', '把週報素材整理了一半。'], pending: ['權限要不要分兩層還沒定。'],
     }])
     const prompt = vi.mocked(deps.ask).mock.calls[0][0]
@@ -154,13 +153,25 @@ describe('runJournalDigest', () => {
 })
 
 describe('快取失效：有新內容', () => {
-  const ok: DigestEntry = { kind: 'ok', date: '2026-12-01', path: 'p', journalMtime: 1000, at: 2000, commander: 'Mia', happened: ['a'], pending: [] }
+  const ok: DigestEntry = { kind: 'ok', date: '2026-12-01', path: 'p', fingerprint: digestFingerprint(JOURNAL), at: 2000, commander: 'Mia', happened: ['a'], pending: [] }
 
-  it('日誌修改時間比整理時的新才標「有新內容」', () => {
-    expect(isDigestStale(ok, 1000)).toBe(false)
-    expect(isDigestStale(ok, 1001)).toBe(true)
-    expect(isDigestStale(null, 9999)).toBe(false)
-    expect(isDigestStale({ ...ok, kind: 'error', reason: 'failed' } as DigestEntry, 9999)).toBe(false)
+  it('ALMNC-117：比日誌正文，不比修改時間；正文不一樣才標「有新內容」', () => {
+    expect(isDigestStale(ok, JOURNAL)).toBe(false)
+    expect(isDigestStale(ok, `${JOURNAL}\n\n傍晚又開了一次會。`)).toBe(true)
+    expect(isDigestStale(null, 'x')).toBe(false)
+    expect(isDigestStale({ ...ok, kind: 'error', reason: 'failed' } as DigestEntry, 'x')).toBe(false)
+    // 讀不到日誌、舊快取沒有指紋：不確定就不標
+    expect(isDigestStale(ok, null)).toBe(false)
+    expect(isDigestStale({ ...ok, fingerprint: undefined }, 'x')).toBe(false)
+  })
+
+  it('ALMNC-117：frontmatter、標題、空白列、任務完成狀態（[x] 與 ✅ 日期）不算新內容', () => {
+    const base = '# 2026-12-01\n\n- [ ] 回覆設計組 📅 2026-12-01\n\n早上對了報價單。\n'
+    const fp = digestFingerprint(base)
+    expect(digestFingerprint(`---\nid: N-1\n---\n${base}\n\n## 晚上\n`)).toBe(fp)
+    expect(digestFingerprint(base.replace('- [ ] 回覆設計組 📅 2026-12-01', '- [x] 回覆設計組 📅 2026-12-01 ✅ 2026-12-01'))).toBe(fp)
+    expect(digestFingerprint(base.replace('回覆設計組', '回覆財務'))).not.toBe(fp)
+    expect(digestFingerprint(base.replace('早上對了報價單。', '早上對了合約。'))).not.toBe(fp)
   })
 
   it('本機快取只認這個工作區的今天；換天或換工作區當作沒有', () => {

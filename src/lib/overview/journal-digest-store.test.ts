@@ -2,26 +2,20 @@
 // 手動「重新整理」一定重跑、別台同步來的同一句提案不重複送、結果只寫本機快取（不寫筆記）。
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DIGEST_CACHE_KEY, readDigestCache, writeDigestCache } from './journal-digest-cache'
-import { digestCollectId, type DigestEntry } from './journal-digest'
+import { digestCollectId, digestFingerprint, type DigestEntry } from './journal-digest'
 
 const PATH = 'Daily/2026-12-01.md'
 const JOURNAL = '# 2026-12-01\n\n早上對了報價單。\n\n要記得回覆合約修改。\n'
 const io = vi.hoisted(() => ({
-  mtime: 1000,
   model: true as boolean,
   ask: vi.fn(async () => JSON.stringify({ happened: ['對了報價單。', '寫了日誌。', '開了會。'], pending: [], tasks: ['回覆合約修改'] })),
   readNote: vi.fn(async () => JOURNAL as string | null),
   addProposals: vi.fn(async () => {}),
   collectItems: [] as { id: string, proposals: { title: string }[] }[],
-  waitIndex: vi.fn(async () => {}),
 }))
 
 vi.mock('@/stores/setting', () => ({ default: { getState: () => ({ workspacePath: '/vault' }) } }))
 vi.mock('@/stores/daily-settings', () => ({ default: { getState: () => ({ dailyFolder: 'Daily', dailyPattern: 'YYYY-MM-DD', initSettings: async () => {} }) } }))
-vi.mock('@/stores/vault-index', () => ({
-  default: { getState: () => ({ notes: io.mtime ? new Map([[PATH, { mtime: io.mtime }]]) : new Map() }) },
-  waitForVaultIndexSettled: io.waitIndex,
-}))
 vi.mock('@/stores/collect', () => ({
   default: { getState: () => ({ items: io.collectItems, hydrate: async () => {}, addProposals: io.addProposals }) },
 }))
@@ -47,18 +41,16 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 11, 1, 14, 20))
   window.localStorage.removeItem(DIGEST_CACHE_KEY)
-  io.mtime = 1000
   io.model = true
   io.collectItems = []
   io.ask.mockClear()
-  io.readNote.mockClear()
+  io.readNote.mockReset().mockImplementation(async () => JOURNAL)
   io.addProposals.mockClear()
-  io.waitIndex.mockReset().mockImplementation(async () => {})
   useJournalDigestStore.setState({ workspace: '', date: '', entry: null, running: false })
 })
 
 function cached(entry: Partial<DigestEntry> = {}): DigestEntry {
-  return { kind: 'ok', date: '2026-12-01', path: PATH, journalMtime: 1000, at: 1, commander: 'Mia', happened: ['舊的'], pending: [], ...entry } as DigestEntry
+  return { kind: 'ok', date: '2026-12-01', path: PATH, fingerprint: digestFingerprint(JOURNAL), at: 1, commander: 'Mia', happened: ['舊的'], pending: [], ...entry } as DigestEntry
 }
 
 describe('journal digest store', () => {
@@ -70,15 +62,27 @@ describe('journal digest store', () => {
     expect(io.readNote).not.toHaveBeenCalled()
   })
 
-  it('去抖觸發：快取已涵蓋目前日誌版本就不重跑；日誌比較新才重跑', async () => {
+  it('去抖觸發：日誌正文和快取整理時一樣就不重跑；正文變了才重跑（ALMNC-117：比內容，不比修改時間）', async () => {
     writeDigestCache({ workspace: '/vault', date: '2026-12-01', entry: cached(), sent: [] })
     await useJournalDigestStore.getState().refresh({ labels, auto: true })
     expect(io.ask).not.toHaveBeenCalled()
 
-    io.mtime = 2000
+    // 只改 frontmatter（例如補 id）：修改時間變了，正文沒變，不重跑
+    io.readNote.mockResolvedValueOnce(`---\nid: N-1\n---\n${JOURNAL}`)
+    await useJournalDigestStore.getState().refresh({ labels, auto: true })
+    expect(io.ask).not.toHaveBeenCalled()
+
+    const changed = `${JOURNAL}\n下午又開了一次會。\n`
+    io.readNote.mockResolvedValue(changed)
     await useJournalDigestStore.getState().refresh({ labels, auto: true })
     expect(io.ask).toHaveBeenCalledOnce()
-    expect(useJournalDigestStore.getState().entry).toMatchObject({ kind: 'ok', journalMtime: 2000, commander: 'Mia' })
+    expect(useJournalDigestStore.getState().entry).toMatchObject({ kind: 'ok', fingerprint: digestFingerprint(changed), commander: 'Mia' })
+  })
+
+  it('舊版快取沒有指紋：去抖觸發時重跑一次補上', async () => {
+    writeDigestCache({ workspace: '/vault', date: '2026-12-01', entry: cached({ fingerprint: undefined }), sent: [] })
+    await useJournalDigestStore.getState().refresh({ labels, auto: true })
+    expect(io.ask).toHaveBeenCalledOnce()
   })
 
   it('手動重新整理一定重跑；結果寫進本機快取，像任務的句子送工作台（來自指揮官·今日誌整理）', async () => {
@@ -106,14 +110,6 @@ describe('journal digest store', () => {
     await useJournalDigestStore.getState().refresh({ labels })
     expect(io.ask).not.toHaveBeenCalled()
     expect(useJournalDigestStore.getState().entry).toMatchObject({ kind: 'error', reason: 'noModel' })
-  })
-
-  it('ALMNC-117：啟動後索引還在掃就按重新整理，等索引掃完再記日誌版本，不會一整理完就標「有新內容」', async () => {
-    io.mtime = 0
-    io.waitIndex.mockImplementation(async () => { io.mtime = 1000 })
-    await useJournalDigestStore.getState().refresh({ labels })
-    expect(io.waitIndex).toHaveBeenCalled()
-    expect(useJournalDigestStore.getState().entry).toMatchObject({ kind: 'ok', journalMtime: 1000 })
   })
 
   it('同一時間只跑一次', async () => {
