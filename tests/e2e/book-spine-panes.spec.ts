@@ -126,3 +126,65 @@ test('打開「點側欄筆記直接開新窗格」後，點側欄筆記會開�
   await expect(spines(page)).toHaveText(['原子習慣', '番茄鐘'])
   await expect(page.getByRole('textbox', { name: '標題', exact: true })).toHaveValue('番茄鐘')
 })
+
+// ALMNC-101 驗收 7：書背的底色、邊框、字色、強調色都取自目前主題的 token，亮色暗色各自正確。
+for (const theme of ['light', 'dark'] as const) {
+  test(`書背顏色跟隨主題（${theme === 'dark' ? '暗色' : '亮色'}）：底色、邊框、字色、強調色都取自主題 token`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme })
+    await page.evaluate(value => localStorage.setItem('theme', value), theme)
+    await page.reload()
+    await waitForMainBoot(page)
+    if (theme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+    else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
+
+    await openNote(page, '原子習慣')
+    await page.keyboard.press('Alt+Shift+KeyT')
+    await openNote(page, '番茄鐘')
+    await runPaletteCommand(page, '新增窗格')
+    await openNote(page, '卡片盒')
+    await expect(spines(page)).toHaveCount(3)
+    await spines(page).first().click()
+    await expect(page.locator('button[aria-label^="展開窗格："][aria-current="true"]')).toHaveCount(1)
+    // 滑鼠移開，避免 hover 樣式（hover:text-foreground）蓋過作用中的強調色
+    await page.mouse.move(1400, 600)
+    await page.waitForTimeout(400)
+
+    const colors = await page.evaluate(() => {
+      // 探針放在書背同一個容器裡，才會吃到 V3 外殼覆寫的 token
+      const probe = document.createElement('div')
+      document.querySelector('[data-book-spines]')!.append(probe)
+      const css = (cls: string, prop: 'backgroundColor' | 'color' | 'borderRightColor') => {
+        probe.className = cls
+        return getComputedStyle(probe)[prop]
+      }
+      const token = {
+        muted: css('bg-muted', 'backgroundColor'),
+        mutedFg: css('text-muted-foreground', 'color'),
+        border: css('border-r border-border', 'borderRightColor'),
+        background: css('bg-background', 'backgroundColor'),
+        primary: css('text-primary', 'color'),
+        foreground: css('text-foreground', 'color'),
+      }
+      probe.remove()
+      const collapsed = document.querySelector('button[aria-label^="展開窗格："]:not([aria-current])')!.parentElement!
+      const active = document.querySelector('button[aria-label^="展開窗格："][aria-current="true"]')!
+      const s = getComputedStyle(collapsed)
+      return {
+        token,
+        collapsed: { bg: s.backgroundColor, fg: s.color, border: s.borderRightColor },
+        activeTitle: getComputedStyle(active).color,
+        activeBg: getComputedStyle(active.parentElement!).backgroundColor,
+      }
+    })
+    expect(colors.collapsed.bg).toBe(colors.token.muted)
+    expect(colors.collapsed.fg).toBe(colors.token.mutedFg)
+    expect(colors.collapsed.border).toBe(colors.token.border)
+    expect(colors.activeBg).toBe(colors.token.background)
+    expect(colors.activeTitle).toBe(colors.token.primary)
+    // 主題真的生效：暗色的底色比字色暗、亮色相反
+    const lum = (rgb: string) => rgb.match(/\d+/g)!.slice(0, 3).map(Number).reduce((a, b) => a + b, 0)
+    if (theme === 'dark') expect(lum(colors.token.background)).toBeLessThan(lum(colors.token.foreground))
+    else expect(lum(colors.token.background)).toBeGreaterThan(lum(colors.token.foreground))
+    await page.screenshot({ path: test.info().outputPath(`spines-${theme}.png`) })
+  })
+}
