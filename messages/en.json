@@ -9063,6 +9063,19 @@
     "querying": "Querying the vault…",
     "usage": "{input} input / {output} output tokens"
   },
+  "uiSlots": {
+    "title": "Custom blocks (experimental)",
+    "setting": "Show a customizable OpenUI block on the overview and domain pages. Its content is stored in .notegen/slots in your vault.",
+    "heading": "Custom block",
+    "slots": {
+      "overview-below-status": "Overview custom block",
+      "domain-overview": "Domain overview custom block"
+    },
+    "error": "This block can't be shown: {detail}",
+    "reset": "Restore default",
+    "resetFailed": "Couldn't restore the default. Check that the vault is writable.",
+    "openFailed": "Couldn't open the link."
+  },
   "anywhere": {
     "palette": {
       "title": "Command palette",

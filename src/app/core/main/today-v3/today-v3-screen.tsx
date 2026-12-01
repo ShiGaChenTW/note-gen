@@ -28,6 +28,7 @@ import useHomeStore from '@/stores/home'
 import useThreadsStore from '@/stores/threads'
 import { useDecideActions } from '../decide/decide-parts'
 import { PageSurface } from '../page-ui'
+import { UiSlot } from '../ui-slots/ui-slot'
 import { useTodayActions } from '../today/use-today-actions'
 import { TodayComposer } from './composer'
 import { useDigestLabels } from './journal-digest-service'
@@ -383,6 +384,8 @@ export function TodayV3Screen() {
           <Digest data={data} openNote={openNote} />
           <Tasks data={data} busy={busy} toggleTask={toggleTask} />
           <Status data={data} />
+          {/* Fork（almanac ALMNC-110.1）：可自訂區塊，實驗旗標關閉時不畫。 */}
+          <UiSlot id="overview-below-status" labelClassName="px-1" />
         </div>
       </div>
       <TodayComposer />
