@@ -10,7 +10,7 @@ import { readNote } from '@/lib/daily/note-io'
 import {
   buildOverviewSchedule, buildOverviewTasks, projectHealth, SCHEDULE_LOOKAHEAD_DAYS, summaryInput,
 } from '@/lib/overview/overview'
-import { loadOverviewUserName } from '@/lib/overview/user-name'
+import { useUserNameStore } from '@/lib/overview/user-name'
 import { usePendingSlots } from '@/lib/timeslots/use-pending-slots'
 import type { CalendarEvent } from '@/lib/today/today-model'
 import type { TaskRef } from '@/lib/vault-index/index-core'
@@ -74,14 +74,11 @@ function useUpcomingCalendar(now: Date): { access: CalendarAccess | 'loading', e
   return state
 }
 
-/** 設定裡的使用者名稱（store.json 的 userName）；沒設定為空字串。 */
+/** 設定「你的名字」（store.json 的 userName）；沒設定為空字串。設定裡改了立刻反映（同一個 store）。 */
 function useUserName(): string {
-  const [name, setName] = useState('')
-  useEffect(() => {
-    let active = true
-    void loadOverviewUserName().then(value => { if (active) setName(value) })
-    return () => { active = false }
-  }, [])
+  const name = useUserNameStore(state => state.name)
+  const load = useUserNameStore(state => state.load)
+  useEffect(() => { void load() }, [load])
   return name
 }
 
