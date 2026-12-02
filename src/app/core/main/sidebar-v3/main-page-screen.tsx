@@ -2,7 +2,6 @@
 
 import { useUiV3 } from '@/lib/fork-ui'
 import { useMainPageOverlay } from '@/lib/sidebar-v3/main-page-overlay'
-import { JournalPage } from '../journal/journal-page'
 import { KnowledgePage } from '../knowledge/knowledge-page'
 import { TodosPage } from '../todos/todos-page'
 
@@ -12,7 +11,8 @@ export function MainPageScreen() {
   if (!v3) return null
 
   switch (page) {
-    case 'journal': return <JournalPage />
+    // ALMNC-119.3：日誌頁不蓋住編輯器，是編輯器左邊的一欄（page.tsx 的 JournalPanel）
+    case 'journal': return null
     case 'todos': return <TodosPage />
     case 'knowledge': return <KnowledgePage />
     default: return null

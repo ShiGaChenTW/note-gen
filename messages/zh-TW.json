@@ -9705,6 +9705,19 @@
       "empty": "這個資料夾還沒有筆記",
       "close": "關閉筆記清單"
     },
+    "journal": {
+      "close": "關閉日誌",
+      "newToday": "新增今天的日誌",
+      "calendar": "日誌月曆",
+      "list": "日誌清單",
+      "empty": "還沒有日誌",
+      "dayWithNote": "{date}，有日誌",
+      "missing": "{date} 還沒有日誌",
+      "create": "新增這天的日誌",
+      "today": "今天",
+      "yesterday": "昨天",
+      "tasks": "待辦 {done}/{total}"
+    },
     "rules": {
       "label": "規則",
       "text": "夥伴只能提案；寫入一律經過工作台。"

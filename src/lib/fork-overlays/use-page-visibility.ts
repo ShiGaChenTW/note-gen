@@ -27,5 +27,7 @@ export function useWorkspaceCovered() {
   const pages = usePageVisibility()
   const homeLoaded = useHomeStore(state => state.loaded)
   return isV3 && ((pages.home && homeLoaded) || pages.decide || pages.collect
-    || pages.inbox || pages.threads || pages.week || pages.promptLibrary || pages.researchMap || pages.mainPage !== null)
+    || pages.inbox || pages.threads || pages.week || pages.promptLibrary || pages.researchMap
+    // ALMNC-119.3：日誌頁是編輯器旁的清單欄，編輯器照常可用
+    || (pages.mainPage !== null && pages.mainPage !== 'journal'))
 }

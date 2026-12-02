@@ -9639,6 +9639,19 @@
       "empty": "No notes in this folder yet",
       "close": "Close note list"
     },
+    "journal": {
+      "close": "Close journal",
+      "newToday": "New entry for today",
+      "calendar": "Journal calendar",
+      "list": "Journal entries",
+      "empty": "No journal entries yet",
+      "dayWithNote": "{date}, has a journal entry",
+      "missing": "No journal entry for {date} yet",
+      "create": "Create an entry for this day",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "tasks": "Tasks {done}/{total}"
+    },
     "rules": {
       "label": "Rule",
       "text": "The Crew can only propose changes. Review them in the Workbench before they are written."
