@@ -4,8 +4,8 @@ import { create } from 'zustand'
 
 export const SIDEBAR_AGENTS_COLLAPSED_KEY = 'almanacSidebarAgentsCollapsed'
 export const SIDEBAR_VAULT_COLLAPSED_KEY = 'almanacSidebarVaultCollapsed'
-/** 方案 B：代理人區預設收合成一行，檔案樹預設展開。 */
-export const DEFAULT_AGENTS_COLLAPSED = true
+/** 夥伴方塊與檔案樹預設展開；收合夥伴區時仍保留對話入口。 */
+export const DEFAULT_AGENTS_COLLAPSED = false
 export const DEFAULT_VAULT_COLLAPSED = false
 
 export type SidebarSection = 'agents' | 'vault'

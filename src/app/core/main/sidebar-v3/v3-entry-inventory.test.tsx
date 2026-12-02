@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, screen, within } from '@testing-library/react'
-import { renderV3 } from '@/test/render-v3'
+import { act, cleanup, within } from '@testing-library/react'
+import { renderV3, screen } from '@/test/render-v3'
 import { useKnowledgeOverlay } from '@/lib/sidebar-v3/knowledge'
 import { useAnywhereStore } from '@/lib/anywhere/store'
 import useArticleStore from '@/stores/article'
 import useMocStore from '@/stores/moc'
 import useSettingStore from '@/stores/setting'
+import { DEFAULT_ROSTER } from '@/lib/agents/settings'
+import { indexNote } from '@/lib/vault-index/index-note'
+import useVaultIndexStore from '@/stores/vault-index'
+import useThreadsStore from '@/stores/threads'
 import { parseMoc } from '@/lib/moc/parse'
 import { V3_ENTRY_INVENTORY } from './v3-entry-inventory'
 
@@ -53,7 +57,9 @@ vi.mock('@/db/canvases', async (importOriginal) => ({
 
 vi.mock('@/db/agents', () => ({
   ensureDefaultRoster: vi.fn(async () => []),
-  listAgentSettings: vi.fn(async () => []),
+  listAgentSettings: vi.fn(async () => [...DEFAULT_ROSTER].reverse().map((agent, index) => ({
+    ...agent, id: agent.role, createdAt: index, updatedAt: index,
+  }))),
 }))
 
 vi.mock('@/hooks/use-workspace-display-name', () => ({
@@ -123,6 +129,9 @@ describe('V3 entry inventory', () => {
 
   afterEach(() => {
     cleanup()
+    useVaultIndexStore.getState().reset('')
+    useThreadsStore.getState().hide()
+    useSettingStore.setState({ workspacePath: '' })
     useSettingStore.setState({ almanacResearchMapV1: false })
     useMocStore.setState({ mocs: [], loaded: false })
     useKnowledgeOverlay.setState({ visible: false, tab: 'timeline' })
@@ -140,6 +149,40 @@ describe('V3 entry inventory', () => {
     expect(getAccessibleLabels('button', nav)).toEqual([
       ...V3_ENTRY_INVENTORY.mainNav,
     ])
+  })
+
+  it('夥伴列先放對話，再依角色排序；點對話後標示目前頁面', async () => {
+    const { user } = renderV3(<SidebarV3 />)
+    const row = within(screen.getByRole('region', { name: '夥伴' })).getByRole('list')
+    await within(row).findByRole('button', { name: 'Nora · 研究員' })
+    expect(getAccessibleLabels('button', row)).toEqual([...V3_ENTRY_INVENTORY.companionRow])
+
+    const chat = within(row).getByRole('button', { name: '對話' })
+    await user.click(chat)
+    expect(chat).toHaveAttribute('aria-current', 'page')
+    expect(useThreadsStore.getState().visible).toBe(true)
+    expect(within(screen.getByRole('navigation', { name: '主要導覽' })).queryByRole('button', { current: 'page' })).toBeNull()
+  })
+
+  it('待辦事項徽章只計未完成的索引任務，檔案樹標題沿用筆記庫名稱', () => {
+    const note = indexNote('測試.md', '- [ ] 第一件\n- [x] 已完成\n- [ ] 第二件', 1)
+    useVaultIndexStore.getState().replaceAll(new Map([[note.path, note]]))
+    useSettingStore.setState({ workspacePath: '/Users/scottchen/我的專案筆記庫' })
+    renderV3(<SidebarV3 />)
+
+    const nav = screen.getByRole('navigation', { name: '主要導覽' })
+    const todos = within(nav).getByRole('button', { name: '待辦事項 2 項未完成' })
+    expect(within(todos).getByText('2')).toBeVisible()
+    expect(screen.getByRole('region', { name: '我的專案筆記庫' })).toBeVisible()
+  })
+
+  it('從命令面板選擇開啟整理後回到既有的整理頁', async () => {
+    useAnywhereStore.setState({ paletteOpen: true })
+    const { user } = renderV3(<><AnywhereCommandPalette /><KnowledgeScreen /></>)
+
+    await user.type(await screen.findByRole('combobox'), '整理')
+    await user.click(await screen.findByRole('option', { name: '開啟整理' }))
+    expect(screen.getByRole('region', { name: '整理' })).toBeVisible()
   })
 
   it('整理頁面分頁與清單完全一致且保留畫布分頁', () => {
@@ -203,6 +246,23 @@ describe('V3 entry inventory', () => {
 
     expect(seen.size).toBe(V3_ENTRY_INVENTORY.commandPalette.length)
     expect(seen).toEqual(new Set(V3_ENTRY_INVENTORY.commandPalette))
+  })
+
+  it('即時頁面指令預設隱藏，開啟實驗旗標後可從命令面板打開', async () => {
+    useAnywhereStore.setState({ paletteOpen: true })
+    const { user } = renderV3(<AnywhereCommandPalette />)
+    await user.type(screen.getByRole('combobox'), '即時頁面')
+    expect(screen.queryByRole('option', { name: '即時頁面（實驗）' })).not.toBeInTheDocument()
+
+    const [name] = V3_ENTRY_INVENTORY.experimentalCommandPalette
+    try {
+      act(() => useSettingStore.setState({ almanacLivePagesV1: true }))
+      expect(getAccessibleLabels('option')).toEqual([name])
+      await user.click(screen.getByRole('option', { name }))
+      expect(await screen.findByRole('dialog', { name })).toBeInTheDocument()
+    } finally {
+      act(() => useSettingStore.setState({ almanacLivePagesV1: false }))
+    }
   })
 
   it('領域頁的操作按鈕與清單完全一致（ALMNC-96.3）', () => {

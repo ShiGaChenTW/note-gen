@@ -19,7 +19,7 @@ function Probe({ onMenuSelect }: { onMenuSelect: () => void }) {
   return (
     <div>
       <span>{isV3 ? 'v3-on' : 'v3-off'}</span>
-      <span>{t('nav.today')}</span>
+      <span>{t('nav.overview')}</span>
       <Popover>
         <PopoverTrigger asChild>
           <Button type="button">打開氣泡</Button>

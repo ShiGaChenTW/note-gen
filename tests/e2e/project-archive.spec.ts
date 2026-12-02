@@ -52,7 +52,7 @@ test('結束專案：專案筆記封存、知識筆記不動、從進行中清�
   await page.reload()
   await waitForMainBoot(page)
 
-  await page.getByRole('navigation', { name: '主要導覽' }).getByRole('button', { name: '對話', exact: true }).click()
+  await page.getByRole('region', { name: '夥伴' }).getByRole('button', { name: '對話', exact: true }).click()
   const list = page.getByRole('list', { name: '對話串' })
   await expect(list.getByRole('button', { name: /電子紙排版討論/ })).toBeVisible()
 

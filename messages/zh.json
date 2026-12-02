@@ -9038,6 +9038,44 @@
     },
     "pending": "还有 {count} 则提案待决定"
   },
+  "livePages": {
+    "title": "即时页面（实验）",
+    "setting": "在命令面板启用即时页面。",
+    "intro": "输入需求让 AI 生成页面，或粘贴 OpenUI Lang 预览。",
+    "instruction": "页面需求",
+    "generate": "生成",
+    "cancel": "停止",
+    "source": "OpenUI Lang 源代码",
+    "example": "加载示例",
+    "preview": "预览",
+    "pageName": "页面名称",
+    "save": "保存新页面",
+    "saved": "已保存 {name}",
+    "savedPages": "已保存的页面",
+    "choosePage": "选择页面",
+    "open": "打开页面",
+    "close": "关闭",
+    "noModel": "请先配置主要模型，或粘贴 OpenUI Lang 手动预览。",
+    "generating": "正在生成页面…",
+    "generationError": "页面生成失败，请重试或手动粘贴代码。",
+    "vaultError": "无法访问页面。请确认笔记库可读写，且名称有效、未被使用。",
+    "previewError": "无法预览：{detail}",
+    "querying": "正在查询笔记库…",
+    "usage": "输入 {input}／输出 {output} tokens"
+  },
+  "uiSlots": {
+    "title": "可自定义区块（实验）",
+    "setting": "在总览与领域页留一块可自定义区块（OpenUI），内容存在笔记库的 .notegen/slots。",
+    "heading": "自定义区块",
+    "slots": {
+      "overview-below-status": "总览自定义区块",
+      "domain-overview": "领域总览自定义区块"
+    },
+    "error": "这个区块无法显示：{detail}",
+    "reset": "恢复默认",
+    "resetFailed": "无法恢复默认，请确认笔记库可写入。",
+    "openFailed": "无法打开链接。"
+  },
   "anywhere": {
     "palette": {
       "title": "命令面板",
@@ -9069,6 +9107,10 @@
       "overview": {
         "title": "打开总览",
         "keywords": "overview,home,总览,今天,首页"
+      },
+      "organize": {
+        "title": "打开整理",
+        "keywords": "organize,整理"
       },
       "collect": {
         "title": "打开资料源",
@@ -9113,6 +9155,10 @@
       "readLater": {
         "title": "打开稍后读清单",
         "keywords": "read later,article,稍后读,文章,电子纸"
+      },
+      "livePages": {
+        "title": "即时页面（实验）",
+        "keywords": "openui,live page,即時頁面,即时页面"
       },
       "newCanvas": {
         "title": "新建画布",
@@ -9337,7 +9383,7 @@
     },
     "schedule": {
       "label": "行程",
-      "plan": "计划",
+      "openCalendar": "日历",
       "tomorrow": "明天",
       "calendar": "日历 · 只读",
       "empty": "今天接下来没有行程。"
@@ -9381,7 +9427,7 @@
     }
   },
   "week": {
-    "title": "计划",
+    "title": "日历",
     "subtitle": "{range} · {week}",
     "previous": "上一周",
     "next": "下一周",
@@ -9421,16 +9467,25 @@
     "search": "搜索或下指令",
     "mainSection": "主要",
     "count": "{count} 件",
+    "todoCount": "{count} 项未完成",
+    "comingSoon": "即将推出",
     "nav": {
-      "today": "总览",
-      "decide": "工作台",
-      "collect": "资料源",
-      "threads": "对话",
-      "knowledge": "整理",
-      "plan": "计划"
+      "overview": "总览",
+      "workbench": "工作台",
+      "calendar": "日历",
+      "journal": "日志",
+      "todos": "待办事项",
+      "knowledge": "知识"
     },
     "agents": {
       "title": "伙伴",
+      "chat": "对话",
+      "initials": {
+        "commander": "指",
+        "secretary": "秘",
+        "researcher": "研",
+        "expert": "专"
+      },
       "running": "{count} 执行中",
       "add": "新增伙伴",
       "addFirst": "新增第一位伙伴"

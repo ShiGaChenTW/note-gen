@@ -254,6 +254,7 @@ test('秘書時段提案在行程區按「接受」：工作台件數與狀態�
   // 工作台審核＝日誌裡的 3 個任務（日程）＋秘書的 1 個時段提案。任務稍後才進審核清單，所以斷言完整數字，等它落定。
   await expect(nav.getByRole('button', { name: '工作台 4 件', exact: true })).toBeVisible()
   await expect(status.getByRole('button', { name: '工作台 4 件待審核', exact: true })).toBeVisible()
+  await expect(nav.getByRole('button', { name: '待辦事項 3 項未完成', exact: true })).toBeVisible()
 
   const schedule = screen.getByRole('list', { name: '行程' })
   await expect(schedule.getByRole('listitem').filter({ hasText: SLOT_TASK })).toContainText('提案 · 秘書')

@@ -2,6 +2,7 @@
 // 整理的「標籤」分頁點專案標籤看得到那篇日誌、今天的待辦看得到任務；說了不存在的專案就不掛。
 // AI 回應用 mockIPC 固定內容：第一次串流請求回 schedule_add_task 工具呼叫，拿到工具結果後回一句確認。
 import { expect, test, type Page } from '@playwright/test'
+import { openOrganize } from './open-organize'
 import { setupTauriMock, waitForMainBoot, type TauriMockController } from './tauri-mock'
 
 let mock: TauriMockController
@@ -96,7 +97,7 @@ test('秘書新增任務時指定現有專案：任務掛上專案標籤，標�
   expect(mock.readVaultFile(taskFile)).toMatch(new RegExp(`- \\[ \\] ${TASK_TITLE} 📅 \\d{4}-\\d{2}-\\d{2} #${PROJECT}`))
 
   // 整理 → 標籤：專案標籤底下看得到這篇日誌
-  await page.getByRole('navigation', { name: '主要導覽' }).getByRole('button', { name: '整理', exact: true }).click()
+  await openOrganize(page)
   const knowledge = page.getByRole('region', { name: '整理' })
   await knowledge.getByRole('tab', { name: '標籤', exact: true }).click()
   const tagTree = knowledge.getByRole('tree')

@@ -9104,6 +9104,44 @@
     },
     "pending": "還有 {count} 則提案待決定"
   },
+  "livePages": {
+    "title": "即時頁面（實驗）",
+    "setting": "在命令面板啟用即時頁面。",
+    "intro": "輸入需求讓 AI 產生頁面，或貼上 OpenUI Lang 預覽。",
+    "instruction": "頁面需求",
+    "generate": "產生",
+    "cancel": "停止",
+    "source": "OpenUI Lang 原始碼",
+    "example": "載入範例",
+    "preview": "預覽",
+    "pageName": "頁面名稱",
+    "save": "儲存新頁面",
+    "saved": "已儲存 {name}",
+    "savedPages": "已儲存的頁面",
+    "choosePage": "選擇頁面",
+    "open": "開啟頁面",
+    "close": "關閉",
+    "noModel": "請先設定主要模型，或貼上 OpenUI Lang 手動預覽。",
+    "generating": "正在產生頁面…",
+    "generationError": "頁面產生失敗，請重試或手動貼上程式。",
+    "vaultError": "無法存取頁面。請確認筆記庫可讀寫，且名稱有效、未被使用。",
+    "previewError": "無法預覽：{detail}",
+    "querying": "正在查詢筆記庫…",
+    "usage": "輸入 {input}／輸出 {output} tokens"
+  },
+  "uiSlots": {
+    "title": "可自訂區塊（實驗）",
+    "setting": "在總覽與領域頁留一塊可自訂區塊（OpenUI），內容存在筆記庫的 .notegen/slots。",
+    "heading": "自訂區塊",
+    "slots": {
+      "overview-below-status": "總覽自訂區塊",
+      "domain-overview": "領域總覽自訂區塊"
+    },
+    "error": "這個區塊無法顯示：{detail}",
+    "reset": "回到預設",
+    "resetFailed": "無法回到預設，請確認筆記庫可寫入。",
+    "openFailed": "無法開啟連結。"
+  },
   "anywhere": {
     "palette": {
       "title": "命令面板",
@@ -9135,6 +9173,10 @@
       "overview": {
         "title": "開啟總覽",
         "keywords": "overview,home,總覽,今天,首頁"
+      },
+      "organize": {
+        "title": "開啟整理",
+        "keywords": "organize,整理"
       },
       "collect": {
         "title": "開啟資料源",
@@ -9179,6 +9221,10 @@
       "readLater": {
         "title": "開啟稍後讀清單",
         "keywords": "read later,article,稍後讀,文章,電子紙"
+      },
+      "livePages": {
+        "title": "即時頁面（實驗）",
+        "keywords": "openui,live page,即時頁面,即时页面"
       },
       "newCanvas": {
         "title": "新增畫布",
@@ -9403,7 +9449,7 @@
     },
     "schedule": {
       "label": "行程",
-      "plan": "計畫",
+      "openCalendar": "行事曆",
       "tomorrow": "明天",
       "calendar": "行事曆 · 唯讀",
       "empty": "今天接下來沒有行程。"
@@ -9447,7 +9493,7 @@
     }
   },
   "week": {
-    "title": "計畫",
+    "title": "行事曆",
     "subtitle": "{range} · {week}",
     "previous": "上一週",
     "next": "下一週",
@@ -9487,16 +9533,25 @@
     "search": "搜尋或下指令",
     "mainSection": "主要",
     "count": "{count} 件",
+    "todoCount": "{count} 項未完成",
+    "comingSoon": "即將推出",
     "nav": {
-      "today": "總覽",
-      "decide": "工作台",
-      "collect": "資料源",
-      "threads": "對話",
-      "knowledge": "整理",
-      "plan": "計畫"
+      "overview": "總覽",
+      "workbench": "工作台",
+      "calendar": "行事曆",
+      "journal": "日誌",
+      "todos": "待辦事項",
+      "knowledge": "知識"
     },
     "agents": {
       "title": "夥伴",
+      "chat": "對話",
+      "initials": {
+        "commander": "指",
+        "secretary": "秘",
+        "researcher": "研",
+        "expert": "專"
+      },
       "running": "{count} 執行中",
       "add": "新增夥伴",
       "addFirst": "新增第一位夥伴"
