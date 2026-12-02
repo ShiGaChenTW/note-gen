@@ -82,7 +82,17 @@ export interface TauriMockController {
   ) => Promise<{ ok: boolean; result?: unknown; error?: unknown }>
   isLocalMcpReady: () => boolean
   getUnhandledCommands: () => string[]
+  /**
+   * 瀏覽器分頁的原生 webview 指令（browser_*，ALMNC-97.6）依呼叫順序的紀錄。
+   * mock 不會真的開網頁：browser_create／navigate 只記下網址，browser_get_url 回傳它，其他回 null。
+   */
+  getBrowserCalls: () => BrowserCall[]
   dispose: () => void
+}
+
+export interface BrowserCall {
+  cmd: string
+  args: Record<string, unknown>
 }
 
 const BASE_DIRECTORY_SUBDIR: Record<number, string> = {
@@ -439,6 +449,8 @@ export async function setupTauriMock(page: Page, options: TauriMockOptions = {})
   const httpResponses = new Map<number, Uint8Array>()
   let nextHttpRid = 9000
   const unhandledCommands = new Set<string>()
+  const browserCalls: BrowserCall[] = []
+  const browserUrls = new Map<string, string>()
   const dialogResults: Record<'open' | 'save', Array<string | null>> = { open: [], save: [] }
   const pendingMcpRequests = new Map<string, PendingMcpResolver>()
 
@@ -612,6 +624,16 @@ export async function setupTauriMock(page: Page, options: TauriMockOptions = {})
 
   const handleTauriInvoke = async (cmd: string, args: unknown): Promise<unknown> => {
     const payload = (args && typeof args === 'object' ? args : {}) as Record<string, unknown>
+
+    if (cmd.startsWith('browser_')) {
+      browserCalls.push({ cmd, args: { ...payload } })
+      const tabId = String(payload.tabId ?? '')
+      if ((cmd === 'browser_create' || cmd === 'browser_navigate') && typeof payload.url === 'string') browserUrls.set(tabId, payload.url)
+      if (cmd === 'browser_close') browserUrls.delete(tabId)
+      if (cmd === 'browser_get_url') return browserUrls.get(tabId) ?? ''
+      if (cmd === 'browser_history_state') return { canGoBack: false, canGoForward: false }
+      return null
+    }
 
     // SQL plugin
     if (cmd === 'plugin:sql|load') {
@@ -1351,6 +1373,9 @@ export async function setupTauriMock(page: Page, options: TauriMockOptions = {})
     },
     getUnhandledCommands() {
       return [...unhandledCommands]
+    },
+    getBrowserCalls() {
+      return browserCalls.map(call => ({ cmd: call.cmd, args: { ...call.args } }))
     },
     dispose() {
       for (const db of dbs.values()) {
