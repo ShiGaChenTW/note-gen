@@ -347,6 +347,7 @@
     "taskStale": "{name} changed elsewhere. Refresh and try again.",
     "writeFailed": "Couldn’t save",
     "taskDoneNext": "Done. Next one {date} ({name})",
+    "taskRescheduled": "Moved to {date}, saved to {name}",
     "noDate": "no date",
     "calendarNav": {
       "open": "Daily note calendar",
@@ -9315,6 +9316,36 @@
   },
   "dateNavigation": {
     "weekNumber": "W{week}"
+  },
+  "todosV3": {
+    "title": "To-dos",
+    "subtitle": "{count} open",
+    "subtitleOverdue": "{count} open, {overdue} overdue",
+    "search": "Search tasks",
+    "showDone": "Show completed",
+    "list": "Task list",
+    "groups": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "week": "Next 7 days",
+      "later": "Later",
+      "none": "No date",
+      "done": "Completed"
+    },
+    "open": "Open the note containing “{title}”",
+    "changeDate": "Change date of “{title}”",
+    "setDate": "Set date",
+    "picker": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "nextMonday": "Next Monday",
+      "calendar": "Pick a date"
+    },
+    "loading": "Building the task index…",
+    "empty": "No open tasks.",
+    "emptyDone": "No matching tasks.",
+    "emptySearch": "No tasks match “{query}”.",
+    "doneHidden": "{count} more completed tasks not shown"
   },
   "todayV3": {
     "title": "Overview",
