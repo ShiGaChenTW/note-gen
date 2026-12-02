@@ -728,6 +728,14 @@
             "stack": "Top stack",
             "fan": "Diagonal stack"
           }
+        },
+        "sidebarStyle": {
+          "title": "Sidebar style",
+          "desc": "Compact keeps navigation labels; Icon rail + panel gives the file tree the full height.",
+          "options": {
+            "compact": "Compact",
+            "rail": "Icon rail + panel"
+          }
         }
       },
       "tools": {
@@ -9258,6 +9266,7 @@
       "title": "The Crew",
       "running": "{count} running",
       "add": "Add crew member",
+      "more": "More teammates",
       "addFirst": "Add your first crew member"
     },
     "vault": "MyVault",

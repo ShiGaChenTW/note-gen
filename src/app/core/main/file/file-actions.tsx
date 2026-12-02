@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * persistentNew（Fork almanac ALMNC-79.3，V3 側欄）：「新增筆記」用「＋」常駐，其他動作滑過區段或鍵盤進來時才出現。
+ * ALMNC-104：沒出現時不佔寬度，筆記庫名稱不會被看不見的按鈕擠成「我的…」。
  * 不給時維持原本四顆並排。
  */
 export function FileActions({ persistentNew = false }: { persistentNew?: boolean } = {}) {
@@ -46,7 +47,7 @@ export function FileActions({ persistentNew = false }: { persistentNew?: boolean
           onClick={debounceNewFile}
           side="bottom"
         />
-        <div className={cn('flex items-center gap-1', persistentNew && 'opacity-0 transition-opacity duration-100 group-hover/section:opacity-100 focus-within:opacity-100')}>
+        <div className={cn('flex items-center gap-1', persistentNew && 'max-w-0 overflow-hidden opacity-0 transition-opacity duration-100 group-hover/section:max-w-40 group-hover/section:opacity-100 focus-within:max-w-40 focus-within:opacity-100')}>
         <TooltipButton
           icon={<FolderPlus className="h-4 w-4" />}
           tooltipText={t('newFolder')}

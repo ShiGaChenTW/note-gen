@@ -21,6 +21,8 @@ import { MainStatusBar, WorkspaceCoveredContext } from './main-status-bar'
 import { RightSidebarCollapsedContext } from './right-sidebar-visibility'
 import { ForkServices } from './fork-services'
 import { measurePageBox, pageBoxStyle, samePageBox, type PageBox } from './page-box'
+import { useSidebarStyleStore } from '@/stores/sidebar-style'
+import { sidebarWidthSpec } from '@/lib/sidebar-v3/width'
 
 // Fork（almanac ALMNC-56.3 P02）：拖分隔線、縮放視窗時 ResizableWrapper 會更新尺寸 state；
 // 各面板內容不吃 props，用 memo 擋住，外層重繪時不連帶重繪整個 app。
@@ -71,9 +73,6 @@ function getDefaultLayout(layoutKey: string) {
   }
 }
 
-const V3_LEFT_WIDTH_KEY = 'almanac:left-sidebar-width'
-const V3_LEFT_MIN_PX = 200
-const V3_LEFT_MAX_PX = 400
 
 function ResizableWrapper() {
   // Fork（almanac ALMNC-56.3 P02）：只取用到的欄位；取整個 store 時，側欄任何欄位一變（分頁、搜尋字…）整個 app 都重繪。
@@ -100,8 +99,18 @@ function ResizableWrapper() {
   const centerPanelVisible = preferredCenterPanelVisible || temporaryCenterPanel
   const workspaceCovered = useWorkspaceCovered()
   const MIN_LEFT_SIDEBAR_WIDTH_PX = 240 // Fork：原本 320；almanac v5 規格 240px
-  // Fork（almanac ALMNC-62）：v3 左欄改成可拖曳（200–400 px），寬度記在 localStorage
-  const [v3LeftWidth] = useState(() => readStoredWidth(V3_LEFT_WIDTH_KEY, MIN_LEFT_SIDEBAR_WIDTH_PX, V3_LEFT_MIN_PX, V3_LEFT_MAX_PX))
+  // Fork（almanac ALMNC-62、104.3）：v3 左欄可拖曳，寬度記在 localStorage；精簡單欄與圖示列＋面板各記各的（lib/sidebar-v3/width）。
+  const sidebarStyle = useSidebarStyleStore(state => state.style)
+  const v3Width = sidebarWidthSpec(sidebarStyle)
+  const [v3LeftWidth] = useState(() => readStoredWidth(v3Width.key, v3Width.fallback, v3Width.min, v3Width.max))
+  // 切換樣式時，在這次 render 就先讀好新樣式上次的寬度：面板會先依新的最小／最大寬度夾一次並觸發 onResize，
+  // 那次不能寫回紀錄（例如 240 被夾成 248 會蓋掉圖示列原本記的 300），等 resize 到目標寬度後才恢復記錄。
+  const previousStyleRef = useRef(sidebarStyle)
+  const pendingLeftWidthRef = useRef<number | null>(null)
+  if (previousStyleRef.current !== sidebarStyle) {
+    previousStyleRef.current = sidebarStyle
+    pendingLeftWidthRef.current = readStoredWidth(v3Width.key, v3Width.fallback, v3Width.min, v3Width.max)
+  }
   const MIN_RIGHT_SIDEBAR_WIDTH_PX = 280
   const MIN_EDITOR_WIDTH_PX = 400
   const [minLeftSidebarSize, setMinLeftSidebarSize] = useState(24)
@@ -179,6 +188,15 @@ function ResizableWrapper() {
     window.addEventListener('resize', calculateMinSizes)
     return () => window.removeEventListener('resize', calculateMinSizes)
   }, [centerPanelVisible, leftSidebarVisible, rightSidebarVisible])
+
+  // ALMNC-104.3：切換側欄樣式後把左欄調到新樣式上次的寬度（收合中就不動，展開時面板會自己夾進新範圍）。
+  useEffect(() => {
+    const target = pendingLeftWidthRef.current
+    if (target === null) return
+    const panel = leftPanelRef.current
+    if (panel && !panel.isCollapsed()) panel.resize(`${target}px`)
+    pendingLeftWidthRef.current = null
+  }, [sidebarStyle])
 
   // 当面板可见性变化时，控制面板的折叠和展开
   useEffect(() => {
@@ -279,14 +297,14 @@ function ResizableWrapper() {
         id="left"
         panelRef={leftPanelRef}
         defaultSize={isV3 ? `${v3LeftWidth}px` : `${leftLayoutSize}%`}
-        minSize={isV3 ? `${V3_LEFT_MIN_PX}px` : `${minLeftSidebarSize}%`}
-        maxSize={isV3 ? `${V3_LEFT_MAX_PX}px` : undefined}
+        minSize={isV3 ? `${v3Width.min}px` : `${minLeftSidebarSize}%`}
+        maxSize={isV3 ? `${v3Width.max}px` : undefined}
         collapsible={true}
         collapsedSize="0%"
         onResize={(size) => {
           setLeftPanelCollapsed(size.asPercentage < 0.1)
           setLeftPanelWidth(Math.round(size.inPixels))
-          if (isV3 && size.inPixels >= V3_LEFT_MIN_PX - 1) storeWidth(V3_LEFT_WIDTH_KEY, size.inPixels)
+          if (isV3 && pendingLeftWidthRef.current === null && size.inPixels >= v3Width.min - 1) storeWidth(v3Width.key, size.inPixels)
         }}
       >
         <LeftSidebarPanel />

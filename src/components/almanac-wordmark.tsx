@@ -1,20 +1,27 @@
 // Fork（almanac ALMNC-62）：Almanac Notes 字標。文字已轉外框（Inter Tight 500／300），
 // 來源 almanac/2026-11-23_proposal_logo/final/logo/almanac-wordmark-*.svg（build.py 產生）。
 // 字跟著 currentColor，「Notes」用 text-faint，勾用品牌色，深淺色主題自動切換。
+// ALMNC-104：markOnly 只畫勾形標誌（窄側欄、圖示列）；monochrome 讓勾也用 currentColor（側欄不用品牌色）。
 import { useId } from 'react'
 import { cn } from '@/lib/utils'
 
-export function AlmanacWordmark({ className, title = 'Almanac Notes' }: { className?: string; title?: string }) {
+export function AlmanacWordmark({ className, title = 'Almanac Notes', markOnly = false, monochrome = false }: {
+  className?: string
+  title?: string
+  markOnly?: boolean
+  monochrome?: boolean
+}) {
   const clip = useId()
   return (
-    <svg viewBox="0 0 661.18 82.21" role="img" aria-label={title} className={cn('h-4 w-auto shrink-0', className)}>
+    <svg viewBox={markOnly ? '0 0 72.72 82.21' : '0 0 661.18 82.21'} role="img" aria-label={title} className={cn('h-4 w-auto shrink-0', className)}>
       <defs>
         <clipPath id={clip}><rect x="0" y="0" width="1024" height="702" /></clipPath>
       </defs>
       <g transform="translate(-62.42 -55.10) scale(0.19146)">
-        <path className="text-brand" d="M407.1 546L482 626L586.9 482" fill="none" stroke="currentColor" strokeWidth="38" strokeLinejoin="miter" />
+        <path className={monochrome ? undefined : 'text-brand'} d="M407.1 546L482 626L586.9 482" fill="none" stroke="currentColor" strokeWidth="38" strokeLinejoin="miter" />
         <path clipPath={`url(#${clip})`} d="M334 742L512 322L690 742" fill="none" stroke="currentColor" strokeWidth="46" strokeLinejoin="bevel" />
       </g>
+      {!markOnly && <>
       <g fill="currentColor">
         <path transform="translate(72.72 79.30) scale(0.04883 -0.04883)" d="M320 1490V0H104V1490Z" />
         <path transform="translate(90.93 79.30) scale(0.04883 -0.04883)" d="M104 0V1118H311V934H326Q361 1027 440.5 1079.5Q520 1132 630 1132Q742 1132 817.5 1079.5Q893 1027 930 934H942Q982 1025 1069.0 1078.5Q1156 1132 1276 1132Q1428 1132 1525.0 1036.5Q1622 941 1622 749V0H1404V729Q1404 843 1342.0 893.5Q1280 944 1194 944Q1088 944 1029.5 878.5Q971 813 971 713V0H753V743Q753 834 697.0 889.0Q641 944 550 944Q488 944 435.5 911.5Q383 879 351.5 821.5Q320 764 320 689V0Z" />
@@ -30,6 +37,7 @@ export function AlmanacWordmark({ className, title = 'Almanac Notes' }: { classN
         <path transform="translate(559.90 79.30) scale(0.04883 -0.04883)" d="M591 -24Q435 -24 320.0 49.5Q205 123 143.0 253.0Q81 383 81 552Q81 721 142.5 852.0Q204 983 314.0 1058.0Q424 1133 569 1133Q659 1133 744.0 1099.5Q829 1066 897.0 998.0Q965 930 1004.0 825.5Q1043 721 1043 577V519H170V633H973L914 589Q914 711 872.5 807.0Q831 903 754.0 959.0Q677 1015 569 1015Q462 1015 381.0 958.5Q300 902 255.5 808.5Q211 715 211 604V537Q211 403 257.5 303.5Q304 204 389.5 149.0Q475 94 591 94Q670 94 730.0 119.0Q790 144 831.0 186.5Q872 229 893 279L1016 238Q990 168 932.5 108.5Q875 49 788.5 12.5Q702 -24 591 -24Z" />
         <path transform="translate(613.04 79.30) scale(0.04883 -0.04883)" d="M889 871 771 839Q745 914 684.5 966.5Q624 1019 511 1019Q398 1019 325.0 964.5Q252 910 252 825Q252 754 301.5 708.5Q351 663 455 637L624 596Q764 561 834.5 487.5Q905 414 905 302Q905 208 852.5 134.0Q800 60 707.0 18.0Q614 -24 491 -24Q327 -24 221.0 50.5Q115 125 85 264L209 294Q232 195 303.0 144.0Q374 93 489 93Q617 93 695.0 151.0Q773 209 773 295Q773 433 590 478L408 522Q262 557 192.0 632.0Q122 707 122 819Q122 911 172.5 982.0Q223 1053 311.0 1093.0Q399 1133 511 1133Q665 1133 757.0 1062.5Q849 992 889 871Z" />
       </g>
+      </>}
     </svg>
   )
 }

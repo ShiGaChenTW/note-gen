@@ -13,6 +13,7 @@ import { CustomCssSettings } from './custom-css'
 import { UiModeSettings } from '@/components/fork/ui-mode'
 import { useUiV3 } from '@/lib/fork-ui'
 import { DocSwitcherStyleSettings } from './doc-switcher-style'
+import { SidebarStyleSettings } from './sidebar-style'
 
 export function InterfaceSettings({ mobile = false }: { mobile?: boolean }) {
   const t = useTranslations('settings.general.interface')
@@ -23,6 +24,7 @@ export function InterfaceSettings({ mobile = false }: { mobile?: boolean }) {
       <SettingSection title={t('appearance.title')} desc={t('appearance.desc')}>
         <div className="flex flex-col gap-3">
           <UiModeSettings />
+          {v3 && !mobile && <SidebarStyleSettings />}
           {v3 && !mobile && <DocSwitcherStyleSettings />}
           <ThemeSettings />
           <LanguageSettings mobile={mobile} />

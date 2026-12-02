@@ -8,6 +8,10 @@ import useMocStore from '@/stores/moc'
 import useSettingStore from '@/stores/setting'
 import { parseMoc } from '@/lib/moc/parse'
 import { V3_ENTRY_INVENTORY } from './v3-entry-inventory'
+import { listAgentSettings } from '@/db/agents'
+import { useSettingsDialogStore } from '@/stores/settings-dialog'
+import { useSidebarStyleStore } from '@/stores/sidebar-style'
+import useDecideStore from '@/stores/decide'
 
 vi.mock('../file', () => ({
   FileSidebar: () => null,
@@ -123,11 +127,42 @@ describe('V3 entry inventory', () => {
 
   afterEach(() => {
     cleanup()
+    vi.mocked(listAgentSettings).mockClear()
+    useSettingsDialogStore.getState().closeSettings()
     useSettingStore.setState({ almanacResearchMapV1: false })
     useMocStore.setState({ mocs: [], loaded: false })
     useKnowledgeOverlay.setState({ visible: false, tab: 'timeline' })
     useAnywhereStore.setState({ paletteOpen: false })
     useArticleStore.setState({ activeFilePath: '' })
+  })
+
+  it('精簡單欄可用鍵盤開啟搜尋，頁尾圖示可開啟最近刪除', async () => {
+    const { user } = renderV3(<SidebarV3 />)
+    const search = screen.getByRole('button', { name: '搜尋或下指令' })
+    expect(search).toHaveAttribute('aria-keyshortcuts', 'Meta+K')
+    search.focus()
+    await user.keyboard('{Enter}')
+    expect(useAnywhereStore.getState().paletteOpen).toBe(true)
+
+    const trash = screen.getByRole('button', { name: '最近刪除' })
+    expect(trash).toHaveAttribute('title', '最近刪除')
+    await user.click(trash)
+    expect(useSettingsDialogStore.getState().activeSection).toBe('trash')
+  })
+
+  it('六位夥伴可從字塊與更多選單操作，並顯示完整名稱與角色', async () => {
+    vi.mocked(listAgentSettings).mockResolvedValueOnce(Array.from({ length: 6 }, (_, index) => ({
+      id: String(index), name: `夥伴 ${index + 1}`, role: 'secretary', enabled: true,
+    })) as Awaited<ReturnType<typeof listAgentSettings>>)
+    const { user } = renderV3(<SidebarV3 />)
+
+    expect(await screen.findByRole('button', { name: '夥伴 1 · 秘書' })).toHaveAttribute('title', '夥伴 1 · 秘書')
+    expect(screen.getByRole('button', { name: '新增夥伴' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: /更多夥伴/ }))
+    const last = await screen.findByRole('menuitem', { name: '夥伴 6 · 秘書' })
+    last.focus()
+    await user.keyboard('{Enter}')
+    expect(useSettingsDialogStore.getState()).toMatchObject({ open: true, activeSection: 'general' })
   })
 
   it('主導覽按鈕與清單完全一致', () => {
@@ -238,5 +273,77 @@ describe('V3 entry inventory', () => {
         name: (accessibleName) => stripShortcutSuffix(accessibleName) === '新增畫布',
       }),
     ).toBeInTheDocument()
+  })
+})
+
+describe('圖示列＋面板（ALMNC-104.3）', () => {
+  beforeEach(() => {
+    useSidebarStyleStore.setState({ style: 'rail' })
+    useKnowledgeOverlay.setState({ visible: false, tab: 'timeline' })
+    useAnywhereStore.setState({ paletteOpen: false })
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.mocked(listAgentSettings).mockClear()
+    useSettingsDialogStore.getState().closeSettings()
+    useSidebarStyleStore.setState({ style: 'compact' })
+    useKnowledgeOverlay.setState({ visible: false, tab: 'timeline' })
+    useDecideStore.setState({ visible: false })
+  })
+
+  it('圖示列導覽與清單完全一致，每顆都有名稱提示', () => {
+    renderV3(<SidebarV3 />)
+    const nav = screen.getByRole('navigation', { name: '主要導覽' })
+    expect(getAccessibleLabels('button', nav)).toEqual([...V3_ENTRY_INVENTORY.mainNav])
+    for (const label of V3_ENTRY_INVENTORY.mainNav) {
+      expect(within(nav).getByRole('button', { name: label })).toHaveAttribute('title', label)
+    }
+  })
+
+  it('可用鍵盤操作圖示列導覽', async () => {
+    const { user } = renderV3(<SidebarV3 />)
+    const knowledge = within(screen.getByRole('navigation', { name: '主要導覽' })).getByRole('button', { name: '整理' })
+    knowledge.focus()
+    await user.keyboard('{Enter}')
+    expect(useKnowledgeOverlay.getState().visible).toBe(true)
+  })
+
+  it('面板頁首有筆記庫名稱、搜尋、新增與收合，下方有全部筆記', async () => {
+    const { user } = renderV3(<SidebarV3 />)
+    expect(screen.getByRole('heading', { name: '我的筆記' })).toBeVisible()
+    expect(screen.getByRole('button', { name: '隱藏左側邊欄' })).toBeVisible()
+    expect(screen.getByRole('button', { name: '全部筆記' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: '搜尋或下指令' }))
+    expect(useAnywhereStore.getState().paletteOpen).toBe(true)
+
+    await user.click(screen.getByRole('button', { name: '新增' }))
+    await screen.findAllByRole('menuitem')
+    expect(getAccessibleLabels('menuitem')).toEqual([...V3_ENTRY_INVENTORY.quickMenu])
+  })
+
+  it('圖示列有最近刪除與設定，都有名稱提示', async () => {
+    const { user } = renderV3(<SidebarV3 />)
+    const trash = screen.getByRole('button', { name: '最近刪除' })
+    expect(trash).toHaveAttribute('title', '最近刪除')
+    const settings = screen.getByRole('button', { name: '設定' })
+    expect(settings).toHaveAttribute('title', '設定')
+    await user.click(trash)
+    expect(useSettingsDialogStore.getState()).toMatchObject({ open: true, activeSection: 'trash' })
+  })
+
+  it('六位夥伴放不下時，可從更多選單看到並操作每一位', async () => {
+    vi.mocked(listAgentSettings).mockResolvedValueOnce(Array.from({ length: 6 }, (_, index) => ({
+      id: String(index), name: `夥伴 ${index + 1}`, role: 'secretary', enabled: true,
+    })) as Awaited<ReturnType<typeof listAgentSettings>>)
+    const { user } = renderV3(<SidebarV3 />)
+
+    expect(await screen.findByRole('button', { name: '夥伴 1 · 秘書' })).toHaveAttribute('title', '夥伴 1 · 秘書')
+    await user.click(screen.getByRole('button', { name: '更多夥伴' }))
+    for (const index of [4, 5, 6]) {
+      expect(await screen.findByRole('menuitem', { name: `夥伴 ${index} · 秘書` })).toBeInTheDocument()
+    }
+    await user.click(screen.getByRole('menuitem', { name: '夥伴 6 · 秘書' }))
+    expect(useSettingsDialogStore.getState()).toMatchObject({ open: true, activeSection: 'general' })
   })
 })
