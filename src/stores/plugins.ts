@@ -89,7 +89,7 @@ interface PluginStoreState {
   initialize: () => Promise<void>
   refreshWorkspace: () => Promise<void>
   refreshInstalled: () => Promise<void>
-  refreshMarket: (force?: boolean) => Promise<void>
+  refreshMarket: (force?: boolean, options?: { statistics?: boolean }) => Promise<void>
   refreshMarketStatistics: (force?: boolean) => Promise<void>
   setEnablement: (pluginId: string, enablement: PluginEnablement) => Promise<void>
   setPermissionGrant: (
@@ -861,8 +861,8 @@ export const usePluginStore = create<PluginStoreState>((set, get) => ({
     )
   },
 
-  refreshMarket: async (force = false) => {
-    void get().refreshMarketStatistics(force)
+  refreshMarket: async (force = false, { statistics = true } = {}) => {
+    if (statistics) void get().refreshMarketStatistics(force)
     set({ marketLoading: true, marketError: null })
     try {
       const catalog = await fetchPluginMarketCatalog({ force })

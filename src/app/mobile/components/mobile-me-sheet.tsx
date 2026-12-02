@@ -9,7 +9,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { MobileMePage } from "@/app/mobile/setting/components/mobile-me-page"
 import { UnifiedSyncStatus } from "@/app/core/main/unified-sync-status"
 import { useSelfHostedSyncStatus } from "@/hooks/use-self-hosted-sync-status"
-import { getMobilePlatform } from "@/app/mobile/components/mobile-update-prompt"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { ShineBorder } from "@/components/ui/shine-border"
@@ -22,7 +21,6 @@ import {
 } from "@/components/ui/sheet"
 import useSyncStore from "@/stores/sync"
 import useSettingStore from "@/stores/setting"
-import useUpdateStore from "@/stores/update"
 import { cn } from "@/lib/utils"
 import emitter from "@/lib/emitter"
 import {
@@ -51,9 +49,6 @@ export function MobileMeSheet({ active = true }: { active?: boolean }) {
   const selfHostedStatus = useSelfHostedSyncStatus()
   const autoRecordSyncEnabled = useSettingStore(state => state.autoRecordSyncEnabled)
   const autoConversationSyncEnabled = useSettingStore(state => state.autoConversationSyncEnabled)
-  const mobileUpdate = useUpdateStore(state => state.mobileUpdate)
-  const [currentPlatform] = useState(() => getMobilePlatform())
-  const hasMobileUpdate = Boolean(mobileUpdate && currentPlatform)
   const swipeSurfaceRef = useRef<HTMLDivElement>(null)
   const surfaceX = useMotionValue(0)
   const avatarUrl = useSyncStore(state =>
@@ -98,7 +93,7 @@ export function MobileMeSheet({ active = true }: { active?: boolean }) {
       || autoDataSyncState.phase === 'downloading')
   ), [autoDataSyncState.phase, primaryBackupMethod, selfHostedStatus.progress, syncingFiles])
   const indicator = useMemo(() => {
-    if (hasMobileUpdate || selfHostedStatus.pendingSetupProfileId) return true
+    if (selfHostedStatus.pendingSetupProfileId) return true
     if (primaryBackupMethod === 'local') return false
     if (primaryBackupMethod === 'selfHosted') return selfHostedStatus.error
       || selfHostedStatus.reauthenticationRequired || selfHostedStatus.reviewRequired
@@ -118,7 +113,6 @@ export function MobileMeSheet({ active = true }: { active?: boolean }) {
     autoDataSyncState.affectedDomains,
     autoDataSyncState.phase,
     autoRecordSyncEnabled,
-    hasMobileUpdate,
     primaryBackupMethod,
     selfHostedStatus,
   ])

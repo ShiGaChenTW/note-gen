@@ -6,7 +6,6 @@ import { Settings, Cog, PanelLeft } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useShallow } from 'zustand/react/shallow'
 import { useSidebarStore } from '@/stores/sidebar'
-import useUpdateStore from '@/stores/update'
 import { useSettingsDialogStore } from '@/stores/settings-dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
@@ -62,7 +61,6 @@ export function SettingsButton({ side = 'bottom', className }: { side?: 'bottom'
   const t = useTranslations()
   const v3 = useUiV3()
   const { open: settingsOpen, openSettings, closeSettings } = useSettingsDialogStore()
-  const { hasUpdate } = useUpdateStore()
   const label = t(settingsOpen ? 'common.back' : 'common.settings')
   return (
     <Tooltip>
@@ -70,12 +68,11 @@ export function SettingsButton({ side = 'bottom', className }: { side?: 'bottom'
         <Button
           variant="ghost"
           size="icon"
-          className={cn('relative h-8 w-8', settingsOpen && 'bg-active hover:bg-active', className)}
+          className={cn('h-8 w-8', settingsOpen && 'bg-active hover:bg-active', className)}
           aria-label={v3 ? label : undefined}
           onClick={() => settingsOpen ? closeSettings() : openSettings()}
         >
           {settingsOpen ? <Cog className="h-4 w-4" /> : <Settings className="h-4 w-4" />}
-          {hasUpdate && !settingsOpen && <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500" />}
         </Button>
       </TooltipTrigger>
       <TooltipContent side={side}><p>{label}</p></TooltipContent>
