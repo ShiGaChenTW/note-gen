@@ -34,8 +34,13 @@ vi.mock('../note-tags/note-tags-sidebar', () => ({
   default: () => null,
 }))
 
-vi.mock('./domains-tab', () => ({
+vi.mock('./domains-tab', async importOriginal => ({
+  ...await importOriginal<typeof import('./domains-tab')>(),
   DomainsTab: () => null,
+}))
+
+vi.mock('@/db/v3-domains', () => ({
+  listDomains: vi.fn(async () => []),
 }))
 
 vi.mock('../editor/markdown/outline', () => ({
@@ -91,6 +96,7 @@ const { DomainActions } = await import('../research-map/domain-actions')
 const { SidebarV3 } = await import('./sidebar-v3')
 const { KnowledgeScreen } = await import('./knowledge-screen')
 const { AnywhereCommandPalette } = await import('../anywhere/command-palette')
+const { KnowledgePage } = await import('../knowledge/knowledge-page')
 
 /**
  * Strip trailing shortcut badges (e.g. `⌘⇧A`, `⌘⇧H`) from an option's
@@ -197,6 +203,21 @@ describe('V3 entry inventory', () => {
       ...V3_ENTRY_INVENTORY.knowledgeTabs,
     ])
     expect(within(tablist).getByRole('tab', { name: '畫布' })).toBeInTheDocument()
+  })
+
+  it('知識頁的固定入口與清單完全一致（ALMNC-119.5）', async () => {
+    useVaultIndexStore.setState({ status: 'ready' })
+    useMocStore.setState({ mocs: [], loaded: true })
+    renderV3(<KnowledgePage />)
+
+    const page = screen.getByRole('region', { name: '知識' })
+    await within(page).findByText(/還沒有領域/)
+    for (const label of V3_ENTRY_INVENTORY.knowledgePage) {
+      expect(within(page).getByRole('button', { name: new RegExp(`^${label}`) })).toBeInTheDocument()
+    }
+    expect(getAccessibleLabels('button', page, name => name.replace(/\s*\d+$/, ''))).toEqual([
+      ...V3_ENTRY_INVENTORY.knowledgePage,
+    ])
   })
 
   it('開啟＋選單後項目與清單完全一致', async () => {

@@ -24,6 +24,7 @@ import { getPluginPlatform, readPluginEntry } from '@/lib/plugins/backend'
 import { loadPluginMessages } from '@/lib/plugins/localization'
 import { CommunityPluginRuntime } from '@/lib/plugins/runtime/community-runtime'
 import {
+  autoRefreshPluginMarket,
   getPluginManifestFingerprint,
   getPluginRevocation,
   type InstalledPlugin,
@@ -138,9 +139,9 @@ export class PluginHost {
 
     this.initialized = true
     if (this.platform === 'desktop') {
-      void usePluginStore.getState().refreshMarket(true)
+      autoRefreshPluginMarket(usePluginStore.getState())
       this.marketRefreshTimer = setInterval(() => {
-        if (!usePluginStore.getState().marketLoading) void usePluginStore.getState().refreshMarket(true)
+        autoRefreshPluginMarket(usePluginStore.getState())
       }, 30 * 60 * 1_000)
     }
     if (this.surface === 'main' && this.platform === 'desktop') this.stopDevelopmentReload = startDevelopmentAutoReload()

@@ -123,7 +123,9 @@ async function fetchJson(url: string, timeoutMs: number, refresh = false): Promi
 }
 
 /** Shared with the NewAPI policy synchronizer; quota refresh does not depend on a manifest version. */
-export function fetchNoteGenModelPolicy(): Promise<unknown> {
+export async function fetchNoteGenModelPolicy(): Promise<unknown> {
+  // Fork（almanac ALMNC-103）：和其他設定一樣要明確開啟才連線；回 null 時呼叫端沿用快取或內建政策。
+  if (!(await isConfigCenterEnabled())) return null
   return fetchJson(CONFIG_CENTER_MODEL_POLICY_URL, CONFIG_CENTER_CONFIG_TIMEOUT_MS, true)
 }
 
