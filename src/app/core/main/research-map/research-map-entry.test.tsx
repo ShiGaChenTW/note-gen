@@ -5,7 +5,7 @@ import { act, renderV3, screen, waitFor, within } from '@/test/render-v3'
 import { createTestResearchDb, type TestResearchDb } from '@/db/research-map.test-db'
 import { useUiModeStore } from '@/lib/fork-ui'
 import { useDomainPage, showDomainPage } from '@/lib/sidebar-v3/domain-page'
-import { useKnowledgeOverlay } from '@/lib/sidebar-v3/knowledge'
+import { useMainPageOverlay } from '@/lib/sidebar-v3/main-page-overlay'
 import useSettingStore, { useSettingsHydrationStore } from '@/stores/setting'
 import useMocStore from '@/stores/moc'
 import useVaultIndexStore from '@/stores/vault-index'
@@ -46,17 +46,10 @@ vi.mock('@/stores/article', async () => {
   return { default: create(set => ({ activeFilePath: '', activeTabId: '', setActiveFilePath: async (activeFilePath: string) => set({ activeFilePath }) })) }
 })
 
-// 整理頁與 HomeService 其他很重、和這裡無關的葉子元件。
-vi.mock('../canvas/canvas-sidebar', () => ({ CanvasActions: () => null, CanvasSidebar: () => null }))
-vi.mock('../editor/markdown/outline', () => ({ Outline: () => null }))
-vi.mock('../note-tags/note-tags-sidebar', () => ({ default: () => null }))
-vi.mock('../timeline/timeline-sidebar', () => ({ TimelineSidebar: () => null }))
-vi.mock('@/components/plugins/plugin-view-surface', () => ({ PluginViewSurface: () => null }))
+// HomeService 其他很重、和這裡無關的葉子元件（領域頁在主導覽「知識」頁，ALMNC-119.6）。
 vi.mock('../sidebar-v3/use-vault-name', () => ({ useVaultName: () => 'MyVault' }))
-vi.mock('../sidebar-v3/use-knowledge-tabs', () => ({
-  useKnowledgeTabs: () => ['timeline', 'domains'].map(id => ({ id, kind: 'builtin' as const })),
-}))
-vi.mock('../sidebar-v3/section-tabs', () => ({ KnowledgeTabs: () => null }))
+vi.mock('../journal/journal-page', () => ({ JournalPage: () => null }))
+vi.mock('../todos/todos-page', () => ({ TodosPage: () => null }))
 vi.mock('../week/slot-service', () => ({ SlotService: () => null }))
 vi.mock('../review/review-service', () => ({ ReviewService: () => null }))
 vi.mock('../week/week-screen', () => ({ WeekScreen: () => null }))
@@ -72,7 +65,7 @@ vi.mock('../home/cards/report-card', () => ({ ReportService: () => null }))
 vi.mock('../home/cards/report-drawer', () => ({ ReportDrawer: () => null }))
 
 const { HomeService } = await import('../home/home-service')
-const { DomainsTab } = await import('../sidebar-v3/domains-tab')
+const { KnowledgePage } = await import('../knowledge/knowledge-page')
 
 // jsdom 沒有版面，scrollTop 永遠是 0；換成可以寫入的版本才驗得到閱讀位置。
 const scrollTops = new WeakMap<Element, number>()
@@ -92,7 +85,7 @@ beforeEach(() => {
   Object.assign(env, { tauri: true, mobile: false, db: createTestResearchDb() })
   useHomeStore.setState({ ...initialHome, visible: false, init: async () => {} })
   useDomainPage.setState({ domainId: null })
-  useKnowledgeOverlay.setState({ visible: false, tab: 'timeline' })
+  useMainPageOverlay.setState({ visible: false, page: null })
   useResearchMapStore.setState(useResearchMapStore.getInitialState())
   useSettingStore.setState({ almanacResearchMapV1: true, workspacePath: '/vault' })
   useSettingsHydrationStore.setState({ status: 'ready' })
@@ -103,7 +96,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => {
     useResearchMapStore.getState().hide()
-    useKnowledgeOverlay.getState().hide()
+    useMainPageOverlay.getState().hide()
   })
 })
 
@@ -120,13 +113,13 @@ async function renderDomain(domainId: string) {
 describe('研究圖入口', () => {
   it('research_entry_is_hidden_in_classic_or_flag_off', async () => {
     useDomainPage.setState({ domainId: M1 })
-    const classic = renderV3(<DomainsTab />, { mode: 'classic' })
+    const classic = renderV3(<KnowledgePage />, { mode: 'classic' })
     await screen.findByRole('article', { name: '資料工程' })
     expect(entry()).not.toBeInTheDocument()
     classic.unmount()
 
     useSettingStore.setState({ almanacResearchMapV1: false })
-    const off = renderV3(<DomainsTab />)
+    const off = renderV3(<KnowledgePage />)
     await screen.findByRole('article', { name: '資料工程' })
     expect(entry()).not.toBeInTheDocument()
     await act(() => openResearchMap({ mocId: M1, originDomainId: M1 }))
@@ -144,7 +137,7 @@ describe('研究圖入口', () => {
   ])('%s 不出現入口', async (_name, change) => {
     Object.assign(env, change)
     useDomainPage.setState({ domainId: M1 })
-    renderV3(<DomainsTab />)
+    renderV3(<KnowledgePage />)
     await screen.findByRole('article', { name: '資料工程' })
 
     expect(entry()).not.toBeInTheDocument()
@@ -157,7 +150,7 @@ describe('研究圖入口', () => {
   ])('MOC %s 的領域不出現入口', async (_name, change) => {
     useMocStore.setState({ mocs: [{ ...MOCS[0], ...change }] })
     showDomainPageDirectly()
-    renderV3(<DomainsTab />)
+    renderV3(<KnowledgePage />)
     await screen.findByRole('article', { name: '資料工程' })
 
     expect(entry()).not.toBeInTheDocument()
@@ -177,7 +170,7 @@ describe('研究圖入口', () => {
     const page = await screen.findByRole('region', { name: '研究圖' })
     expect(await within(page).findByRole('button', { name: '章節 工業工程的章節' })).toBeInTheDocument()
     expect(within(page).queryByRole('button', { name: '章節 資料工程的章節' })).not.toBeInTheDocument()
-    // 覆蓋層一次只開一個：整理頁收起。
+    // 覆蓋層一次只開一個：知識頁收起。
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
     expect(useResearchMapStore.getState()).toMatchObject({ mocId: M2, originDomainId: M2 })
 

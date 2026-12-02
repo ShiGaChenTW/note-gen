@@ -62,7 +62,7 @@ test('依序開啟六個主導覽頁與夥伴列對話，各頁有內容且互�
   await expect(chat).toBeVisible()
 })
 
-for (const [path, name] of [['/core/today', '總覽'], ['/core/plan', '行事曆'], ['/core/organize', '整理'], ['/core/threads', '對話']]) {
+for (const [path, name] of [['/core/today', '總覽'], ['/core/plan', '行事曆'], ['/core/threads', '對話']]) {
   test(`舊路徑 ${path} 開啟${name}`, async ({ page }) => {
     await page.goto(path)
     await waitForMainBoot(page)

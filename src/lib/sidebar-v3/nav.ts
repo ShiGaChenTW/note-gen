@@ -7,8 +7,8 @@ export type NavKey = typeof NAV_KEYS[number]
 
 export const COLLECT_TABS = ['collect', 'inbox'] as const
 export type CollectTab = typeof COLLECT_TABS[number]
-// Fork（almanac ALMNC-54.23）：加上「領域」分頁（第三層知識的領域頁）。
-export const KNOWLEDGE_TABS = ['timeline', 'canvases', 'noteTags', 'domains', 'prompts'] as const
+// Fork（almanac ALMNC-54.23 → 119.6）：「領域」分頁已移到主導覽「知識」頁，整理分頁只留工具。
+export const KNOWLEDGE_TABS = ['timeline', 'canvases', 'noteTags', 'prompts'] as const
 export type KnowledgeTab = typeof KNOWLEDGE_TABS[number]
 
 export type MainPage = Extract<NavKey, 'journal' | 'todos' | 'knowledge'>

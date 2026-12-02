@@ -1,7 +1,9 @@
-// Fork（almanac ALMNC-20）：「知識」頁的開關、目前分頁，以及分頁清單的組裝。
-// 做法同週計畫：全頁覆蓋層，只在 v3 開得起來，與其他覆蓋層互斥由 home-service 的 linkExclusiveOverlays 處理。
+// Fork（almanac ALMNC-20）：整理工具（原「知識」頁→整理頁）的目前分頁，以及分頁清單的組裝。
+// Fork（almanac ALMNC-119.6）：整理不再是獨立的全頁覆蓋層，而是工作台的第三個分頁（審核｜資料源｜整理）；
+// 這裡只記整理分頁裡選中的工具，打開時交給工作台（openWorkbench('organize')）。只在 v3 開得起來。
 import { create } from 'zustand'
 import { isUiV3 } from '@/lib/fork-ui'
+import { openWorkbench } from '@/lib/workbench/open'
 import { KNOWLEDGE_TABS } from './nav'
 import { PROMPT_LIBRARY_ENABLED } from '@/lib/prompt-library/feature'
 
@@ -22,7 +24,7 @@ export interface PluginTabSource {
 }
 
 /**
- * 知識頁的分頁：Timeline、Canvas、Tags、Prompts，加上
+ * 整理分頁的工具：Timeline、Canvas、Tags、Prompts，加上
  * 設定把大綱放在左側欄時的 Outline，以及外掛註冊在左側欄的每個視圖（沒有外掛就沒有）。
  */
 export function buildKnowledgeTabs(input: { outlineInSidebar: boolean, pluginTabs: readonly PluginTabSource[] }): KnowledgeTabItem[] {
@@ -40,16 +42,18 @@ export function resolveKnowledgeTab(tab: string, tabs: readonly KnowledgeTabItem
   return tabs.some(item => item.id === tab && item.id !== KNOWLEDGE_PROMPTS_TAB) ? tab : tabs[0].id
 }
 
-interface KnowledgeOverlay {
-  visible: boolean
+interface OrganizeTools {
+  /** 整理分頁裡選中的工具（內建 id、大綱或 `<pluginId>:<viewId>`）。 */
   tab: string
+  /** 打開工作台的整理分頁；帶 tab 就切到那個工具，不帶就停在上次的工具。 */
   show: (tab?: string) => void
-  hide: () => void
 }
 
-export const useKnowledgeOverlay = create<KnowledgeOverlay>((set) => ({
-  visible: false,
+export const useOrganizeTools = create<OrganizeTools>((set) => ({
   tab: 'timeline',
-  show: (tab) => { if (isUiV3()) set(state => ({ visible: true, tab: tab ?? state.tab })) },
-  hide: () => set({ visible: false }),
+  show: (tab) => {
+    if (!isUiV3()) return
+    if (tab) set({ tab })
+    openWorkbench('organize')
+  },
 }))

@@ -9583,13 +9583,11 @@
       "timeline": "筆記時間軸",
       "canvases": "畫布",
       "noteTags": "標籤",
-      "domains": "領域",
       "prompts": "提示詞",
       "outline": "大綱"
     },
     "knowledge": {
-      "title": "整理",
-      "subtitle": "領域、時間軸、畫布與標籤，筆記檔案樹在左側的「{vault}」"
+      "title": "整理"
     },
     "domains": {
       "label": "領域",
@@ -9850,7 +9848,8 @@
     "tabs": {
       "label": "工作台分頁",
       "review": "審核",
-      "sources": "資料源"
+      "sources": "資料源",
+      "organize": "整理"
     },
     "filter": {
       "label": "依標籤篩選",
