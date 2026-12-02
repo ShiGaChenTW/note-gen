@@ -9664,6 +9664,11 @@
         "select": "選取「{title}」",
         "readingBodies": "正在讀取內文…"
       }
+    },
+    "knowledgePage": {
+      "subtitle": "領域、MOC 與知識筆記",
+      "tree": "領域清單",
+      "pick": "從左邊選一個領域，打開它的 MOC。"
     }
   },
   "autoAcceptLinks": {
