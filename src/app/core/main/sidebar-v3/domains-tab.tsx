@@ -12,7 +12,7 @@
 // Fork（almanac ALMNC-119.5）：主導覽「知識」頁（knowledge/knowledge-page.tsx）重用這裡的領域樹、MOC 頁、未歸屬清單、
 // 「新領域」按鈕與資料（useDomainsModel），只換成左欄樹＋右側內容的版面。
 // Fork（almanac ALMNC-119.6）：整理頁的「領域」分頁（DomainsTab）拿掉了，這些元件只給知識頁用；領域總覽的 OpenUI 插槽在 DomainDetail 裡。
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Compass, Plus, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { useLocale, useTranslations } from 'next-intl'
@@ -33,6 +33,8 @@ import { requestExplore } from '@/lib/domain-page/explore'
 import { ExplorationActions } from '@/app/core/main/moc/exploration-actions'
 import { DomainActions } from '@/app/core/main/research-map/domain-actions'
 import { UiSlot } from '@/app/core/main/ui-slots/ui-slot'
+import { DomainPageSlot, useDomainPageMode } from '@/app/core/main/ui-slots/domain-page-slot'
+import type { DomainBlockKey, DomainBlockPlacement } from '@/lib/ui-slots/domain-page-library'
 import { resolveWikilinkTarget } from '@/lib/markdown/wikilink'
 import type { Domain } from '@/lib/v3-model/domain'
 import { cn } from '@/lib/utils'
@@ -267,9 +269,17 @@ function exploreAdjacent(node: DomainNode, view: MocPageView, soon: string) {
   if (!handled) toast(soon)
 }
 
+/** 原生畫面的區塊順序（相關領域在頁首）。整頁模式（ALMNC-110.3）的預設頁面也是這個順序。 */
+const NATIVE_BLOCKS: readonly DomainBlockKey[] = ['position', 'start', 'chapters', 'conclusions', 'open', 'custom']
+
+// Fork（almanac ALMNC-110.3）：領域頁拆成固定的頁首（返回、名稱、統計、動作）與七個原生區塊（相關領域＋五區塊＋自訂區塊）。
+// 整頁模式（useDomainPageMode：可自訂區塊與「領域頁整頁」兩個旗標都開）由 OpenUI 頁面檔決定區塊的排列與顯示，
+// 區塊本身還是這裡的原生元件（header／block 交給 DomainPageSlot），互動不變；旗標關閉時照原本順序畫，不載入 OpenUI。
 export function DomainDetail({ node, tree, view, notePaths, onOpen, onBack, mocRef }: { mocRef?: { id: string, path: string }, node: DomainNode, tree: DomainNode[], view: MocPageView, notePaths: readonly string[], onOpen: (id: string) => void, onBack: () => void }) {
   const t = useTranslations('sidebarV3.domains')
+  const tSlots = useTranslations('uiSlots.domainPage')
   const locale = useLocale()
+  const pageMode = useDomainPageMode()
   const updated = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(node.domain.updatedAt)
   const [branching, setBranching] = useState(false)
   const branch = async (request: import('@/lib/moc/branching').MocBranchRequest) => {
@@ -286,69 +296,115 @@ export function DomainDetail({ node, tree, view, notePaths, onOpen, onBack, mocR
     }
   }
   const hasHeader = Boolean(view.parent) || view.related.length > 0 || view.adjacent.length > 0
+
+  const linkRows = (
+    <>
+      <HeaderRow label={t('parent')} items={view.parent ? [view.parent] : []} tree={tree} onOpen={onOpen} testId="domain-header-parent" />
+      <HeaderRow label={t('related')} items={view.related} tree={tree} onOpen={onOpen} testId="domain-header-related" />
+      <HeaderRow
+        label={t('adjacent')}
+        items={view.adjacent}
+        tree={tree}
+        onOpen={onOpen}
+        testId="domain-header-adjacent"
+        trailing={(
+          <button type="button" className={cn(V3_BUTTON_SHAPE, 'ml-1 inline-flex h-6 cursor-pointer items-center gap-1 border border-line px-2 text-ui-compact text-ink outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ink')} onClick={() => exploreAdjacent(node, view, t('exploreSoon'))} aria-label={t('exploreLabel', { topics: view.adjacent.map(item => item.label).join('、') })} data-testid="domain-explore">
+            <Compass className="size-3.5" aria-hidden />{t('explore')}
+          </button>
+        )}
+      />
+    </>
+  )
+
+  const block = (key: DomainBlockKey, placement: DomainBlockPlacement): ReactNode => {
+    switch (key) {
+      case 'links':
+        if (!hasHeader && !mocRef) return null
+        return placement === 'header'
+          ? <div className="mt-1 flex flex-col gap-1 text-ui-compact leading-5 text-ink" data-testid="domain-header">{linkRows}</div>
+          : (
+              <Block label={tSlots('blocks.links')} testId="domain-links">
+                <div className="flex flex-col gap-1 text-ui-compact leading-5 text-ink" data-testid="domain-header">{linkRows}</div>
+              </Block>
+            )
+      case 'position':
+        return (
+          <Block label={t('position')} testId="domain-position">
+            {view.position
+              ? <p className="text-ui-compact leading-5 whitespace-pre-line text-ink [overflow-wrap:anywhere]"><NoteLinkText text={view.position} notePaths={notePaths} /></p>
+              : <EmptyState text={t('emptyPosition')} />}
+          </Block>
+        )
+      case 'start':
+        return view.start
+          ? (
+              <Block label={t('startHere')} testId="domain-start">
+                <ItemList items={view.start} notePaths={notePaths} ordered />
+              </Block>
+            )
+          : null
+      case 'chapters':
+        return (
+          <Block label={t('chapters')} count={view.noteCount} testId="domain-chapters">
+            {view.chapters.length === 0
+              ? <EmptyState text={t('emptyChapters')} />
+              : <div className="flex flex-col gap-3">{view.chapters.map(chapter => <Chapter key={chapter.key} chapter={chapter} exploring={view.exploring} tree={tree} onOpen={onOpen} sibling={view.siblingSplit} onSplit={mocRef && !branching ? chapterId => void branch({ kind: 'split', mocId: mocRef.id, chapterId }) : undefined} />)}</div>}
+          </Block>
+        )
+      case 'conclusions':
+        return view.conclusions
+          ? (
+              <Block label={t('keyConclusions')} count={view.conclusions.length} testId="domain-conclusions">
+                <ItemList items={view.conclusions} notePaths={notePaths} />
+              </Block>
+            )
+          : null
+      case 'open':
+        return view.open
+          ? (
+              <Block label={t('openQuestions')} count={view.open.reduce((sum, group) => sum + group.items.length, 0)} testId="domain-open">
+                <OpenQuestions groups={view.open} notePaths={notePaths} />
+              </Block>
+            )
+          : null
+      case 'custom':
+        return <UiSlot id="domain-overview" underline />
+    }
+  }
+
+  /** 固定的頁首；links＝相關領域（原生畫面一定在這裡），extra＝整頁模式的版面按鈕或錯誤。 */
+  const header = (links: ReactNode, extra?: ReactNode) => (
+    <div className="flex flex-col gap-1">
+      <button type="button" className="inline-flex w-fit cursor-pointer items-center gap-1 rounded-(--r-kbd) text-ui-compact leading-5 text-muted-ink outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ink" onClick={onBack} data-testid="domain-back">
+        <ChevronLeft className="size-4" aria-hidden />{t('all')}
+      </button>
+      <div className="flex min-w-0 items-center gap-2">
+        <h2 className="min-w-0 text-lg leading-7 font-semibold tracking-tight text-ink">{node.path}</h2>
+        {view.exploring && <span className={BADGE} data-testid="domain-exploring">{t('exploring')}</span>}
+      </div>
+      <p className="text-ui-compact leading-5 text-muted-ink">
+        {[t('count', { count: view.noteCount }), t('updated', { date: updated }), view.owner && t('owner', { owner: view.owner }), view.confirmed && t('confirmed', { date: view.confirmed })].filter(Boolean).join(' · ')}
+      </p>
+      <DomainActions domainId={node.domain.id} mocId={mocRef?.id} />
+      {view.mergeTo && mocRef && <button type="button" disabled={branching} className="w-fit text-ui-compact text-muted-ink underline underline-offset-2" onClick={() => void branch({ kind: 'merge', mocId: mocRef.id })}>
+        {t('mergeMoc')}
+      </button>}
+      {view.exploring && mocRef && <ExplorationActions moc={mocRef} onWithdraw={onBack} />}
+      {extra}
+      {links}
+    </div>
+  )
+
+  const native = (extra?: ReactNode) => (
+    <>
+      {header(block('links', 'header'), extra)}
+      {NATIVE_BLOCKS.map(key => <Fragment key={key}>{block(key, 'flow')}</Fragment>)}
+    </>
+  )
+
   return (
     <article className="flex flex-col gap-5 p-4" aria-label={node.path} data-testid="domain-detail" data-domain={node.domain.id}>
-      <div className="flex flex-col gap-1">
-        <button type="button" className="inline-flex w-fit cursor-pointer items-center gap-1 rounded-(--r-kbd) text-ui-compact leading-5 text-muted-ink outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ink" onClick={onBack} data-testid="domain-back">
-          <ChevronLeft className="size-4" aria-hidden />{t('all')}
-        </button>
-        <div className="flex min-w-0 items-center gap-2">
-          <h2 className="min-w-0 text-lg leading-7 font-semibold tracking-tight text-ink">{node.path}</h2>
-          {view.exploring && <span className={BADGE} data-testid="domain-exploring">{t('exploring')}</span>}
-        </div>
-        <p className="text-ui-compact leading-5 text-muted-ink">
-          {[t('count', { count: view.noteCount }), t('updated', { date: updated }), view.owner && t('owner', { owner: view.owner }), view.confirmed && t('confirmed', { date: view.confirmed })].filter(Boolean).join(' · ')}
-        </p>
-        <DomainActions domainId={node.domain.id} mocId={mocRef?.id} />
-        {view.mergeTo && mocRef && <button type="button" disabled={branching} className="w-fit text-ui-compact text-muted-ink underline underline-offset-2" onClick={() => void branch({ kind: 'merge', mocId: mocRef.id })}>
-          {t('mergeMoc')}
-        </button>}
-        {view.exploring && mocRef && <ExplorationActions moc={mocRef} onWithdraw={onBack} />}
-        {(hasHeader || mocRef) && (
-          <div className="mt-1 flex flex-col gap-1 text-ui-compact leading-5 text-ink" data-testid="domain-header">
-            <HeaderRow label={t('parent')} items={view.parent ? [view.parent] : []} tree={tree} onOpen={onOpen} testId="domain-header-parent" />
-            <HeaderRow label={t('related')} items={view.related} tree={tree} onOpen={onOpen} testId="domain-header-related" />
-            <HeaderRow
-              label={t('adjacent')}
-              items={view.adjacent}
-              tree={tree}
-              onOpen={onOpen}
-              testId="domain-header-adjacent"
-              trailing={(
-                <button type="button" className={cn(V3_BUTTON_SHAPE, 'ml-1 inline-flex h-6 cursor-pointer items-center gap-1 border border-line px-2 text-ui-compact text-ink outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ink')} onClick={() => exploreAdjacent(node, view, t('exploreSoon'))} aria-label={t('exploreLabel', { topics: view.adjacent.map(item => item.label).join('、') })} data-testid="domain-explore">
-                  <Compass className="size-3.5" aria-hidden />{t('explore')}
-                </button>
-              )}
-            />
-          </div>
-        )}
-      </div>
-      <Block label={t('position')} testId="domain-position">
-        {view.position
-          ? <p className="text-ui-compact leading-5 whitespace-pre-line text-ink [overflow-wrap:anywhere]"><NoteLinkText text={view.position} notePaths={notePaths} /></p>
-          : <EmptyState text={t('emptyPosition')} />}
-      </Block>
-      {view.start && (
-        <Block label={t('startHere')} testId="domain-start">
-          <ItemList items={view.start} notePaths={notePaths} ordered />
-        </Block>
-      )}
-      <Block label={t('chapters')} count={view.noteCount} testId="domain-chapters">
-        {view.chapters.length === 0
-          ? <EmptyState text={t('emptyChapters')} />
-          : <div className="flex flex-col gap-3">{view.chapters.map(chapter => <Chapter key={chapter.key} chapter={chapter} exploring={view.exploring} tree={tree} onOpen={onOpen} sibling={view.siblingSplit} onSplit={mocRef && !branching ? chapterId => void branch({ kind: 'split', mocId: mocRef.id, chapterId }) : undefined} />)}</div>}
-      </Block>
-      {view.conclusions && (
-        <Block label={t('keyConclusions')} count={view.conclusions.length} testId="domain-conclusions">
-          <ItemList items={view.conclusions} notePaths={notePaths} />
-        </Block>
-      )}
-      {view.open && (
-        <Block label={t('openQuestions')} count={view.open.reduce((sum, group) => sum + group.items.length, 0)} testId="domain-open">
-          <OpenQuestions groups={view.open} notePaths={notePaths} />
-        </Block>
-      )}
-      <UiSlot id="domain-overview" underline />
+      {pageMode ? <DomainPageSlot header={header} block={block} native={native} /> : native()}
     </article>
   )
 }

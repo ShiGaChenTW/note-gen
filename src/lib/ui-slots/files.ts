@@ -3,9 +3,11 @@
 // Fork（almanac ALMNC-110.2）：夥伴修改（套用）、復原上一版。每次套用或回到預設前，把目前的版本存進
 // `.notegen/slots/history/<id>/<時間>.openui`（原本是預設內容就存一個「預設」標記），復原上一版＝取回最新一份並刪掉它。
 // 版本檔跟插槽檔在同一個筆記庫資料夾裡，筆記庫怎麼同步它們就怎麼同步。這裡只寫 `.notegen/slots/` 底下的檔案。
+// Fork（almanac ALMNC-110.3）：檢查依插槽種類（programs.ts）；領域頁整頁（domain-page）的檔案、歷史、復原與回到預設跟區塊完全一樣。
 import { exists, lstat, mkdir, readDir, readTextFile, remove, rename, writeTextFile } from '@tauri-apps/plugin-fs'
 import { buildMessage, parseMessage } from '@/lib/live-pages/openui-local'
-import { decodeLivePage, encodeLivePage, MAX_PAGE_LENGTH, validateLivePage } from '@/lib/live-pages/program'
+import { decodeLivePage, encodeLivePage, MAX_PAGE_LENGTH } from '@/lib/live-pages/program'
+import { validateUiSlotSource } from './programs'
 import { findUiSlot } from './registry'
 
 export const UI_SLOT_DIRECTORY = '.notegen/slots'
@@ -35,11 +37,11 @@ function encodeHistoryEntry(source: string | null) {
     : encodeLivePage(source)
 }
 
-function decodeHistoryEntry(raw: string): string | null {
+function decodeHistoryEntry(id: string, raw: string): string | null {
   const message = parseMessage(raw)
   if (message.attributes.version === '1' && message.attributes.default === '1' && message.end) return null
   const source = decodeLivePage(raw)
-  if (validateLivePage(source)) throw new Error('Invalid history entry')
+  if (validateUiSlotSource(id, source)) throw new Error('Invalid history entry')
   return source
 }
 
@@ -120,7 +122,7 @@ export function createUiSlotFiles(root: string, now: () => Date = () => new Date
   async function currentForHistory(id: string): Promise<string | null | undefined> {
     try {
       const source = await read(id)
-      return source !== null && validateLivePage(source) ? undefined : source
+      return source !== null && validateUiSlotSource(id, source) ? undefined : source
     } catch (error) {
       if (error instanceof UiSlotFileError && error.message === 'unsupported-file') return undefined
       throw error
@@ -154,7 +156,7 @@ export function createUiSlotFiles(root: string, now: () => Date = () => new Date
     },
     /** 套用新內容：先檢查，再把目前的版本存進歷史，最後寫入。 */
     async write(id: string, source: string) {
-      const invalid = validateLivePage(source)
+      const invalid = validateUiSlotSource(id, source)
       if (invalid) throw new UiSlotFileError(`invalid-page: ${invalid}`)
       const current = await currentForHistory(id)
       if (current === undefined) await clearCurrent(id, true)
@@ -185,7 +187,7 @@ export function createUiSlotFiles(root: string, now: () => Date = () => new Date
       await regularFile(path)
       let previous: string | null
       try {
-        previous = decodeHistoryEntry(await readTextFile(path))
+        previous = decodeHistoryEntry(id, await readTextFile(path))
       } catch {
         throw new UiSlotFileError('unsupported-history')
       }

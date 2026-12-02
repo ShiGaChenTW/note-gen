@@ -71,4 +71,26 @@ describe('UiSlotProposalDock', () => {
     const panel = await screen.findByRole('region', { name: '區塊修改預覽' })
     expect(await within(within(panel).getByRole('region', { name: '改後畫面' })).findByRole('alert')).toBeInTheDocument()
   })
+  // ALMNC-110.3：領域頁版面的預覽拿不到領域資料，原生區塊畫成標了名稱的佔位框，順序與顯示哪些跟套用後一樣。
+  it('領域頁版面：原生區塊依新順序畫成佔位框，拿掉的不出現，加入的卡片照實畫出來', async () => {
+    renderV3(<UiSlotProposalDock />)
+    act(() => {
+      void useUiSlotStore.getState().requestDecision({
+        id: 'page',
+        slotId: 'domain-page',
+        slotName: '領域頁版面',
+        before: 'root = DomainPage([DomainLinks(), Position(), StartHere(), Chapters(), KeyConclusions(), OpenQuestions(), CustomBlock()])',
+        after: 'root = DomainPage([DomainLinks(), KeyConclusions(), Position(), Chapters(), Paragraph("先看結論")])',
+        summary: '重點結論移到最上面',
+      })
+    })
+    const panel = await screen.findByRole('region', { name: '區塊修改預覽' })
+    expect(within(panel).getByRole('heading', { name: '要改的區塊：領域頁版面' })).toBeInTheDocument()
+    const preview = within(panel).getByRole('region', { name: '改後畫面' })
+    expect(await within(preview).findByText('先看結論')).toBeInTheDocument()
+    expect(within(preview).getByText('領域名稱、統計與動作（固定）')).toBeInTheDocument()
+    expect(within(preview).getAllByRole('heading').map(heading => heading.textContent)).toEqual(['改後畫面', '相關領域', '重點結論', '定位問題', '章節'])
+    expect(within(preview).getByRole('region', { name: '重點結論' })).toHaveTextContent('原生區塊：套用後顯示每個領域自己的內容。')
+    expect(within(preview).queryByRole('region', { name: '從這裡開始' })).not.toBeInTheDocument()
+  })
 })

@@ -138,6 +138,9 @@ const Page = defineComponent({
   component: ({ props, renderNode }) => <div className="grid gap-3">{renderNode(props.cards)}</div>,
 })
 
+// Fork（almanac ALMNC-110.3）：領域頁整頁（lib/ui-slots/domain-page-library.tsx）也能加這幾種卡片，連結一樣只發 OpenLink。
+export const livePageCards = { NumberCard, TodoList, Paragraph, LinkList, Link, openLink } as const
+
 export const livePageLibrary = createLibrary({
   root: Page.name,
   components: [Page, NumberCard, TodoList, QuestionCard, Paragraph, LinkList, Link],

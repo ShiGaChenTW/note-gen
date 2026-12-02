@@ -8,9 +8,11 @@ import { Button } from '@/components/ui/button'
 import { buildLineDiff } from '@/lib/agent/text-diff'
 import { LivePagePreview } from '@/lib/live-pages/preview'
 import { createLivePageQueries } from '@/lib/live-pages/vault'
+import { findUiSlot } from '@/lib/ui-slots/registry'
 import { cn } from '@/lib/utils'
 import { getWorkspaceAbsolutePath } from '@/lib/workspace'
 import { useUiSlotStore, type UiSlotProposal } from '@/stores/ui-slots'
+import { DomainPagePreview } from './domain-page-preview'
 
 export function UiSlotProposalPreview({ proposal, onDecide }: {
   proposal: UiSlotProposal
@@ -45,7 +47,10 @@ export function UiSlotProposalPreview({ proposal, onDecide }: {
         <section aria-label={t('proposal.preview')} className="flex min-w-0 flex-col gap-1.5">
           <h3 className="text-ui-compact font-semibold text-muted-ink">{t('proposal.preview')}</h3>
           <div className="min-w-0 overflow-auto rounded-(--r-md) border border-line bg-bg p-2">
-            <LivePagePreview source={proposal.after} tools={queries} />
+            {/* Fork（almanac ALMNC-110.3）：整頁插槽用自己的元件庫，原生區塊畫成佔位框。 */}
+            {findUiSlot(proposal.slotId)?.kind === 'page'
+              ? <DomainPagePreview source={proposal.after} tools={queries} />
+              : <LivePagePreview source={proposal.after} tools={queries} />}
           </div>
         </section>
         <section aria-label={t('proposal.diff')} className="flex min-w-0 flex-col gap-1.5">

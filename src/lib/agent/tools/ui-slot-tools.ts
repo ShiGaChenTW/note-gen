@@ -5,6 +5,8 @@
 //   使用者按「套用」才寫入（存前一版到歷史），按「放棄」什麼都不寫。檢查失敗：第一次請夥伴修正重試，第二次就停、回報原因。
 // 權限邊界：插槽只能用登記表裡的 id 指定（不收路徑），寫入只經過 createUiSlotFiles（只碰 `.notegen/slots/` 底下）；
 // 這組工具不提供其他檔案或筆記的寫入。工具只在實驗旗標 almanacUiSlotsV1 打開且是 V3 桌面時提供（uiSlotToolsAvailable）。
+// Fork（almanac ALMNC-110.3）：整頁插槽（kind: page，目前只有領域頁版面 domain-page）要另外打開子旗標
+// almanacUiSlotsDomainPageV1 才列出、可讀可改；檢查與寫法說明依插槽種類（區塊用即時頁面的，整頁用領域頁整頁的）。
 import { DEFAULT_LOCALE, LANGUAGE_STORAGE_KEY, normalizeLocale } from '@/i18n/config'
 import { checkIsTauri, isMobileDevice } from '@/lib/check'
 import { isUiV3 } from '@/lib/fork-ui'
@@ -28,6 +30,16 @@ export async function uiSlotToolsAvailable(): Promise<boolean> {
   }
 }
 
+/** 整頁插槽（領域頁版面）的子旗標。設定 store 一樣延後載入。 */
+export async function uiSlotPagesEnabled(): Promise<boolean> {
+  try {
+    const { default: useSettingStore } = await import('@/stores/setting')
+    return useSettingStore.getState().almanacUiSlotsDomainPageV1 === true
+  } catch {
+    return false
+  }
+}
+
 /** App 目前的語言：跟 NextIntlProvider 用同一個來源，預設內容才會跟畫面上的插槽同語言（<html lang> 不會跟著換）。 */
 export function appLocale(): string {
   try {
@@ -40,6 +52,8 @@ export function appLocale(): string {
 export interface UiSlotToolDeps {
   workspace: () => Promise<string>
   locale: () => string
+  /** 整頁插槽是否可用（子旗標）。 */
+  pagesEnabled: () => Promise<boolean>
   requestDecision: (proposal: UiSlotProposal, signal?: AbortSignal) => Promise<UiSlotProposalDecision>
   onChanged: (slotId: string) => void
   newId: () => string
@@ -48,6 +62,7 @@ export interface UiSlotToolDeps {
 const defaultDeps: UiSlotToolDeps = {
   workspace: () => getWorkspaceAbsolutePath(),
   locale: appLocale,
+  pagesEnabled: uiSlotPagesEnabled,
   requestDecision: (proposal, signal) => useUiSlotStore.getState().requestDecision(proposal, signal),
   onChanged: slotId => useUiSlotStore.getState().bump(slotId),
   newId: () => crypto.randomUUID(),
@@ -57,29 +72,38 @@ const slotIds = UI_SLOTS.map(slot => slot.id)
 
 /** OpenUI（解析器、元件庫）只在真的用到時才載入，旗標關閉時不載入（同 110.1）。 */
 async function loadOpenUi() {
-  const [program, generate, files] = await Promise.all([
+  const [program, generate, files, programs, domainPage] = await Promise.all([
     import('@/lib/live-pages/program'),
     import('@/lib/live-pages/generate'),
     import('@/lib/ui-slots/files'),
+    import('@/lib/ui-slots/programs'),
+    import('@/lib/ui-slots/domain-page-program'),
   ])
   return {
     normalize: program.normalizeLivePageSource,
-    validate: program.validateLivePage,
-    guide: generate.livePageSystemPrompt,
+    validate: programs.validateUiSlotSource,
+    guide: (slot: UiSlotDefinition, locale: string) => slot.kind === 'page' ? domainPage.domainPageSystemPrompt(locale) : generate.livePageSystemPrompt(locale),
     files: files.createUiSlotFiles,
   }
 }
 
 function describe(slot: UiSlotDefinition) {
-  return { slotId: slot.id, name: slot.name, screen: slot.screen, aliases: [...slot.aliases] }
+  return { slotId: slot.id, kind: slot.kind, name: slot.name, screen: slot.screen, aliases: [...slot.aliases] }
 }
 
-function slotFromInput(input: Record<string, unknown>): UiSlotDefinition | AgentToolResult {
+async function enabledSlots(deps: UiSlotToolDeps): Promise<UiSlotDefinition[]> {
+  const pages = await deps.pagesEnabled().catch(() => false)
+  return UI_SLOTS.filter(slot => slot.kind !== 'page' || pages)
+}
+
+async function slotFromInput(input: Record<string, unknown>, deps: UiSlotToolDeps): Promise<UiSlotDefinition | AgentToolResult> {
   const slot = typeof input.slotId === 'string' ? findUiSlot(input.slotId) : undefined
-  return slot ?? {
+  const enabled = await enabledSlots(deps)
+  if (slot && enabled.includes(slot)) return slot
+  return {
     ok: false,
-    error: 'UNKNOWN_UI_SLOT',
-    message: `Unknown slot. Use one of: ${slotIds.join(', ')} (see ui_slot_list). These tools cannot write any other file.`,
+    error: slot ? 'UI_SLOT_DISABLED' : 'UNKNOWN_UI_SLOT',
+    message: `${slot ? `The block ${slot.name} is turned off in this app.` : 'Unknown slot.'} Use one of: ${enabled.map(item => item.id).join(', ')} (see ui_slot_list). These tools cannot write any other file.`,
   }
 }
 
@@ -102,7 +126,7 @@ export function buildUiSlotTools(deps: UiSlotToolDeps = defaultDeps): AgentTool[
     title: '列出可自訂區塊',
     category: 'system',
     risk: 'read',
-    description: 'List the customizable blocks (UI slots) the user can change by asking you, for example the block on the overview (總覽) or on every domain page (領域總覽). Pass the screen or block name exactly as the user said it in screen to match it to one slot. If the result is ambiguous or none, ask the user which block they mean with ask_user_question (use the candidate names as options) before reading or proposing anything. Never guess.',
+    description: 'List the customizable blocks (UI slots) the user can change by asking you, for example the block on the overview (總覽) or on every domain page (領域總覽). A slot of kind "page" (領域頁版面, if listed) is the whole domain page layout: use it when the user wants to reorder, hide or add blocks on the domain page (定位問題、從這裡開始、章節、重點結論、待釐清、相關領域); a "block" slot only changes the content of that one block. Pass the screen or block name exactly as the user said it in screen to match it to one slot. If the result is ambiguous or none, ask the user which block they mean with ask_user_question (use the candidate names as options) before reading or proposing anything. Never guess.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -111,11 +135,12 @@ export function buildUiSlotTools(deps: UiSlotToolDeps = defaultDeps): AgentTool[
       additionalProperties: false,
     },
     execute: async input => {
-      const slots = UI_SLOTS.map(describe)
+      const enabled = await enabledSlots(deps)
+      const slots = enabled.map(describe)
       if (typeof input.screen !== 'string' || !input.screen.trim()) {
         return { ok: true, message: `There are ${slots.length} customizable blocks.`, data: { slots } }
       }
-      const match = resolveUiSlot(input.screen)
+      const match = resolveUiSlot(input.screen, enabled)
       if (match.status === 'matched') {
         return {
           ok: true,
@@ -147,11 +172,12 @@ export function buildUiSlotTools(deps: UiSlotToolDeps = defaultDeps): AgentTool[
       additionalProperties: false,
     },
     execute: async input => {
-      const slot = slotFromInput(input)
+      const slot = await slotFromInput(input, deps)
       if ('ok' in slot) return slot
       const workspace = await workspaceOf(deps)
       if (typeof workspace !== 'string') return workspace
       const openUi = await loadOpenUi()
+      const guide = openUi.guide(slot, deps.locale())
       let source: string | null
       try {
         source = await openUi.files(workspace).read(slot.id)
@@ -159,13 +185,13 @@ export function buildUiSlotTools(deps: UiSlotToolDeps = defaultDeps): AgentTool[
         return {
           ok: true,
           message: `The block ${slot.name} has an unreadable page file; a proposal will replace it.`,
-          data: { slot: describe(slot), isDefault: false, broken: true, source: slot.defaultSource(deps.locale()), guide: openUi.guide(deps.locale()) },
+          data: { slot: describe(slot), isDefault: false, broken: true, source: slot.defaultSource(deps.locale()), guide },
         }
       }
       return {
         ok: true,
         message: source === null ? `The block ${slot.name} shows its default content.` : `The block ${slot.name} has a custom page.`,
-        data: { slot: describe(slot), isDefault: source === null, source: source ?? slot.defaultSource(deps.locale()), guide: openUi.guide(deps.locale()) },
+        data: { slot: describe(slot), isDefault: source === null, source: source ?? slot.defaultSource(deps.locale()), guide },
       }
     },
   }
@@ -181,14 +207,14 @@ export function buildUiSlotTools(deps: UiSlotToolDeps = defaultDeps): AgentTool[
       type: 'object',
       properties: {
         slotId: { type: 'string', enum: slotIds },
-        source: { type: 'string', minLength: 1, maxLength: 16_384, description: 'The full new page, starting with root = Page([...]).' },
+        source: { type: 'string', minLength: 1, maxLength: 16_384, description: 'The full new page, starting with root = Page([...]) (or root = DomainPage([...]) for the domain page layout).' },
         summary: { type: 'string', minLength: 1, maxLength: 200, description: 'One short line in the user\'s language describing the change.' },
       },
       required: ['slotId', 'source', 'summary'],
       additionalProperties: false,
     },
     execute: async (input, context: AgentToolExecutionContext) => {
-      const slot = slotFromInput(input)
+      const slot = await slotFromInput(input, deps)
       if ('ok' in slot) return slot
       if (typeof input.source !== 'string' || typeof input.summary !== 'string' || !input.summary.trim()) {
         return { ok: false, error: 'INVALID_INPUT', message: 'Provide slotId, the full new page as source, and a one-line summary.' }
@@ -200,11 +226,11 @@ export function buildUiSlotTools(deps: UiSlotToolDeps = defaultDeps): AgentTool[
       }
       const openUi = await loadOpenUi()
       const source = openUi.normalize(input.source)
-      const invalid = openUi.validate(source)
+      const invalid = openUi.validate(slot.id, source)
       if (invalid) {
         invalidAttempts.set(attemptKey, failures + 1)
         return failures + 1 < UI_SLOT_MAX_INVALID_ATTEMPTS
-          ? { ok: false, error: 'INVALID_UI_SLOT_PAGE', message: `The page failed the check: ${invalid}. Nothing was shown or written. Fix this problem (only use the components and queries from ui_slot_read) and call ui_slot_propose_edit once more.` }
+          ? { ok: false, error: 'INVALID_UI_SLOT_PAGE', message: `The page failed the check: ${invalid}. Nothing was shown or written. Fix this problem (only use the components and queries from ui_slot_read${slot.kind === 'page' ? '; start with root = DomainPage([...]) and use each native block at most once' : ''}) and call ui_slot_propose_edit once more.` }
           : { ok: false, error: 'INVALID_UI_SLOT_PAGE_FINAL', message: `The page failed the check again: ${invalid}. Nothing was shown or written. Do not retry. Tell the user the block could not be changed and give this reason.` }
       }
       invalidAttempts.delete(attemptKey)
