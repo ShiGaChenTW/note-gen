@@ -9651,13 +9651,11 @@
       "timeline": "Notes timeline",
       "canvases": "Canvas",
       "noteTags": "Tags",
-      "domains": "Domains",
       "prompts": "Prompts",
       "outline": "Outline"
     },
     "knowledge": {
-      "title": "Organize",
-      "subtitle": "Domains, timeline, canvases and tags; the notes tree is in {vault} on the left"
+      "title": "Organize"
     },
     "domains": {
       "label": "Domains",
@@ -9918,7 +9916,8 @@
     "tabs": {
       "label": "Workbench tabs",
       "review": "Review",
-      "sources": "Sources"
+      "sources": "Sources",
+      "organize": "Organize"
     },
     "filter": {
       "label": "Filter by label",

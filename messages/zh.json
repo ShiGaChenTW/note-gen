@@ -9651,13 +9651,11 @@
       "timeline": "笔记时间轴",
       "canvases": "画布",
       "noteTags": "标签",
-      "domains": "领域",
       "prompts": "提示词",
       "outline": "大纲"
     },
     "knowledge": {
-      "title": "整理",
-      "subtitle": "领域、时间轴、画布与标签，笔记文件树在左侧的「{vault}」"
+      "title": "整理"
     },
     "domains": {
       "label": "领域",
@@ -9918,7 +9916,8 @@
     "tabs": {
       "label": "工作台分页",
       "review": "审核",
-      "sources": "资料源"
+      "sources": "资料源",
+      "organize": "整理"
     },
     "filter": {
       "label": "依标签筛选",
