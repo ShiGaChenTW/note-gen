@@ -2297,6 +2297,7 @@
       "version": "Almanac Notes v{version}",
       "checkReleases": "查詢歷史版本",
       "language": "語言",
+      "updateCheckDisabled": "此版本已停用更新檢查。",
       "checkUpdate": "檢查更新",
       "checkError": "檢查更新失敗",
       "installError": "下載或安裝更新失敗",
@@ -9129,6 +9130,19 @@
     "querying": "正在查詢筆記庫…",
     "usage": "輸入 {input}／輸出 {output} tokens"
   },
+  "uiSlots": {
+    "title": "可自訂區塊（實驗）",
+    "setting": "在總覽與領域頁留一塊可自訂區塊（OpenUI），內容存在筆記庫的 .notegen/slots。",
+    "heading": "自訂區塊",
+    "slots": {
+      "overview-below-status": "總覽自訂區塊",
+      "domain-overview": "領域總覽自訂區塊"
+    },
+    "error": "這個區塊無法顯示：{detail}",
+    "reset": "回到預設",
+    "resetFailed": "無法回到預設，請確認筆記庫可寫入。",
+    "openFailed": "無法開啟連結。"
+  },
   "anywhere": {
     "palette": {
       "title": "命令面板",
@@ -9720,6 +9734,11 @@
         "select": "選取「{title}」",
         "readingBodies": "正在讀取內文…"
       }
+    },
+    "knowledgePage": {
+      "subtitle": "領域、MOC 與知識筆記",
+      "tree": "領域清單",
+      "pick": "從左邊選一個領域，打開它的 MOC。"
     }
   },
   "autoAcceptLinks": {

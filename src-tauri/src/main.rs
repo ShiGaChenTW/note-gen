@@ -2,7 +2,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ai;
-mod analytics;
 mod article_search;
 #[cfg(target_os = "android")]
 mod android_ocr;
@@ -344,7 +343,6 @@ fn main() {
             get_device_id,
             document_parser::parse_document,
             list_system_fonts,
-            analytics::track_analytics_event,
             ai_json_request,
             ai_binary_request,
             ai_multipart_request,

@@ -60,10 +60,6 @@ const SyncConfirmDialog = dynamic(
   () => import('@/components/sync-confirm-dialog').then(module => module.SyncConfirmDialog),
   { ssr: false },
 )
-const MobileUpdateChecker = dynamic(
-  () => import('./components/mobile-update-prompt').then(module => module.MobileUpdateChecker),
-  { ssr: false },
-)
 const ControlText = dynamic(
   () => import('@/app/core/main/mark/control-text').then(module => module.ControlText),
   { ssr: false },
@@ -161,8 +157,6 @@ export default function RootLayout({
     let cancelled = false
     let stopWiki: (() => void) | undefined
     let stopTrashAutoPurge: (() => void) | undefined
-
-    void import('@/lib/event-report').then(({ reportAppStart }) => reportAppStart())
 
     const initializeApp = async () => {
       try {
@@ -333,7 +327,6 @@ export default function RootLayout({
           </TooltipProvider>
           <SyncConfirmDialog />
           <InitialSetupScreen ready={pluginsReady} />
-          <MobileUpdateChecker />
           <MemoryAutoNotifications />
           <PluginHostBridge ready={pluginsReady} locale={currentLocale} />
         </TextSizeProvider>

@@ -1,5 +1,4 @@
 mod ai;
-mod analytics;
 mod article_search;
 #[cfg(target_os = "android")]
 mod android_cloud_folder;
@@ -175,7 +174,6 @@ pub fn run() {
             get_device_id,
             document_parser::parse_document,
             list_system_fonts,
-            analytics::track_analytics_event,
             export_app_data,
             import_app_data,
             import_app_data_from_file,

@@ -2231,6 +2231,7 @@
       "version": "Almanac Notes v{version}",
       "checkReleases": "查询历史版本",
       "language": "语言",
+      "updateCheckDisabled": "此版本已停用更新检查。",
       "checkUpdate": "检查更新",
       "checkError": "检查更新失败",
       "installError": "下载或安装更新失败",
@@ -9063,6 +9064,19 @@
     "querying": "正在查询笔记库…",
     "usage": "输入 {input}／输出 {output} tokens"
   },
+  "uiSlots": {
+    "title": "可自定义区块（实验）",
+    "setting": "在总览与领域页留一块可自定义区块（OpenUI），内容存在笔记库的 .notegen/slots。",
+    "heading": "自定义区块",
+    "slots": {
+      "overview-below-status": "总览自定义区块",
+      "domain-overview": "领域总览自定义区块"
+    },
+    "error": "这个区块无法显示：{detail}",
+    "reset": "恢复默认",
+    "resetFailed": "无法恢复默认，请确认笔记库可写入。",
+    "openFailed": "无法打开链接。"
+  },
   "anywhere": {
     "palette": {
       "title": "命令面板",
@@ -9654,6 +9668,11 @@
         "select": "选取「{title}」",
         "readingBodies": "正在读取正文…"
       }
+    },
+    "knowledgePage": {
+      "subtitle": "领域、MOC 与知识笔记",
+      "tree": "领域列表",
+      "pick": "从左边选一个领域，打开它的 MOC。"
     }
   },
   "autoAcceptLinks": {

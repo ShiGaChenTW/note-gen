@@ -4,8 +4,6 @@ import { useMemo, useState } from 'react'
 import baseConfig from '../config'
 import { useLocale, useMessages, useTranslations } from 'next-intl'
 import { Box, Search } from 'lucide-react'
-import useUpdateStore from '@/stores/update'
-import { Badge } from '@/components/ui/badge'
 import { Empty, EmptyDescription } from '@/components/ui/empty'
 import {
   InputGroup,
@@ -35,7 +33,6 @@ export function SettingTab() {
   const settingsPlugins = usePluginStore(useShallow(state => state.installed.filter(plugin =>
     state.isEnabled(plugin.manifest.id) && hasPluginSettingsContent(plugin))))
   const localizationRevision = usePluginLocalization(settingsPlugins, locale)
-  const { hasUpdate } = useUpdateStore()
   const [query, setQuery] = useState('')
   const [hasScrolledDown, setHasScrolledDown] = useState(false)
   const v3 = useUiV3()
@@ -171,13 +168,6 @@ export function SettingTab() {
               >
                 <span data-icon="inline-start">{item.icon}</span>
                 <span className="truncate">{item.title}</span>
-                {item.anchor === 'about' && hasUpdate ? (
-                  <Badge
-                    variant="destructive"
-                    className="ml-auto size-2 shrink-0 p-0"
-                    aria-hidden
-                  />
-                ) : null}
               </TabsTrigger>
             )
           })}
