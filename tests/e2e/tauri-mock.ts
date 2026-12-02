@@ -82,7 +82,17 @@ export interface TauriMockController {
   ) => Promise<{ ok: boolean; result?: unknown; error?: unknown }>
   isLocalMcpReady: () => boolean
   getUnhandledCommands: () => string[]
+  /**
+   * 瀏覽器分頁的原生 webview 指令（browser_*，ALMNC-97.6）依呼叫順序的紀錄。
+   * mock 不會真的開網頁：browser_create／navigate 只記下網址，browser_get_url 回傳它，其他回 null。
+   */
+  getBrowserCalls: () => BrowserCall[]
   dispose: () => void
+}
+
+export interface BrowserCall {
+  cmd: string
+  args: Record<string, unknown>
 }
 
 const BASE_DIRECTORY_SUBDIR: Record<number, string> = {
@@ -407,6 +417,11 @@ export interface TauriMockOptions {
   fsWatch?: boolean
   /** plugin:os|hostname 的回傳值（V3 同步的裝置名稱）；預設 e2e-mac。雙裝置測試用來分辨 A、B。 */
   hostname?: string
+  /**
+   * 行事曆存取狀態（calendar_events／calendar_request_access／calendar_week 的 access；事件一律空）。預設 unavailable。
+   * 秘書時段提案接受時要求 granted（src/lib/timeslots/apply.ts），總覽 E2E 用。
+   */
+  calendarAccess?: 'granted' | 'denied' | 'restricted' | 'notDetermined' | 'unavailable'
 }
 
 export async function setupTauriMock(page: Page, options: TauriMockOptions = {}): Promise<TauriMockController> {
@@ -434,6 +449,8 @@ export async function setupTauriMock(page: Page, options: TauriMockOptions = {})
   const httpResponses = new Map<number, Uint8Array>()
   let nextHttpRid = 9000
   const unhandledCommands = new Set<string>()
+  const browserCalls: BrowserCall[] = []
+  const browserUrls = new Map<string, string>()
   const dialogResults: Record<'open' | 'save', Array<string | null>> = { open: [], save: [] }
   const pendingMcpRequests = new Map<string, PendingMcpResolver>()
 
@@ -607,6 +624,16 @@ export async function setupTauriMock(page: Page, options: TauriMockOptions = {})
 
   const handleTauriInvoke = async (cmd: string, args: unknown): Promise<unknown> => {
     const payload = (args && typeof args === 'object' ? args : {}) as Record<string, unknown>
+
+    if (cmd.startsWith('browser_')) {
+      browserCalls.push({ cmd, args: { ...payload } })
+      const tabId = String(payload.tabId ?? '')
+      if ((cmd === 'browser_create' || cmd === 'browser_navigate') && typeof payload.url === 'string') browserUrls.set(tabId, payload.url)
+      if (cmd === 'browser_close') browserUrls.delete(tabId)
+      if (cmd === 'browser_get_url') return browserUrls.get(tabId) ?? ''
+      if (cmd === 'browser_history_state') return { canGoBack: false, canGoForward: false }
+      return null
+    }
 
     // SQL plugin
     if (cmd === 'plugin:sql|load') {
@@ -959,7 +986,7 @@ export async function setupTauriMock(page: Page, options: TauriMockOptions = {})
     if (cmd === 'plugin:os|hostname') return options.hostname ?? 'e2e-mac'
     if (cmd === 'get_app_storefront_country_code') return 'TW'
     if (cmd === 'calendar_events' || cmd === 'calendar_request_access' || cmd === 'calendar_week') {
-      return { access: 'unavailable', events: [] }
+      return { access: options.calendarAccess ?? 'unavailable', events: [] }
     }
     if (cmd === 'create_managed_backup') {
       return { id: 'e2e-backup', path: '', createdAt: Date.now(), size: 0 }
@@ -1346,6 +1373,9 @@ export async function setupTauriMock(page: Page, options: TauriMockOptions = {})
     },
     getUnhandledCommands() {
       return [...unhandledCommands]
+    },
+    getBrowserCalls() {
+      return browserCalls.map(call => ({ cmd: call.cmd, args: { ...call.args } }))
     },
     dispose() {
       for (const db of dbs.values()) {

@@ -19,7 +19,7 @@ function Probe({ onMenuSelect }: { onMenuSelect: () => void }) {
   return (
     <div>
       <span>{isV3 ? 'v3-on' : 'v3-off'}</span>
-      <span>{t('nav.today')}</span>
+      <span>{t('nav.overview')}</span>
       <Popover>
         <PopoverTrigger asChild>
           <Button type="button">打開氣泡</Button>
@@ -48,7 +48,7 @@ describe('renderV3 test infrastructure (ALMNC-94.1)', () => {
     expect(document.documentElement.dataset.ui).toBe('v3')
     expect(document.documentElement.classList.contains('dark')).toBe(true)
     expect(screen.getByText('v3-on')).toBeInTheDocument()
-    expect(screen.getByText('今天')).toBeInTheDocument()
+    expect(screen.getByText('總覽')).toBeInTheDocument()
 
     expect(screen.queryByText('氣泡內容')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '打開氣泡' }))

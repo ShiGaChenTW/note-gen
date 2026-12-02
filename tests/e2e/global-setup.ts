@@ -7,6 +7,7 @@
 // state, discarded afterwards) walks the main surfaces once. Failures are only logged: the real tests
 // still report anything that is actually broken.
 import { chromium, expect, type FullConfig, type Page } from '@playwright/test'
+import { openOrganize } from './open-organize'
 import { setupTauriMock } from './tauri-mock'
 
 const WARMUP_TIMEOUT_MS = 60_000
@@ -33,15 +34,20 @@ async function walkMainSurfaces(page: Page) {
   })
 
   // 導覽按鈕名稱後面可能帶待辦數（例如「工作台 1 件」），所以比對開頭。
-  for (const surface of ['工作台', '對話', '今天']) {
+  for (const surface of ['工作台', '總覽']) {
     await step(surface, async () => {
       await nav.getByRole('button', { name: new RegExp(`^${surface}`) }).click({ timeout: WARMUP_TIMEOUT_MS })
       await expect(page.getByRole('region', { name: surface })).toBeVisible({ timeout: WARMUP_TIMEOUT_MS })
     })
   }
 
+  await step('對話', async () => {
+    await page.getByRole('region', { name: '夥伴' }).getByRole('button', { name: '對話', exact: true }).click({ timeout: WARMUP_TIMEOUT_MS })
+    await expect(page.getByRole('region', { name: '對話' })).toBeVisible({ timeout: WARMUP_TIMEOUT_MS })
+  })
+
   await step('canvas', async () => {
-    await page.getByRole('button', { name: '整理', exact: true }).click()
+    await openOrganize(page)
     const region = page.getByRole('region', { name: '整理' })
     await region.getByRole('tab', { name: '畫布', exact: true }).click({ timeout: WARMUP_TIMEOUT_MS })
     await region.getByRole('button', { name: '新增畫布', exact: true }).first().click({ timeout: WARMUP_TIMEOUT_MS })

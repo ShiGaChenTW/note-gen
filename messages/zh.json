@@ -6942,7 +6942,19 @@
         "rag": "RAG 索引",
         "sync": "文件同步",
         "wikiWorking": "正在整理来源内容",
-        "wikiIdle": "当前无整理任务",
+        "wikiUpdating": "已整理，正在更新",
+        "wikiUnorganized": "尚未整理",
+        "wikiLoading": "正在读取整理状态",
+        "wikiUnknown": "暂时无法读取整理状态",
+        "wikiProgress": {
+          "ready": "{kind, select, folder {已整理 {count} 篇} other {已整理}}",
+          "stale": "{kind, select, folder {待更新 {count} 篇} other {已整理，待更新}}",
+          "pending": "{kind, select, folder {待整理 {count} 篇} other {等待首次整理}}",
+          "failed": "{kind, select, folder {整理失败 {count} 篇} other {整理失败}}",
+          "updateFailed": "{kind, select, folder {更新失败 {count} 篇} other {已整理，更新失败}}",
+          "unavailable": "{kind, select, folder {来源暂不可用 {count} 篇} other {来源暂不可用}}",
+          "archived": "{kind, select, folder {已归档 {count} 篇} other {已归档}}"
+        },
         "ragWorking": "正在更新索引",
         "ragIndexed": "已有索引",
         "ragIdle": "尚未建立索引",
@@ -8004,6 +8016,7 @@
     "localOnlyDescription": "当前只保存在本机，不会同步到远端。",
     "enableSync": "设置同步",
     "title": "同步状态",
+    "details": "同步详情",
     "target": "同步目标",
     "lastSuccess": "最近同步成功",
     "openSettings": "同步设置",
@@ -8627,6 +8640,7 @@
     "pause": "暂停整理",
     "resume": "继续整理",
     "retry": "重试",
+    "retryAll": "全部重试",
     "rebuild": "重新整理",
     "sourceCount": "{count} 个来源",
     "noTasks": "没有待处理任务",
@@ -8686,20 +8700,30 @@
       "WIKI_INVALID_RESPONSE": "模型返回格式不正确，请重试或更换整理模型。",
       "WIKI_MODEL_NOT_CONFIGURED": "请先配置主模型或整理模型。",
       "WIKI_OUTPUT_TRUNCATED": "模型输出未完成，请重试或调整模型输出上限。",
-      "WIKI_EMPTY_SOURCE": "资料没有可整理的文本。",
+      "WIKI_EMPTY_SOURCE": "原文为空，已跳过本次整理。",
       "WIKI_SOURCE_CHANGED": "资料已变化，正在等待重新整理。",
       "WIKI_SUMMARY_TOO_LARGE": "来源摘要过长，请调整整理模型后重试。",
       "WIKI_TOPIC_TOO_LARGE": "主题内容超过模型处理范围，请调整模型后重试。",
       "WIKI_SOURCE_NOT_FOUND": "原始资料尚未下载或已不存在。",
       "WIKI_UNSUPPORTED_SCOPE": "请选择笔记或文件夹作为 Wiki 整理来源。",
+      "WIKI_SYNC_INCOMPLETE": "请先完成 Wiki 同步，再整理来源。",
+      "WIKI_SYNC_FILE_CONFLICT": "本机文件与远端版本不同。请在笔记同步中确认要保留的版本，再重试。",
+      "WIKI_SYNC_TRANSFER_FAILED": "部分 Wiki 文件同步失败。",
+      "WIKI_SYNC_ACCESS_REVOKED": "当前账号已失去此同步工作区的访问权限。",
+      "WIKI_SYNC_PROTOCOL_INCOMPATIBLE": "同步协议不兼容。请检查 NoteGen 与同步服务的版本。",
       "WIKI_SYNC_CONTEXT_CHANGED": "保存 Wiki 文件时工作区已变化，将在当前工作区重试。",
       "WIKI_FILE_EDITED": "此 Wiki 文件已手动修改，自动整理已保留你的内容。如需重新生成，可在 Wiki 文件上右键选择“重新整理”，现有文件会先备份。",
       "WIKI_FILE_DELETED": "此 Wiki 文件已被删除，本次整理已停止。可重新选择来源或使用“重新整理”生成。",
       "WIKI_SYNC_DEVICE_UNAVAILABLE": "暂时无法读取设备标识，请重新打开应用后重试。",
       "WIKI_INVALID_MARKDOWN_METADATA": "此 Wiki 文件的来源信息或章节标记已变化，原文件已保留。可在文件菜单中重新整理，并先备份现有内容。"
     },
-    "syncFailed": "Wiki 文件保存未完成",
-    "retrySync": "重试保存",
+    "syncFailed": "Wiki 同步失败",
+    "syncProgress": "已检查 {checked} / {total} 个文件",
+    "syncInProgress": "正在同步 Wiki…",
+    "syncWaiting": "等待 Wiki 同步",
+    "syncManual": "Wiki 自动下载已关闭。",
+    "syncNow": "同步 Wiki",
+    "retrySync": "重试同步",
     "wikiTitle": "LLM Wiki",
     "defaultMode": "默认方案",
     "optionalMode": "可选增强",
@@ -8735,6 +8759,70 @@
       "outputLabel": "AI 整理结果",
       "overviewTitle": "Wiki 空间概览",
       "overviewDescription": "以下统计覆盖整个 Wiki。来源摘要保留资料要点，主题笔记汇总跨资料知识，均为普通 Markdown 文件。",
+      "maintenanceSettings": "维护设置",
+      "graph": {
+        "title": "知识图谱",
+        "topics": "主题",
+        "sources": "来源",
+        "topic": "主题",
+        "source": "来源",
+        "relatedSources": "引用来源（{count}）",
+        "relatedTopics": "相关主题（{count}）",
+        "summaryHeading": "摘要",
+        "summaryLoading": "正在读取摘要…",
+        "noSummary": "暂无摘要。",
+        "summaryError": "摘要读取失败。",
+        "expandSummary": "展开摘要",
+        "collapseSummary": "收起摘要",
+        "noRelatedSources": "此主题尚未引用来源。",
+        "noRelatedTopics": "暂无主题引用此来源。",
+        "previousNode": "返回上一个节点",
+        "chooseTopic": "选择主题",
+        "selectedTopic": "当前主题：{title}",
+        "allTopics": "全部主题",
+        "searchTopics": "搜索主题标题或路径",
+        "showMore": "显示更多",
+        "noTopicsFound": "未找到主题",
+        "links": "{count} 条关联",
+        "openTopic": "阅读主题",
+        "openSummary": "阅读摘要",
+        "fit": "返回全图",
+        "fitView": "适应画布",
+        "zoomIn": "放大",
+        "zoomOut": "缩小",
+        "close": "关闭节点详情",
+        "empty": "整理资料后，主题与来源的关联将显示在这里。",
+        "loading": "正在加载知识图谱…",
+        "loadError": "图谱加载失败",
+        "retry": "重试"
+      },
+      "sync": {
+        "label": "同步状态",
+        "local": "仅本地",
+        "localDescription": "当前 Wiki 保存在本地工作区。",
+        "unknown": "尚无同步记录",
+        "idle": "同步空闲",
+        "manual": "手动同步",
+        "waiting": "等待同步",
+        "syncing": "同步中",
+        "failed": "同步失败",
+        "synced": "已同步",
+        "lastCheck": "上次检查于 {time}"
+      },
+      "player": {
+        "disabled": "自动维护已关闭",
+        "ready": "等待开始整理",
+        "paused": "整理已暂停",
+        "idle": "等待资料更新",
+        "completed": "已完成整理",
+        "needsAttention": "{count} 项任务需要处理",
+        "retryResumesQueue": "重试或重新整理任务将恢复自动维护。",
+        "queued": "等待整理",
+        "configure": "配置自动维护",
+        "queue": "队列",
+        "issues": "异常",
+        "clear": "暂无需要处理的问题"
+      },
       "openIndex": "打开索引",
       "selectSources": "选择整理来源",
       "noMatchingSources": "没有匹配的来源",
@@ -8950,6 +9038,44 @@
     },
     "pending": "还有 {count} 则提案待决定"
   },
+  "livePages": {
+    "title": "即时页面（实验）",
+    "setting": "在命令面板启用即时页面。",
+    "intro": "输入需求让 AI 生成页面，或粘贴 OpenUI Lang 预览。",
+    "instruction": "页面需求",
+    "generate": "生成",
+    "cancel": "停止",
+    "source": "OpenUI Lang 源代码",
+    "example": "加载示例",
+    "preview": "预览",
+    "pageName": "页面名称",
+    "save": "保存新页面",
+    "saved": "已保存 {name}",
+    "savedPages": "已保存的页面",
+    "choosePage": "选择页面",
+    "open": "打开页面",
+    "close": "关闭",
+    "noModel": "请先配置主要模型，或粘贴 OpenUI Lang 手动预览。",
+    "generating": "正在生成页面…",
+    "generationError": "页面生成失败，请重试或手动粘贴代码。",
+    "vaultError": "无法访问页面。请确认笔记库可读写，且名称有效、未被使用。",
+    "previewError": "无法预览：{detail}",
+    "querying": "正在查询笔记库…",
+    "usage": "输入 {input}／输出 {output} tokens"
+  },
+  "uiSlots": {
+    "title": "可自定义区块（实验）",
+    "setting": "在总览与领域页留一块可自定义区块（OpenUI），内容存在笔记库的 .notegen/slots。",
+    "heading": "自定义区块",
+    "slots": {
+      "overview-below-status": "总览自定义区块",
+      "domain-overview": "领域总览自定义区块"
+    },
+    "error": "这个区块无法显示：{detail}",
+    "reset": "恢复默认",
+    "resetFailed": "无法恢复默认，请确认笔记库可写入。",
+    "openFailed": "无法打开链接。"
+  },
   "anywhere": {
     "palette": {
       "title": "命令面板",
@@ -8977,6 +9103,14 @@
       "home": {
         "title": "打开首页",
         "keywords": "home,今天,首页"
+      },
+      "overview": {
+        "title": "打开总览",
+        "keywords": "overview,home,总览,今天,首页"
+      },
+      "organize": {
+        "title": "打开整理",
+        "keywords": "organize,整理"
       },
       "collect": {
         "title": "打开资料源",
@@ -9021,6 +9155,10 @@
       "readLater": {
         "title": "打开稍后读清单",
         "keywords": "read later,article,稍后读,文章,电子纸"
+      },
+      "livePages": {
+        "title": "即时页面（实验）",
+        "keywords": "openui,live page,即時頁面,即时页面"
       },
       "newCanvas": {
         "title": "新建画布",
@@ -9178,11 +9316,8 @@
     "weekNumber": "第 {week} 周"
   },
   "todayV3": {
-    "title": "今天",
+    "title": "总览",
     "dateLabel": "{date} · {week}",
-    "summaryDue": "{count} 项到期",
-    "summaryOverdue": "{count} 项逾期",
-    "viewing": "正在看",
     "strip": {
       "label": "日期栏，{range}",
       "previous": "往前一周",
@@ -9200,46 +9335,15 @@
       "anchor": "日志时段",
       "empty": "这天还没有安排日程。",
       "noAccess": "日历还没开放访问，行程不会出现在这里。",
-      "proposal": "提案 · 排程员",
+      "proposal": "提案 · 秘书",
       "accept": "接受",
       "reject": "放弃",
       "namedAction": "{action}「{title}」"
     },
-    "journal": {
-      "label": "日志",
-      "focus": "专注模式",
-      "focusOff": "结束专注",
-      "empty": "今天的日志还没有段落。",
-      "open": "打开日志",
-      "emptyDay": "这天的日志还没有段落。",
-      "missingDay": "这天还没有日记。",
-      "create": "创建日记"
-    },
     "todo": {
-      "label": "今天要完成",
-      "empty": "今天没有待完成的任务。",
       "overdue": "逾期 {days} 天",
       "check": "完成“{title}”",
-      "uncheck": "取消完成“{title}”",
-      "labelDay": "{date} 到期",
-      "emptyDay": "这天没有到期的任务。"
-    },
-    "decide": {
-      "label": "工作台",
-      "empty": "都处理完了。",
-      "all": "全部"
-    },
-    "captures": {
-      "label": "今天新增的资料源",
-      "all": "全部",
-      "empty": "今天还没有新增资料源。",
-      "reading": "正在识别",
-      "kind": {
-        "text": "文字",
-        "link": "链接",
-        "image": "截图",
-        "file": "文件"
-      }
+      "uncheck": "取消完成“{title}”"
     },
     "composer": {
       "modeLabel": "输入模式",
@@ -9261,14 +9365,69 @@
       "captured": "已加入资料源，正在拆分成提案",
       "noModel": "还没设置模型，请先到设置里选一个。"
     },
-    "titleDay": "{date}",
-    "workbench": {
-      "line": "工作台 · {count, number} 件",
-      "open": "打开工作台，{count, number} 件等你处理"
+    "greeting": {
+      "morning": "早安",
+      "afternoon": "午安",
+      "evening": "晚安",
+      "named": "{greeting}，{name}"
+    },
+    "summary": {
+      "schedule": "今天还有 {count} 个行程",
+      "next": "下一个是 {time} {title}",
+      "todo": "待办 {count} 件",
+      "overdue": "其中 {count} 件已经逾期",
+      "empty": "今天没有行程，也没有待办。",
+      "comma": "，",
+      "semicolon": "；",
+      "end": "。"
+    },
+    "schedule": {
+      "label": "行程",
+      "openCalendar": "日历",
+      "tomorrow": "明天",
+      "calendar": "日历 · 只读",
+      "empty": "今天接下来没有行程。"
+    },
+    "digest": {
+      "label": "今日志整理",
+      "open": "打开日志",
+      "empty": "今天还没写日志。",
+      "start": "开始写",
+      "by": "{who} 整理于 {time}",
+      "stale": "有新内容",
+      "refresh": "重新整理",
+      "refreshing": "整理中…",
+      "happened": "发生了什么",
+      "pending": "卡住或还没定的事",
+      "original": "日志最后 3 段原文",
+      "fallback": {
+        "noModel": "还没设置模型，先显示日志最后 3 段原文。",
+        "failed": "指挥官这次没整理成功，先显示日志最后 3 段原文。",
+        "notYet": "指挥官还没整理今天的日志，先显示最后 3 段原文。"
+      }
+    },
+    "tasks": {
+      "label": "任务",
+      "progress": "今天 {done} / {total}",
+      "overdue": "逾期",
+      "today": "今天",
+      "week": "7 天内",
+      "more": "还有 {count} 件",
+      "empty": "没有逾期、今天或 7 天内到期的任务。"
+    },
+    "status": {
+      "label": "状态",
+      "workbench": "工作台",
+      "workbenchDetail": "件待审核",
+      "sources": "资料源",
+      "sourcesDetail": "件未分析",
+      "projects": "进行中项目",
+      "projectsStale": "{count} 个停滞",
+      "projectsFresh": "没有停滞"
     }
   },
   "week": {
-    "title": "计划",
+    "title": "日历",
     "subtitle": "{range} · {week}",
     "previous": "上一周",
     "next": "下一周",
@@ -9288,6 +9447,8 @@
     "untitledEvent": "无标题事件",
     "reviewProposal": "查看时段提案 {description}",
     "slotUnavailable": "此时段已无法使用，或原任务已变更。",
+    "calendarAccessRequired": "日历还没开放访问，无法把任务排进这个时段。",
+    "openCalendarAccess": "开启日历权限",
     "tasksUnavailable": "目前无法读取任务索引。",
     "loadingTasks": "正在读取任务…",
     "calendarLabel": "月历",
@@ -9306,16 +9467,25 @@
     "search": "搜索或下指令",
     "mainSection": "主要",
     "count": "{count} 件",
+    "todoCount": "{count} 项未完成",
+    "comingSoon": "即将推出",
     "nav": {
-      "today": "今天",
-      "decide": "工作台",
-      "collect": "资料源",
-      "threads": "对话",
-      "knowledge": "整理",
-      "plan": "计划"
+      "overview": "总览",
+      "workbench": "工作台",
+      "calendar": "日历",
+      "journal": "日志",
+      "todos": "待办事项",
+      "knowledge": "知识"
     },
     "agents": {
       "title": "伙伴",
+      "chat": "对话",
+      "initials": {
+        "commander": "指",
+        "secretary": "秘",
+        "researcher": "研",
+        "expert": "专"
+      },
       "running": "{count} 执行中",
       "add": "新增伙伴",
       "addFirst": "新增第一位伙伴"
@@ -9433,6 +9603,14 @@
     "title": "自动接受补链接提案",
     "description": "只补一条普通链接的提案会自动生效，30 天内可在活动记录中撤销。",
     "settingsError": "无法保存自动接受设置。"
+  },
+  "userNameSetting": {
+    "title": "你的名字",
+    "description": "总览的问候语会用这个名字称呼你，例如「早安，Scott」。留空就只打招呼。",
+    "placeholder": "例如：Scott",
+    "saved": "已更新问候语的名字",
+    "cleared": "已清除名字，问候语只打招呼",
+    "error": "名字没有保存成功，请再试一次。"
   },
   "organize": {
     "title": "自动整理",
