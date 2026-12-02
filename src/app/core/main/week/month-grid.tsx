@@ -24,7 +24,7 @@ export function MonthGrid({ days, month, today, selectedKey, onSelect, onOpenDay
   const entryLabel = useEntryLabel()
 
   return (
-    <div className="grid min-w-[840px] grid-cols-7 border-l border-line">
+    <div className="grid min-w-[600px] grid-cols-7 border-l border-line">
       {days.slice(0, 7).map(day => (
         <div key={day.key} aria-hidden className="sticky top-0 z-10 border-r border-b border-line bg-bg py-2 text-center text-sm text-muted-ink">
           {dates.weekday(day.date)}

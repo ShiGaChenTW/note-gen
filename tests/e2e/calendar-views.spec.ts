@@ -43,8 +43,8 @@ async function pinClockAtTen(page: Page) {
 }
 
 /** 建 mock、固定時鐘、寫入今天的日誌與秘書的 14:00 時段提案。 */
-async function prepare(page: Page, calendarAccess: 'granted' | 'denied' = 'granted') {
-  mock = await setupTauriMock(page, { fsWatch: true, calendarAccess, calendarEvents: EVENTS })
+async function prepare(page: Page, calendarAccess: 'granted' | 'denied' = 'granted', events = EVENTS) {
+  mock = await setupTauriMock(page, { fsWatch: true, calendarAccess, calendarEvents: events })
   await pinClockAtTen(page)
   const content = journal()
   mock.writeVaultFile(JOURNAL_PATH, content)
@@ -129,21 +129,21 @@ test('切換月、週、日、事件視圖保留目前日期；視圖選擇重�
   await prepare(page)
   let calendar = await openCalendar(page)
   const range = () => calendar.getByLabel(/^日期範圍/)
-  await expect(calendar.getByRole('button', { name: '週', pressed: true })).toBeVisible()
+  await expect(calendar.getByRole('button', { name: '週', exact: true, pressed: true })).toBeVisible()
 
   // 往後一週，日期離開今天；之後每個視圖都要停在這個日期附近
   await calendar.getByRole('button', { name: '下一週' }).click()
   const target = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() + 7)
 
-  await calendar.getByRole('button', { name: '月' }).click()
+  await calendar.getByRole('button', { name: '月', exact: true }).click()
   await expect(range()).toContainText(`${target.getFullYear()}年${target.getMonth() + 1}月`)
   await expect(calendar.getByRole('button', { name: new RegExp(`^看這一天：${target.getMonth() + 1}月${target.getDate()}日`) })).toBeVisible()
 
-  await calendar.getByRole('button', { name: '日' }).click()
+  await calendar.getByRole('button', { name: '日', exact: true }).click()
   await expect(range()).toContainText(`${target.getMonth() + 1}月${target.getDate()}日`)
   await expect(calendar.getByRole('button', { name: '後一天' })).toBeVisible()
 
-  await calendar.getByRole('button', { name: '事件' }).click()
+  await calendar.getByRole('button', { name: '事件', exact: true }).click()
   await expect(calendar.getByRole('button', { name: '下一週' })).toBeVisible()
   // 下一週沒有任何東西
   await expect(calendar.getByText('沒有符合的項目。')).toBeVisible()
@@ -152,7 +152,7 @@ test('切換月、週、日、事件視圖保留目前日期；視圖選擇重�
   await expect(calendar.getByRole('button', { name: /^事件：11:00–12:00 · 產品審查/ })).toBeVisible()
 
   // 月視圖：今天那格列出今天的東西，點日期數字切到日視圖
-  await calendar.getByRole('button', { name: '月' }).click()
+  await calendar.getByRole('button', { name: '月', exact: true }).click()
   await expect(calendar.getByRole('region', { name: new RegExp(`^${NOW.getMonth() + 1}月${NOW.getDate()}日.*，6 項$`) })).toBeVisible()
 
   // 重開：視圖存在 store.json
@@ -160,7 +160,7 @@ test('切換月、週、日、事件視圖保留目前日期；視圖選擇重�
   await waitForMainBoot(page)
   await page.getByRole('navigation', { name: '主要導覽' }).getByRole('button', { name: '行事曆', exact: true }).click()
   calendar = page.getByRole('region', { name: '行事曆', exact: true })
-  await expect(calendar.getByRole('button', { name: '月', pressed: true })).toBeVisible()
+  await expect(calendar.getByRole('button', { name: '月', exact: true, pressed: true })).toBeVisible()
 })
 
 test('點事件打開右側詳情面板，Esc 先收面板，頁面還在', async ({ page }) => {
@@ -179,7 +179,8 @@ test('點事件打開右側詳情面板，Esc 先收面板，頁面還在', asyn
 })
 
 test('提案卡在面板並排對照，改時間後接受：時段寫回任務，提案變成一般的待辦事項卡', async ({ page }) => {
-  await prepare(page)
+  // 全天事件會讓整天都算忙碌、沒有空檔可排（src/lib/timeslots/model.ts slotContext），這支測試不放它
+  await prepare(page, 'granted', EVENTS.filter(event => !event.allDay))
   const calendar = await openCalendar(page)
 
   await calendar.getByRole('button', { name: new RegExp(`^提案：14:00–14:30 · ${SLOT_TASK}`) }).click()

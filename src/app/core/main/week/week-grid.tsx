@@ -51,7 +51,7 @@ export function WeekGrid({ days, today, now, selectedKey, onSelect }: {
   const nowLabel = weekTime(nowMinutes)
 
   return (
-    <div ref={ref} className="grid" style={{ gridTemplateColumns: `${GUTTER}px repeat(${days.length}, minmax(0, 1fr))`, minWidth: days.length > 1 ? 840 : undefined }}>
+    <div ref={ref} className="grid" style={{ gridTemplateColumns: `${GUTTER}px repeat(${days.length}, minmax(0, 1fr))`, minWidth: days.length > 1 ? 600 : undefined }}>
       <div className="sticky top-0 z-20 border-b border-line bg-bg" />
       {days.map(day => (
         <div key={day.key} aria-current={day.key === today ? 'date' : undefined} className={cn(
