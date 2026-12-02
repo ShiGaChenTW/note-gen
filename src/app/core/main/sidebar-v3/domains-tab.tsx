@@ -2,7 +2,7 @@
 
 // Fork（almanac ALMNC-54.23）：整理頁的「領域」分頁。領域最多兩層（例如「工程 › 資料工程」），每個領域列出它的知識筆記，
 // 進到領域看到總覽、核心概念、重點結論（附出處筆記）、矛盾與未解問題、相關領域。內容來自領域表的總覽（lib/domain-page/model.ts 拆段落），
-// 沒有寫的段落顯示空狀態，不替它編造。只在 V3 的整理頁出現。
+// 沒有寫的段落顯示空狀態，不替它編造。只在 V3 出現。
 // Fork（almanac ALMNC-69.7）：成員與段落改由 MOC 檔解析結果提供（stores/moc，MocRebuildService 更新；domainPageData），
 // 還沒有 MOC 檔的舊領域退回原本的 frontmatter 反查。
 // Fork（almanac ALMNC-69.8）：領域頁改成 MOC 頁五區塊——① 定位問題、② 從這裡開始（滿 6 則）、③ 章節（依章節分組＋關係說明，
@@ -10,7 +10,8 @@
 // 頁首是 MOC 檔讀出的上層、相關、相鄰，相鄰旁的「探索」與未歸屬清單的「新增領域」都交給 lib/domain-page/explore.ts（69.13 接手）。
 // 清單頁下面是「未歸屬」：沒被任何領域收錄的知識筆記，可搜尋標題／摘要／內文、可多選。
 // Fork（almanac ALMNC-119.5）：主導覽「知識」頁（knowledge/knowledge-page.tsx）重用這裡的領域樹、MOC 頁、未歸屬清單、
-// 「新領域」按鈕與資料（useDomainsModel），只換成左欄樹＋右側內容的版面；整理頁的領域分頁在 119.6 移除前照舊。
+// 「新領域」按鈕與資料（useDomainsModel），只換成左欄樹＋右側內容的版面。
+// Fork（almanac ALMNC-119.6）：整理頁的「領域」分頁（DomainsTab）拿掉了，這些元件只給知識頁用；領域總覽的 OpenUI 插槽在 DomainDetail 裡。
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Compass, Plus, Search } from 'lucide-react'
 import { toast } from 'sonner'
@@ -33,7 +34,6 @@ import { ExplorationActions } from '@/app/core/main/moc/exploration-actions'
 import { DomainActions } from '@/app/core/main/research-map/domain-actions'
 import { UiSlot } from '@/app/core/main/ui-slots/ui-slot'
 import { resolveWikilinkTarget } from '@/lib/markdown/wikilink'
-import { useDomainPage } from '@/lib/sidebar-v3/domain-page'
 import type { Domain } from '@/lib/v3-model/domain'
 import { cn } from '@/lib/utils'
 import useArticleStore from '@/stores/article'
@@ -464,7 +464,7 @@ export function NewDomainButton() {
   )
 }
 
-/** 領域頁的資料：領域樹、未歸屬筆記，以及 domainId 那個領域的 MOC 頁內容。整理頁的領域分頁與知識頁共用。 */
+/** 領域頁的資料：領域樹、未歸屬筆記，以及 domainId 那個領域的 MOC 頁內容（主導覽「知識」頁用）。 */
 export function useDomainsModel(domainId: string | null) {
   const { domains: rows, state: rowState } = useDomains()
   const status = useVaultIndexStore(store => store.status)
@@ -498,29 +498,4 @@ export function useDomainsModel(domainId: string | null) {
   const moc = node ? data.mocByDomain.get(node.domain.id) : undefined
   const mocRef = moc?.id && moc.path ? { id: moc.id, path: moc.path } : undefined
   return { state, indexReady: status === 'ready', tree, notePaths, unassigned, node, view, mocRef }
-}
-
-export function DomainsTab() {
-  const t = useTranslations('sidebarV3.domains')
-  const domainId = useDomainPage(store => store.domainId)
-  const open = useDomainPage(store => store.open)
-  const { state, indexReady, tree, notePaths, unassigned, node, view, mocRef } = useDomainsModel(domainId)
-
-  let body
-  if (state === 'loading') body = <p role="status" className="px-4 py-4 text-ui-compact leading-5 text-muted-ink">{t('loading')}</p>
-  else if (state === 'error') body = <EmptyState className="px-4 py-4" text={t('loadError')} />
-  else if (domainId && !node) body = <EmptyState className="px-4 py-4" text={t('missing')} action={<button type="button" className="cursor-pointer text-ui-compact text-ink underline underline-offset-2" onClick={() => open(null)}>{t('all')}</button>} />
-  else if (node && view) body = <DomainDetail node={node} tree={tree} view={view} notePaths={notePaths} onOpen={open} onBack={() => open(null)} mocRef={mocRef} />
-  else if (!indexReady) body = <><p role="status" className="px-4 pt-3 text-ui-compact leading-5 text-muted-ink">{t('indexing')}</p>{tree.length > 0 && <DomainList tree={tree} onOpen={open} />}</>
-  else body = (
-    <>
-      <div className="flex justify-end px-4 pt-3">
-        <NewDomainButton />
-      </div>
-      <DomainList tree={tree} onOpen={open} />
-      <UnassignedList notes={unassigned} />
-    </>
-  )
-
-  return <div className="h-full overflow-y-auto" aria-label={t('label')}>{body}</div>
 }

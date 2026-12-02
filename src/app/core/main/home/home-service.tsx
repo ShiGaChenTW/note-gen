@@ -16,12 +16,10 @@ import { isUiV3, useUiModeStore } from '@/lib/fork-ui'
 import { useWeekOverlay } from '@/lib/week/overlay'
 import { useMainPageOverlay } from '@/lib/sidebar-v3/main-page-overlay'
 import { openV3Page } from '@/lib/sidebar-v3/open-page'
-import { useKnowledgeOverlay } from '@/lib/sidebar-v3/knowledge'
 import { useNoteListStore } from '@/lib/note-list/note-list'
 import { useResearchMapStore } from '@/stores/research-map'
 import { ResearchMapScreen } from '../research-map/research-map-service'
 import { MainPageScreen } from '../sidebar-v3/main-page-screen'
-import { KnowledgeScreen } from '../sidebar-v3/knowledge-screen'
 import { SlotService } from '../week/slot-service'
 import { ReviewService } from '../review/review-service'
 import { WeekScreen } from '../week/week-screen'
@@ -41,7 +39,7 @@ const LEFT_SIDEBAR_OPEN_WINDOW_MS = 3000
 const TOUCH_EVENTS = ['pointerdown', 'mousedown', 'click', 'keydown'] as const
 
 /** 所有蓋在編輯器上的全頁畫面。 */
-const ALL_OVERLAYS = [useHomeStore, useInboxStore, usePromptLibraryStore, useCollectStore, useDecideStore, useThreadsStore, useWeekOverlay, useKnowledgeOverlay, useMainPageOverlay, useResearchMapStore]
+const ALL_OVERLAYS = [useHomeStore, useInboxStore, usePromptLibraryStore, useCollectStore, useDecideStore, useThreadsStore, useWeekOverlay, useMainPageOverlay, useResearchMapStore]
 
 export function HomeService() {
   const init = useHomeStore(state => state.init)
@@ -57,7 +55,7 @@ export function HomeService() {
   useEffect(() => {
     // Fork（almanac ALMNC-54.17）：「我的筆記」中間欄也加入互斥——開其他頁就收起，開清單就回到編輯器。
     // 它不在 ALL_OVERLAYS 裡：從檔案樹開檔、⌘⇧H 都不會收掉清單。
-    const v3Only = [useCollectStore, useDecideStore, useThreadsStore, useWeekOverlay, useKnowledgeOverlay, useMainPageOverlay, useNoteListStore, useResearchMapStore]
+    const v3Only = [useCollectStore, useDecideStore, useThreadsStore, useWeekOverlay, useMainPageOverlay, useNoteListStore, useResearchMapStore]
     const unlink = linkExclusiveOverlays([useHomeStore, useInboxStore, usePromptLibraryStore, ...v3Only])
     const unsubscribeMode = useUiModeStore.subscribe(state => hideWhen(() => state.mode !== 'v3', v3Only))
     return () => {
@@ -166,7 +164,6 @@ export function HomeService() {
       <DecideScreen />
       <ThreadsScreen />
       <WeekScreen />
-      <KnowledgeScreen />
       <MainPageScreen />
       <ResearchMapScreen />
       <SlotService />

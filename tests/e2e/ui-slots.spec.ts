@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { buildResearchVaultFiles } from '../research-map-fixture'
 import { setupTauriMock, waitForMainBoot, type TauriMockController } from './tauri-mock'
-import { openOrganize } from './open-organize'
+import { openKnowledgeDomain } from './open-organize'
 
 const FLAG = '可自訂區塊（實驗）'
 const OVERVIEW_SLOT = '總覽自訂區塊'
@@ -60,12 +60,8 @@ async function openOverview(page: Page) {
 }
 
 async function openHealthDomain(page: Page) {
-  // 導覽改版（ALMNC-119.1）後整理不在主導覽，暫時從 ⌘K「開啟整理」進入
-  await openOrganize(page)
-  await page.getByRole('tab', { name: '領域' }).click()
-  const domain = page.getByRole('article', { name: '健康' })
-  if (!await domain.isVisible()) await page.getByRole('button', { name: /^健康/ }).first().click()
-  await expect(domain).toBeVisible()
+  // ALMNC-119.6：領域與領域總覽插槽在主導覽「知識」頁（整理分頁沒有領域）
+  const domain = await openKnowledgeDomain(page, '健康')
   await expect(domain.getByRole('heading', { name: /^章節/ })).toBeVisible()
   return domain
 }
