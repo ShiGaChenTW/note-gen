@@ -347,6 +347,7 @@
     "taskStale": "{name} 已在別處修改，請重新整理後再試",
     "writeFailed": "寫入失敗",
     "taskDoneNext": "已完成，下一次 {date}（{name}）",
+    "taskRescheduled": "已改到 {date}，寫回 {name}",
     "noDate": "不限日期",
     "calendarNav": {
       "open": "日記月曆",
@@ -9141,7 +9142,19 @@
     "error": "這個區塊無法顯示：{detail}",
     "reset": "回到預設",
     "resetFailed": "無法回到預設，請確認筆記庫可寫入。",
-    "openFailed": "無法開啟連結。"
+    "openFailed": "無法開啟連結。",
+    "undo": "復原上一版",
+    "undoFailed": "無法復原上一版，請確認筆記庫可寫入。",
+    "proposal": {
+      "label": "區塊修改預覽",
+      "slot": "要改的區塊：{name}",
+      "preview": "改後畫面",
+      "diff": "文字差異",
+      "added": "新增",
+      "removed": "刪除",
+      "apply": "套用",
+      "discard": "放棄"
+    }
   },
   "anywhere": {
     "palette": {
@@ -9382,6 +9395,36 @@
   "dateNavigation": {
     "weekNumber": "第 {week} 週"
   },
+  "todosV3": {
+    "title": "待辦事項",
+    "subtitle": "{count} 項未完成",
+    "subtitleOverdue": "{count} 項未完成，其中 {overdue} 項逾期",
+    "search": "搜尋任務",
+    "showDone": "顯示已完成",
+    "list": "任務清單",
+    "groups": {
+      "overdue": "逾期",
+      "today": "今天",
+      "week": "7 天內",
+      "later": "之後",
+      "none": "沒有日期",
+      "done": "已完成"
+    },
+    "open": "開啟「{title}」所在的筆記",
+    "changeDate": "改「{title}」的日期",
+    "setDate": "排日期",
+    "picker": {
+      "today": "今天",
+      "tomorrow": "明天",
+      "nextMonday": "下週一",
+      "calendar": "選擇日期"
+    },
+    "loading": "正在建立任務索引…",
+    "empty": "沒有未完成的任務。",
+    "emptyDone": "沒有符合的任務。",
+    "emptySearch": "找不到符合「{query}」的任務。",
+    "doneHidden": "還有 {count} 件已完成沒有列出"
+  },
   "todayV3": {
     "title": "總覽",
     "dateLabel": "{date} · {week}",
@@ -9495,11 +9538,83 @@
   },
   "week": {
     "title": "行事曆",
-    "subtitle": "{range} · {week}",
+    "description": "事件、有時間的待辦事項，以及夥伴排進來的提案。",
+    "tabs": {
+      "label": "篩選",
+      "all": "全部",
+      "event": "事件",
+      "task": "待辦事項",
+      "proposal": "提案"
+    },
+    "search": {
+      "label": "搜尋行事曆",
+      "placeholder": "搜尋事件…"
+    },
+    "today": "今天",
+    "range": "日期範圍 {range}",
+    "views": {
+      "label": "檢視",
+      "month": "月",
+      "week": "週",
+      "day": "日",
+      "event": "事件"
+    },
     "previous": "上一週",
     "next": "下一週",
-    "current": "本週",
-    "gridLabel": "一週行事曆與任務",
+    "previousDay": "前一天",
+    "nextDay": "後一天",
+    "previousMonth": "上個月",
+    "nextMonth": "下個月",
+    "gridLabel": "行事曆與待辦事項",
+    "allDay": "全天",
+    "now": "現在 {time}",
+    "kind": {
+      "calendar": "事件",
+      "task": "待辦事項",
+      "proposal": "提案",
+      "done": "已完成"
+    },
+    "entry": "{kind}：{description}",
+    "overflow": "另有 {count} 項同時段，展開",
+    "overflowList": "同時段的項目",
+    "more": "+{count}",
+    "moreInDay": "{date} 另有 {count} 項，展開",
+    "dayCell": "{date}，{count} 項",
+    "openDay": "看這一天：{date}",
+    "listEmpty": "沒有符合的項目。",
+    "panel": {
+      "label": "事件詳情",
+      "close": "關閉詳情",
+      "title": "標題",
+      "type": "類型",
+      "scheduler": "提案者",
+      "secretary": "秘書",
+      "calendarName": "行事曆",
+      "file": "筆記",
+      "status": {
+        "event": "行事曆事件",
+        "proposal": "秘書提案中",
+        "scheduled": "已排定",
+        "unscheduled": "未排時間",
+        "done": "已完成"
+      },
+      "time": "時間",
+      "date": "日期",
+      "slot": "時段",
+      "duration": "預估",
+      "durationMinutes": "{count} 分鐘",
+      "secretaryProposal": "秘書提案",
+      "confirmed": "你確認的",
+      "startTime": "開始時間",
+      "accept": "接受",
+      "reject": "放棄",
+      "changeTime": "改時間",
+      "keepTime": "用提案的時間",
+      "complete": "標記完成",
+      "completed": "已標記完成：{title}",
+      "completeFailed": "無法標記完成，任務可能已被改動。",
+      "readOnly": "行事曆事件在這裡只讀，要修改請到行事曆 App。"
+    },
     "grantAccess": "允許讀取行事曆",
     "access": {
       "loading": "正在讀取行事曆…",
@@ -9510,15 +9625,13 @@
     },
     "calendar": "行事曆事件",
     "completed": "已完成的任務",
-    "empty": "這一週沒有行程或任務。",
+    "empty": "這段時間沒有行程或任務。",
     "untitledEvent": "無標題事件",
-    "reviewProposal": "查看時段提案 {description}",
     "slotUnavailable": "此時段已無法使用，或原任務已變更。",
     "calendarAccessRequired": "行事曆還沒開放存取，無法把任務排進這個時段。",
     "openCalendarAccess": "開啟行事曆權限",
     "tasksUnavailable": "目前無法讀取任務索引。",
     "loadingTasks": "正在讀取任務…",
-    "calendarLabel": "月曆",
     "weekday": {
       "0": "週日",
       "1": "週一",

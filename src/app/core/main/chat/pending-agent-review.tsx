@@ -2,6 +2,7 @@ import useChatStore from '@/stores/chat'
 import useSettingStore from '@/stores/setting'
 import { AgentApprovalPanel } from './agent-approval-panel'
 import { AgentQuestionPanel } from './agent-question-panel'
+import { UiSlotProposalDock } from '../ui-slots/ui-slot-proposal-dock'
 import { cancelPendingAgentAction, confirmPendingAgentAction, getActionableConfirmation } from './agent-approval-actions'
 
 export function PendingAgentReview() {
@@ -19,6 +20,8 @@ export function PendingAgentReview() {
         />
       )}
       <AgentQuestionPanel docked />
+      {/* Fork（almanac ALMNC-110.2）：夥伴提出的區塊修改預覽 */}
+      <UiSlotProposalDock />
     </div>
   )
 }

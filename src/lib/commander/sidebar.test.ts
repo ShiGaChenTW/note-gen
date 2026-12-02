@@ -54,9 +54,11 @@ describe('right sidebar commander tools', () => {
     for (const tool of offered) expect(sidebarToolKind(tool), tool.name).not.toBeNull()
     const names = offered.map(tool => tool.name)
     // 原本會直接改的工具：編輯器、畫布、標籤、記錄、記憶、技能、腳本、外部 MCP 寫入
-    for (const writer of all.filter(tool => tool.risk !== 'read' && sidebarToolKind(tool) !== 'proposal')) {
+    for (const writer of all.filter(tool => tool.risk !== 'read' && sidebarToolKind(tool) !== 'proposal' && sidebarToolKind(tool) !== 'preview')) {
       expect(names, writer.name).not.toContain(writer.name)
     }
+    // ALMNC-110.2：唯一例外是自己有預覽、Scott 按「套用」才寫的可自訂區塊工具（只寫 .notegen/slots）
+    expect(offered.filter(tool => sidebarToolKind(tool) === 'preview').map(tool => tool.name)).toEqual(['ui_slot_propose_edit'])
     expect(names).toEqual(expect.arrayContaining(['note_read_file', 'propose_note_create', 'propose_note_update', 'propose_note_delete', 'propose_folder_create', 'schedule_add_task', 'schedule_add_event', 'ask_user_question']))
     // 原名的寫檔工具一個都不在（原名會被 runtime 當成改檔、顯示成已套用）
     for (const name of ['note_create_file', 'note_update_file', 'note_delete_file', 'note_rename_file', 'note_move_file', 'note_copy_file', 'folder_create', 'folder_delete', 'editor_replace_lines', 'editor_insert_at_cursor', 'canvas_apply_operations', 'tag_create', 'mark_create', 'memory_create', 'skill_run_code', 'mcp_call_tool', 'mcp__notion__update_page']) {

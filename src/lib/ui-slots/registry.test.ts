@@ -4,7 +4,7 @@ import zh from '../../../messages/zh.json'
 import zhTW from '../../../messages/zh-TW.json'
 import { validateLivePage } from '@/lib/live-pages/program'
 import { uiSlotPath } from './files'
-import { findUiSlot, UI_SLOTS } from './registry'
+import { findUiSlot, resolveUiSlot, UI_SLOTS } from './registry'
 
 describe('UI slot 登記表', () => {
   it('至少有總覽與領域總覽兩個插槽，id 固定且不重複', () => {
@@ -36,5 +36,40 @@ describe('UI slot 登記表', () => {
     for (const slot of UI_SLOTS) {
       expect((messages.uiSlots.slots as Record<string, string>)[slot.id]).toBeTruthy()
     }
+  })
+})
+
+describe('畫面名稱對應插槽（ALMNC-110.2）', () => {
+  const resolved = (screen: string) => {
+    const match = resolveUiSlot(screen)
+    return match.status === 'matched' ? match.slot.id : match.status === 'ambiguous' ? match.candidates.map(slot => slot.id) : 'none'
+  }
+
+  it.each([
+    ['總覽', 'overview-below-status'],
+    ['总览', 'overview-below-status'],
+    ['總覽的區塊', 'overview-below-status'],
+    ['「總覽」頁', 'overview-below-status'],
+    ['Overview', 'overview-below-status'],
+    ['overview-below-status', 'overview-below-status'],
+    ['領域總覽', 'domain-overview'],
+    ['領域頁', 'domain-overview'],
+    ['每個領域頁下面那塊', 'domain-overview'],
+    ['Domain Overview', 'domain-overview'],
+    ['领域总览', 'domain-overview'],
+  ])('「%s」對到 %s', (screen, id) => {
+    expect(resolved(screen)).toBe(id)
+  })
+
+  it('「領域總覽」裡的「總覽」不算總覽；同時提到兩個畫面是多個候選', () => {
+    expect(resolved('把領域總覽改成先列待釐清問題')).toBe('domain-overview')
+    expect(resolved('總覽和領域頁')).toEqual(['overview-below-status', 'domain-overview'])
+  })
+
+  it('對不到：空白、行事曆、不存在的畫面', () => {
+    expect(resolved('')).toBe('none')
+    expect(resolved('  ')).toBe('none')
+    expect(resolved('行事曆')).toBe('none')
+    expect(resolved('設定頁')).toBe('none')
   })
 })

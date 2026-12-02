@@ -54,6 +54,7 @@ import { canvasTools } from './tools/canvas-tools'
 import { webTools } from './tools/web-tools'
 import { askUserQuestionTool } from './tools/ask-user-question'
 import { showUiTool } from './tools/show-ui'
+import { buildUiSlotTools } from './tools/ui-slot-tools'
 import { renderResponseTool } from './tools/render-response'
 import { knowledgeTools } from './tools/knowledge-tools'
 import {
@@ -1935,6 +1936,8 @@ function buildTools(): AgentTool[] {
     askUserQuestionTool,
     showUiTool,
     renderResponseTool,
+    // Fork（almanac ALMNC-110.2）：可自訂區塊（旗標關閉時 runtime 不提供，見 uiSlotToolsAvailable）。
+    ...buildUiSlotTools(),
     adaptLegacyTool({
       name: 'editor_get_state',
       title: '读取编辑器状态',

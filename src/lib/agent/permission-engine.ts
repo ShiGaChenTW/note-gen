@@ -89,6 +89,14 @@ export class AgentPermissionEngine {
       }
     }
 
+    // Fork（almanac ALMNC-110.2）：工具自己的預覽就是確認（使用者按「套用」才寫），不再疊一層確認面板。
+    if (tool.ownApproval) {
+      return {
+        allowed: true,
+        requiresApproval: false,
+      }
+    }
+
     if (tool.risk === 'delete') {
       return {
         allowed: true,

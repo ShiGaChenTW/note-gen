@@ -202,7 +202,7 @@ export interface OverviewTasks {
 const DONE_DATE_RE = /✅️?\s*(\d{4}-\d{2}-\d{2})/u
 const PRIORITY_RANK = { high: 0, mid: 1, low: 2 } as const
 
-function byDueTimePriority(a: TaskRef, b: TaskRef): number {
+export function byDueTimePriority(a: TaskRef, b: TaskRef): number {
   if (a.due !== b.due) return a.due < b.due ? -1 : 1
   if (a.time !== b.time) return (a.time || '99') < (b.time || '99') ? -1 : 1
   if (a.priority !== b.priority) return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]
