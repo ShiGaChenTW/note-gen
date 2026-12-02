@@ -123,8 +123,20 @@ function preview(page: Page) {
   return page.getByRole('region', { name: '區塊修改預覽' })
 }
 
+/** 插槽檔與歷史（listVaultFiles 預設略過隱藏路徑，要加 includeHidden）。 */
 function slotFiles() {
-  return mock.listVaultFiles().filter(path => path.startsWith('.notegen/')).sort()
+  return mock.listVaultFiles({ includeHidden: true }).filter(path => path.startsWith('.notegen/slots/')).sort()
+}
+
+/** 筆記（不含隱藏路徑）與內容，用來確認夥伴沒有動到筆記。 */
+function notes() {
+  return Object.fromEntries(mock.listVaultFiles().sort().map(path => [path, mock.readVaultFile(path)]))
+}
+
+/** 原有的筆記都還在、內容沒變（App 自己新增的檔案，例如今天的日誌，不算夥伴改的）。 */
+function expectNotesUnchanged(before: Record<string, string>) {
+  expect(Object.keys(before)).toContain('Projects/Plan.md')
+  for (const [path, content] of Object.entries(before)) expect(mock.readVaultFile(path), path).toBe(content)
 }
 
 test.beforeEach(async ({ page }) => {
@@ -148,6 +160,7 @@ test.afterEach(() => {
 test('說「把總覽的區塊改成…」：檢查失敗自動重試 → 預覽 → 套用 → 區塊更新；再改一版後復原上一版、回到預設', async ({ page }) => {
   test.setTimeout(120_000)
   const results = scriptPartner()
+  const notesBefore = notes()
   const slot = await openOverview(page)
   await expect(slot).toContainText(OVERVIEW_DEFAULT)
 
@@ -171,9 +184,13 @@ test('說「把總覽的區塊改成…」：檢查失敗自動重試 → 預覽
   await expect(slot.getByText('確認待釐清問題')).toBeVisible()
   await expect(page.getByText('好，總覽的區塊改好了。').first()).toBeVisible()
   expect(mock.readVaultFile(SLOT_FILE)).toContain('待釐清問題先列在這裡')
-  expect(slotFiles().filter(path => path.startsWith('.notegen/slots/history/overview-below-status/'))).toHaveLength(1)
-  // 只寫了插槽檔與它的歷史
-  expect(slotFiles().every(path => path.startsWith('.notegen/slots/'))).toBe(true)
+  // 只多了插槽檔與一份前一版
+  const written = slotFiles()
+  expect(written).toHaveLength(2)
+  expect(written).toContain(SLOT_FILE)
+  expect(written.find(path => path !== SLOT_FILE)).toMatch(/^\.notegen\/slots\/history\/overview-below-status\/\d{8}T\d{9}Z-\d{3}\.openui$/)
+  // 筆記一個字都沒動
+  expectNotesUnchanged(notesBefore)
 
   await say(page, SENTENCE_2)
   await expect(preview(page)).toBeVisible({ timeout: 20_000 })
@@ -182,6 +199,7 @@ test('說「把總覽的區塊改成…」：檢查失敗自動重試 → 預覽
   await expect(slot.getByRole('link', { name: '專案筆記' })).toBeVisible()
   await expect(page.getByText('加好了。').first()).toBeVisible()
   expect(slotFiles().filter(path => path.startsWith('.notegen/slots/history/overview-below-status/'))).toHaveLength(2)
+  expectNotesUnchanged(notesBefore)
 
   // 復原上一版：回到第一句改的版本
   await slot.getByRole('button', { name: '復原上一版' }).click()
@@ -200,6 +218,7 @@ test('說「把總覽的區塊改成…」：檢查失敗自動重試 → 預覽
 test('說了對不到的畫面：夥伴先問是哪一塊 → 預覽 → 放棄，不寫任何檔案', async ({ page }) => {
   test.setTimeout(120_000)
   const results = scriptPartner()
+  const notesBefore = notes()
   await say(page, SENTENCE_3)
 
   // 對不到插槽：夥伴先問使用者
@@ -218,4 +237,6 @@ test('說了對不到的畫面：夥伴先問是哪一塊 → 預覽 → 放棄�
   await expect(page.getByText('好，不改了。')).toBeVisible()
   expect(results.map(result => result.error)).toContain('USER_DISCARDED')
   expect(slotFiles()).toEqual([])
+  expect(mock.listVaultFiles({ includeHidden: true }).some(path => path.startsWith('.notegen/slots'))).toBe(false)
+  expectNotesUnchanged(notesBefore)
 })
