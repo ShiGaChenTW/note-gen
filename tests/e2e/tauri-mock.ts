@@ -429,6 +429,11 @@ export interface TauriMockOptions {
    * 秘書時段提案接受時要求 granted（src/lib/timeslots/apply.ts），總覽 E2E 用。
    */
   calendarAccess?: 'granted' | 'denied' | 'restricted' | 'notDetermined' | 'unavailable'
+  /**
+   * 行事曆事件（毫秒時間戳）。只有 calendarAccess 是 granted 時才會回傳，並依指令帶的 start／end 範圍過濾，同真實的 EventKit 讀取。
+   * 行事曆頁 E2E（calendar-views.spec.ts）用。預設沒有事件。
+   */
+  calendarEvents?: Array<{ id: string, title: string, start: number, end: number, allDay: boolean, calendar: string }>
 }
 
 export async function setupTauriMock(page: Page, options: TauriMockOptions = {}): Promise<TauriMockController> {
@@ -995,7 +1000,11 @@ export async function setupTauriMock(page: Page, options: TauriMockOptions = {})
     if (cmd === 'plugin:os|hostname') return options.hostname ?? 'e2e-mac'
     if (cmd === 'get_app_storefront_country_code') return 'TW'
     if (cmd === 'calendar_events' || cmd === 'calendar_request_access' || cmd === 'calendar_week') {
-      return { access: options.calendarAccess ?? 'unavailable', events: [] }
+      const access = options.calendarAccess ?? 'unavailable'
+      const range = args as { start?: number, end?: number } | undefined
+      const events = access !== 'granted' ? [] : (options.calendarEvents ?? []).filter(event =>
+        typeof range?.start !== 'number' || typeof range.end !== 'number' || (event.start < range.end && event.end > range.start))
+      return { access, events }
     }
     if (cmd === 'create_managed_backup') {
       return { id: 'e2e-backup', path: '', createdAt: Date.now(), size: 0 }
