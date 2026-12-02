@@ -96,7 +96,7 @@ test('只有專案筆記、沒有對話分組的專案：從編輯器工具列�
 
   await page.goto('/core/main')
   await waitForMainBoot(page)
-  const tree = page.getByRole('tree', { name: '工作區檔案' })
+  const tree = page.getByRole('tree', { name: '筆記庫檔案' })
   const expand = page.getByRole('button', { name: '展開我的筆記', exact: true })
   await expect(tree.or(expand)).toBeVisible()
   if (await expand.isVisible()) await expand.click()

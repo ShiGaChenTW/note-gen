@@ -127,8 +127,8 @@ test('ALMNC-114：在設定填「你的名字」，回到總覽招呼語立刻�
 
   await page.getByRole('button', { name: '設定', exact: true }).click()
   const settings = page.getByRole('dialog', { name: '設定' })
-  // 設定打開預設在「關於」；你的名字在「常規設定」
-  await settings.getByRole('tab', { name: '常規設定', exact: true }).click()
+  // 設定打開預設在「關於」；你的名字在「一般」
+  await settings.getByRole('tab', { name: '一般', exact: true }).click()
   const field = settings.getByRole('textbox', { name: '你的名字' })
   await expect(field).toHaveValue('Scott')
   await field.fill('  Mia  ')
@@ -141,7 +141,7 @@ test('ALMNC-114：在設定填「你的名字」，回到總覽招呼語立刻�
 
   // 清空：只打招呼，不留多餘標點
   await page.getByRole('button', { name: '設定', exact: true }).click()
-  await settings.getByRole('tab', { name: '常規設定', exact: true }).click()
+  await settings.getByRole('tab', { name: '一般', exact: true }).click()
   await settings.getByRole('textbox', { name: '你的名字' }).fill('')
   await settings.getByRole('textbox', { name: '你的名字' }).press('Enter')
   await expect.poll(() => mock.getStoreKey('userName')).toBeUndefined()

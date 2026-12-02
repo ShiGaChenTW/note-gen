@@ -31,7 +31,7 @@ async function openNote(page: Page, { width, position, open, scheme }: {
   await waitForMainBoot(page)
   await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(scheme === 'dark')
 
-  const tree = page.getByRole('tree', { name: '工作區檔案' })
+  const tree = page.getByRole('tree', { name: '筆記庫檔案' })
   const expand = page.getByRole('button', { name: '展開我的筆記', exact: true })
   await expect(tree.or(expand)).toBeVisible()
   if (await expand.isVisible()) await expand.click()

@@ -171,7 +171,7 @@ test('V3 流程四：開啟設定視窗並切換多個設定分頁', async ({ pa
   await expect(settingsDialog).toBeVisible()
 
   const tabsToVisit = [
-    { tabName: '常規設定', expectedText: /常規設定/ },
+    { tabName: '一般', expectedText: /一般/ },
     { tabName: '模型服務', expectedText: /模型平台/ },
     { tabName: 'MCP', expectedText: /MCP/ },
     { tabName: '最近刪除', expectedText: /所有刪除的筆記庫檔案/ },

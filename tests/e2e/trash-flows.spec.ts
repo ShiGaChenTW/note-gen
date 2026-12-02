@@ -14,7 +14,7 @@ async function waitForDbReady() {
 }
 
 async function ensureNotesTreeExpanded(page: Page): Promise<Locator> {
-  const tree = page.getByRole('tree', { name: '工作區檔案' })
+  const tree = page.getByRole('tree', { name: '筆記庫檔案' })
   const expandBtn = page.getByRole('button', { name: '展開我的筆記', exact: true })
   await expect(tree.or(expandBtn)).toBeVisible()
   if (await expandBtn.isVisible()) {
@@ -384,8 +384,8 @@ test('AC #3：外部 MCP（顧問）刪除筆記 → 最近刪除顯示刪除者
   await expect(trashEntry).toContainText('刪除者：Claude Desktop · 顧問 / MCP')
   await expect(trashEntry).toContainText('來源：本機 MCP')
 
-  await settings.getByRole('tab', { name: '常規設定', exact: true }).click()
-  const generalPanel = settings.getByRole('tabpanel', { name: '常規設定', exact: true })
+  await settings.getByRole('tab', { name: '夥伴', exact: true }).click()
+  const generalPanel = settings.getByRole('tabpanel', { name: '夥伴', exact: true })
   const activityList = generalPanel.getByRole('list', { name: '活動紀錄' })
   await expect(activityList).toBeVisible()
 

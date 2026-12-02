@@ -42,7 +42,7 @@ test('預設關閉，開啟旗標後可預覽、儲存及重開並讀到變更�
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: '設定', exact: true }).click()
     const settings = page.getByRole('dialog', { name: '設定', exact: true })
-    await settings.getByRole('tab', { name: '常規設定' }).click()
+    await settings.getByRole('tab', { name: '一般' }).click()
     const flag = settings.getByRole('switch', { name: title })
     await expect(flag).not.toBeChecked()
     await flag.click()

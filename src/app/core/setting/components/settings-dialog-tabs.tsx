@@ -27,12 +27,14 @@ import EinkSettingPage from '../eink/page'
 import BackupPage from '../backup/page'
 import TemplatePage from '../template/page'
 import WebSearchSettingPage from '../webSearch/page'
+import PartnersSettingPage from '../partners/page'
 import { SettingTab } from './setting-tab'
 import { PluginSettingsPage } from '../plugins/plugin-settings-page'
 
 const settingPages: Record<BuiltinSettingSection, ComponentType> = {
   about: AboutPage,
   general: GeneralSettingsPage,
+  partners: PartnersSettingPage,
   record: RecordSettingPage,
   editor: EditorSettingPage,
   canvas: CanvasSettingPage,

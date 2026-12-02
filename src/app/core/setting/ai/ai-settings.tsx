@@ -222,7 +222,7 @@ export function AiSettings({ mobile = false, embedded = false }: { mobile?: bool
   const deleteModel = async (modelId: string) => {
     if (!currentConfig) return
     
-    const confirmed = await confirm('确定要删除这个模型吗？')
+    const confirmed = await confirm(t('deleteModelConfirm'))
     if (!confirmed) return
     
     const updatedConfig = {

@@ -27,6 +27,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle }
 import { Switch } from '@/components/ui/switch'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { useSyncProviderOptions } from '@/hooks/use-sync-provider-options'
+import { isOneDriveListed, isSyncPlatformListed } from '@/lib/sync/listed-platforms'
 import { usePendingSelfHostedSetup } from '@/hooks/use-pending-self-hosted-setup'
 import { RepoNames, SyncStateEnum } from '@/lib/sync/github.types'
 import { checkSyncProviderStatus } from '@/lib/sync/provider-status'
@@ -104,7 +105,11 @@ export function MobileSyncSettings({ selectedPlatform, onActivate, onSetupLater 
     if (!embedded && !isLoading && setupReturnRequest) setTab('selfHosted')
   }, [embedded, isLoading, setupReturnRequest])
 
-  const providerOptions = useSyncProviderOptions(currentPlatform)
+  // Fork（almanac ALMNC-83.6）：Gitee、OneDrive 不再列出，只有正在用它的裝置照樣顯示，設定保留。
+  const oneDriveListed = isOneDriveListed(primaryBackupMethod, activeCloudFolderProvider)
+  const providerOptions = useSyncProviderOptions(currentPlatform).filter(option => option.value === 'oneDrive'
+    ? oneDriveListed
+    : option.value === 'iCloud' || isSyncPlatformListed(option.value, primaryBackupMethod))
 
 
   const workspaceOptions = useMemo(

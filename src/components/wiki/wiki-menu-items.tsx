@@ -18,6 +18,7 @@ import { canOrganizeWikiPage, type WikiPage } from '@/types/wiki'
 import { useSettingsDialogStore } from '@/stores/settings-dialog'
 import { useWikiNavigation } from './use-wiki-navigation'
 import { useWikiActionScope } from './use-wiki-action-scope'
+import { useUiV3 } from '@/lib/fork-ui'
 import { useWikiErrorMessage } from './use-wiki-error-message'
 
 interface WikiMenuState {
@@ -31,7 +32,7 @@ interface WikiMenuState {
   generatedPage: WikiPage | null
 }
 
-export function WikiMenuItems({ kind, id, label, sourceKey, variant = 'context', disabled = false, local = true, onDismiss }: {
+interface WikiMenuItemsProps {
   kind: 'article' | 'article-folder'
   id: string
   label: string
@@ -40,7 +41,15 @@ export function WikiMenuItems({ kind, id, label, sourceKey, variant = 'context',
   disabled?: boolean
   local?: boolean
   onDismiss?: () => void
-}) {
+}
+
+/** Fork（almanac ALMNC-83.1）：V3 下 LLM Wiki 入口隱藏（右鍵選單不列），wiki 資料保留；classic 照舊。 */
+export function WikiMenuItems(props: WikiMenuItemsProps) {
+  const v3 = useUiV3()
+  return v3 ? null : <WikiMenuItemsContent {...props} />
+}
+
+function WikiMenuItemsContent({ kind, id, label, sourceKey, variant = 'context', disabled = false, local = true, onDismiss }: WikiMenuItemsProps) {
   const t = useTranslations('wiki')
   const folderText = useTranslations('article.file.folderView')
   const errorMessage = useWikiErrorMessage()

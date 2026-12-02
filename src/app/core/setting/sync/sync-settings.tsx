@@ -76,6 +76,7 @@ import useSettingStore, { useSettingsHydrationStore } from '@/stores/setting'
 import useSyncStore from '@/stores/sync'
 import { useSettingsDialogStore } from '@/stores/settings-dialog'
 import { SYNC_PLATFORMS, SYNC_PLATFORM_INFO, type SyncPlatform } from '@/types/sync'
+import { isSyncPlatformListed } from '@/lib/sync/listed-platforms'
 
 const PLATFORM_ICONS: Record<SyncPlatform, LucideIcon> = {
   local: HardDrive,
@@ -394,7 +395,8 @@ export function SyncSettings({ selectedPlatform, onActivate, onSetupLater }: {
           </CardHeader>
           <CardContent>
             <ItemGroup className="gap-1">
-              {SYNC_PLATFORMS.map((itemPlatform) => {
+              {/* Fork（almanac ALMNC-83.6）：不再列出的平台只在目前正在用時顯示。 */}
+              {SYNC_PLATFORMS.filter(itemPlatform => isSyncPlatformListed(itemPlatform, primaryBackupMethod)).map((itemPlatform) => {
                 const isCurrentPlatform = primaryBackupMethod === itemPlatform
                 const isSelectedPlatform = platform === itemPlatform
                 return (

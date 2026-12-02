@@ -142,7 +142,7 @@ export function CloudFolderSync({ isActive: isCallerActive = () => true }: { isA
         await refreshWorkspaceContent()
       } catch (error) {
         if (!await prepareWorkspaceSwitch()) {
-          throw new Error('无法在回滚工作区前保存当前编辑内容')
+          throw new Error(t('rollbackSaveFailed'))
         }
         await setWorkspacePath(previousWorkspacePath)
         await refreshWorkspaceContent()
@@ -178,7 +178,7 @@ export function CloudFolderSync({ isActive: isCallerActive = () => true }: { isA
       console.error('Cloud workspace switch failed:', error)
       try {
         if (!await prepareWorkspaceSwitch()) {
-          throw new Error('无法在回滚工作区前保存当前编辑内容')
+          throw new Error(t('rollbackSaveFailed'))
         }
         await setWorkspacePath(previousWorkspacePath)
         await refreshWorkspaceContent()

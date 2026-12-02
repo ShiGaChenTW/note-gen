@@ -35,6 +35,10 @@
     },
     "roleTaken": "这个角色只能有一位，已经有人担任。",
     "domainRequired": "专家要填写负责领域。",
+    "chatMemory": {
+      "title": "对话记忆",
+      "desc": "对话 agent 记住的偏好、事实与决定，对话时会带入相关的几则。和上面各伙伴的记忆分开存放；在这里新增、修改、归档或删除。"
+    },
     "memory": {
       "title": "Agent 设置区",
       "description": "每个角色的个别记忆、共用工作记忆和你的偏好。数据存在系统内部，不放进笔记库。",
@@ -618,6 +622,8 @@
           "saveError": "自定义 CSS 保存失败"
         },
         "customTheme": {
+          "resetColor": "恢复默认值",
+          "pickColor": "点击选择颜色",
           "title": "自定义主题颜色",
           "desc": "自定义应用的主题颜色，包括背景色、前景色、边框色等",
           "button": "编辑颜色",
@@ -719,7 +725,7 @@
         },
         "uiMode": {
           "title": "新界面（V3）",
-          "desc": "开启时使用 almanac V3 的单色外观与新页面；关闭则回到原本的外观，新页面隐藏。"
+          "desc": "开启时使用 Almanac V3 的单色外观与新页面；关闭则回到原本的外观，新页面隐藏。"
         },
         "docSwitcher": {
           "title": "文档切换样式",
@@ -815,6 +821,7 @@
       "savedDescription": "“{title}”已保存到记录"
     },
     "webSearch": {
+      "zhipuName": "智谱 Web Search",
       "title": "网络搜索",
       "desc": "配置 Almanac Notes 的三层联网搜索方案，AI 会自行判断何时需要搜索。",
       "nativeEnabled": "启用模型原生搜索",
@@ -967,6 +974,10 @@
       "deleteVectorHint": "清空向量和 BM25 索引后，本地模糊检索仍可使用；需要语义检索时请重新构建。",
       "ragTitle": "RAG 语义检索",
       "ragDescription": "可选增强。为原始资料建立向量索引，适合资料较多、需要按语义查找的场景。可独立于 LLM Wiki 使用。",
+      "semanticTitle": "语义检索",
+      "semanticDesc": "用向量、BM25 和模糊匹配混合搜索笔记库，可另外加上重排模型优化结果顺序。",
+      "semanticCardDescription": "为原始资料建立向量索引，适合资料较多、需要按语义查找的场景。",
+      "semanticChatDescription": "资料类型和排除项决定语义检索的范围；聊天中是否自动引用资料可单独控制。",
       "optionalEnhancement": "需要时再启用",
       "disabledDescription": "关闭时无需配置向量模型，LLM Wiki 的整理和阅读仍可使用。",
       "ragAdvanced": "RAG 高级设置、检索测试与维护"
@@ -2732,6 +2743,7 @@
       "gitlabInstanceTypeDesc": "选择要连接的 GitLab 实例类型",
       "gitlabInstanceTypePlaceholder": "选择 GitLab 实例类型",
       "gitlabInstanceTypeOptions": {
+        "jihulab": "极狐 GitLab",
         "selfHosted": "自建实例",
         "selfHostedDesc": "输入您的自建 GitLab 服务器地址（如：https://gitlab.example.com）"
       },
@@ -2787,8 +2799,9 @@
         "testing": "测试中"
       },
       "cloudFolder": {
+        "rollbackSaveFailed": "无法在回滚工作区前保存当前编辑内容",
         "title": "网盘同步",
-        "description": "通过 OneDrive、iCloud Drive 等云盘文件夹同步数据。",
+        "description": "通过 iCloud Drive 等云盘文件夹同步数据。",
         "androidDescription": "选择系统文件应用中的网盘文件夹。",
         "dialogTitle": "选择云盘中的 Almanac Notes 文件夹",
         "workspaceWarningTitle": "工作区尚未迁移",
@@ -3709,6 +3722,7 @@
       "selectTheme": "选择主题"
     },
     "dev": {
+      "importConfigFailed": "导入失败",
       "title": "高级设置",
       "desc": "配置网络代理、数据管理和配置文件等高级选项。部分操作可能影响现有数据，请谨慎修改。",
       "developerTitle": "开发者",
@@ -3862,7 +3876,11 @@
       }
     },
     "ai": {
-      "title": "模型平台",
+      "testInvalidTts": "TTS 模型返回格式不正确",
+      "testInvalidEmbedding": "嵌入结果格式不正确",
+      "testInvalidRerank": "重排序结果格式不正确",
+      "deleteModelConfirm": "确定要删除这个模型吗？",
+      "title": "模型服务",
       "menuTitle": "模型服务",
       "desc": "集中管理 AI 模型平台、连接凭据和不同能力的模型，可用于对话、整理、知识库和语音等功能。",
       "providersTitle": "模型平台",
@@ -4386,109 +4404,6 @@
         }
       }
     },
-    "trash": {
-      "title": "最近删除",
-      "desc": "所有删除的笔记库文件、画布、记录、对话与记忆都会先移到这里，保留 30 天后自动清除。",
-      "retentionNotice": "项目会在保留 30 天后自动永久清除。桌面与手机删除都会进入这里。",
-      "emptyTitle": "最近删除是空的",
-      "emptyDescription": "目前没有可恢复的已删除项目。",
-      "emptyFiltered": "这个分类下没有已删除项目。",
-      "loading": "加载中…",
-      "tabsLabel": "最近删除分类",
-      "tabs": {
-        "all": "全部",
-        "notes": "笔记与文件夹",
-        "canvas": "画布",
-        "records": "记录",
-        "conversations": "对话",
-        "memories": "记忆"
-      },
-      "types": {
-        "file": "文件",
-        "folder": "文件夹",
-        "canvas": "画布",
-        "mark": "记录",
-        "conversation": "对话",
-        "memory": "记忆",
-        "tag": "标签",
-        "source": "数据源",
-        "rss-feed": "RSS 订阅",
-        "agent": "伙伴"
-      },
-      "actors": {
-        "scott": "Scott",
-        "partner": "伙伴",
-        "advisor": "顾问 / MCP",
-        "system": "系统",
-        "sync": "同步"
-      },
-      "sources": {
-        "file-tree": "文件树",
-        "workbench-proposal": "工作台提案",
-        "agent-tool": "Agent 工具",
-        "mcp": "本地 MCP",
-        "canvas-sidebar": "画布侧栏",
-        "mark-list": "记录列表",
-        "chat-header": "对话标题栏",
-        "memory-settings": "记忆管理",
-        "tag-delete": "删除标签",
-        "source-delete": "删除数据源",
-        "organize": "自动整理",
-        "sync": "同步",
-        "other": "其他"
-      },
-      "remainingDays": "剩余 {days} 天",
-      "deletedBy": "删除者：{actor}",
-      "sourceLabel": "来源：{source}",
-      "pathLabel": "原路径：{path}",
-      "actions": {
-        "restore": "恢复",
-        "deletePermanently": "永久删除",
-        "emptyTrash": "清空最近删除"
-      },
-      "toasts": {
-        "restored": "已恢复“{title}”",
-        "restoredRenamed": "原位置已有同名项目，已恢复为 {path}",
-        "restoreMissing": "找不到备份文件，无法恢复“{title}”",
-        "restoreFailed": "恢复失败，请稍后再试",
-        "deletedPermanently": "已永久删除“{title}”",
-        "deleteFailed": "永久删除失败，请稍后再试",
-        "emptied": "已清空 {count} 个最近删除项目",
-        "emptyFailed": "清空失败，部分项目仍保留"
-      },
-      "deleteDialog": {
-        "title": "要永久删除这个项目吗？",
-        "description": "“{title}”将立即被永久清除，无法再恢复。",
-        "cancel": "取消",
-        "confirm": "永久删除"
-      },
-      "emptyDialog": {
-        "title": "要清空最近删除吗？",
-        "description": "这会立即永久清除所有 {count} 个最近删除项目，无法再恢复。",
-        "cancel": "取消",
-        "confirm": "清空最近删除"
-      },
-      "syncDeletions": {
-        "title": "远程同步删除确认",
-        "description": "其他设备删除了以下项目。确认后会移至最近删除（保留 30 天），拒绝则保留本地文件；在您决定前不会回推覆盖远程。",
-        "fileBadge": "文件",
-        "folderBadge": "文件夹",
-        "confirm": "移至最近删除",
-        "reject": "保留本地文件",
-        "confirmAll": "全部移至最近删除",
-        "rejectAll": "全部保留本地",
-        "later": "稍后决定",
-        "confirmedToast": "已将“{path}”移至最近删除",
-        "rejectedToast": "已保留本地项目“{path}”",
-        "confirmationDeferred": "有些项目已保留在本地，因为文件或编辑器有变动，或仍在等待保存。请在保存完成后重试。",
-        "actionFailed": "处理远程删除失败，请稍后再试",
-        "recordGroup": "设置与伙伴",
-        "rssFeedBadge": "RSS 订阅",
-        "keepRecord": "保留",
-        "keptToast": "已保留“{title}”",
-        "agentBadge": "伙伴"
-      }
-    },
     "navigationGroups": {
       "extensions": "拓展",
       "basic": "基础设置",
@@ -4498,6 +4413,10 @@
     "searchPlaceholder": "搜索设置...",
     "noSearchResults": "没有找到相关设置",
     "title": "设置",
+    "partners": {
+      "title": "伙伴",
+      "desc": "指挥官、专家、秘书、研究员的名单与 Agent 设置区（各伙伴的记忆与对话记忆），以及调研与回顾、自动整理、自动接受。"
+    },
     "eink": {
       "title": "电子纸",
       "desc": "把今日简报与休眠画面送到电子纸（Xteink X4 Pro＋CrossPoint）。这些设置只存在这台 Mac，不会随设置同步。",
@@ -4688,6 +4607,109 @@
       "pauseError": "没有暂停「{name}」，请再试一次",
       "resumeError": "没有继续「{name}」，请再试一次",
       "restoreError": "没有复原「{name}」，请重新订阅"
+    },
+    "trash": {
+      "title": "最近删除",
+      "desc": "所有删除的笔记库文件、画布、记录、对话与记忆都会先移到这里，保留 30 天后自动清除。",
+      "retentionNotice": "项目会在保留 30 天后自动永久清除。桌面与手机删除都会进入这里。",
+      "emptyTitle": "最近删除是空的",
+      "emptyDescription": "目前没有可恢复的已删除项目。",
+      "emptyFiltered": "这个分类下没有已删除项目。",
+      "loading": "加载中…",
+      "tabsLabel": "最近删除分类",
+      "tabs": {
+        "all": "全部",
+        "notes": "笔记与文件夹",
+        "canvas": "画布",
+        "records": "记录",
+        "conversations": "对话",
+        "memories": "记忆"
+      },
+      "types": {
+        "file": "文件",
+        "folder": "文件夹",
+        "canvas": "画布",
+        "mark": "记录",
+        "conversation": "对话",
+        "memory": "记忆",
+        "tag": "标签",
+        "source": "数据源",
+        "rss-feed": "RSS 订阅",
+        "agent": "伙伴"
+      },
+      "actors": {
+        "scott": "Scott",
+        "partner": "伙伴",
+        "advisor": "顾问 / MCP",
+        "system": "系统",
+        "sync": "同步"
+      },
+      "sources": {
+        "file-tree": "文件树",
+        "workbench-proposal": "工作台提案",
+        "agent-tool": "Agent 工具",
+        "mcp": "本地 MCP",
+        "canvas-sidebar": "画布侧栏",
+        "mark-list": "记录列表",
+        "chat-header": "对话标题栏",
+        "memory-settings": "记忆管理",
+        "tag-delete": "删除标签",
+        "source-delete": "删除数据源",
+        "organize": "自动整理",
+        "sync": "同步",
+        "other": "其他"
+      },
+      "remainingDays": "剩余 {days} 天",
+      "deletedBy": "删除者：{actor}",
+      "sourceLabel": "来源：{source}",
+      "pathLabel": "原路径：{path}",
+      "actions": {
+        "restore": "恢复",
+        "deletePermanently": "永久删除",
+        "emptyTrash": "清空最近删除"
+      },
+      "toasts": {
+        "restored": "已恢复“{title}”",
+        "restoredRenamed": "原位置已有同名项目，已恢复为 {path}",
+        "restoreMissing": "找不到备份文件，无法恢复“{title}”",
+        "restoreFailed": "恢复失败，请稍后再试",
+        "deletedPermanently": "已永久删除“{title}”",
+        "deleteFailed": "永久删除失败，请稍后再试",
+        "emptied": "已清空 {count} 个最近删除项目",
+        "emptyFailed": "清空失败，部分项目仍保留"
+      },
+      "deleteDialog": {
+        "title": "要永久删除这个项目吗？",
+        "description": "“{title}”将立即被永久清除，无法再恢复。",
+        "cancel": "取消",
+        "confirm": "永久删除"
+      },
+      "emptyDialog": {
+        "title": "要清空最近删除吗？",
+        "description": "这会立即永久清除所有 {count} 个最近删除项目，无法再恢复。",
+        "cancel": "取消",
+        "confirm": "清空最近删除"
+      },
+      "syncDeletions": {
+        "title": "远程同步删除确认",
+        "description": "其他设备删除了以下项目。确认后会移至最近删除（保留 30 天），拒绝则保留本地文件；在您决定前不会回推覆盖远程。",
+        "fileBadge": "文件",
+        "folderBadge": "文件夹",
+        "confirm": "移至最近删除",
+        "reject": "保留本地文件",
+        "confirmAll": "全部移至最近删除",
+        "rejectAll": "全部保留本地",
+        "later": "稍后决定",
+        "confirmedToast": "已将“{path}”移至最近删除",
+        "rejectedToast": "已保留本地项目“{path}”",
+        "confirmationDeferred": "有些项目已保留在本地，因为文件或编辑器有变动，或仍在等待保存。请在保存完成后重试。",
+        "actionFailed": "处理远程删除失败，请稍后再试",
+        "recordGroup": "设置与伙伴",
+        "rssFeedBadge": "RSS 订阅",
+        "keepRecord": "保留",
+        "keptToast": "已保留“{title}”",
+        "agentBadge": "伙伴"
+      }
     }
   },
   "bases": {

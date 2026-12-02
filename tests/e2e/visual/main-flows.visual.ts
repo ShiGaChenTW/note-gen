@@ -156,7 +156,7 @@ for (const scheme of SCHEMES) {
       await page.getByRole('button', { name: '設定', exact: true }).click()
       const dialog = page.getByRole('dialog', { name: '設定' })
       await expect(dialog).toBeVisible()
-      const tab = dialog.getByRole('tab', { name: '常規設定', exact: true })
+      const tab = dialog.getByRole('tab', { name: '一般', exact: true })
       await tab.click()
       await expect(tab).toHaveAttribute('aria-selected', 'true')
       await settle(page, scheme)
