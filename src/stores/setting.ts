@@ -177,6 +177,10 @@ interface SettingState {
   almanacLivePagesV1: boolean
   setAlmanacLivePagesV1: (enabled: boolean) => Promise<void>
 
+  // Fork（almanac ALMNC-110.1）：可自訂區塊（OpenUI 插槽），預設關閉、只存本機。
+  almanacUiSlotsV1: boolean
+  setAlmanacUiSlotsV1: (enabled: boolean) => Promise<void>
+
   developerPerformanceInfo: boolean
   setDeveloperPerformanceInfo: (enabled: boolean) => void
 
@@ -1142,6 +1146,14 @@ const useSettingStore = create<SettingState>((set, get) => ({
     set({ almanacLivePagesV1 })
     const store = await Store.load('store.json')
     await store.set('almanacLivePagesV1', almanacLivePagesV1)
+    await store.save()
+  },
+
+  almanacUiSlotsV1: false,
+  setAlmanacUiSlotsV1: async (almanacUiSlotsV1) => {
+    set({ almanacUiSlotsV1 })
+    const store = await Store.load('store.json')
+    await store.set('almanacUiSlotsV1', almanacUiSlotsV1)
     await store.save()
   },
 

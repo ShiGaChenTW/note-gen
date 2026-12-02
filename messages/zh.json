@@ -9064,6 +9064,19 @@
     "querying": "正在查询笔记库…",
     "usage": "输入 {input}／输出 {output} tokens"
   },
+  "uiSlots": {
+    "title": "可自定义区块（实验）",
+    "setting": "在总览与领域页留一块可自定义区块（OpenUI），内容存在笔记库的 .notegen/slots。",
+    "heading": "自定义区块",
+    "slots": {
+      "overview-below-status": "总览自定义区块",
+      "domain-overview": "领域总览自定义区块"
+    },
+    "error": "这个区块无法显示：{detail}",
+    "reset": "恢复默认",
+    "resetFailed": "无法恢复默认，请确认笔记库可写入。",
+    "openFailed": "无法打开链接。"
+  },
   "anywhere": {
     "palette": {
       "title": "命令面板",
