@@ -9142,7 +9142,19 @@
     "error": "這個區塊無法顯示：{detail}",
     "reset": "回到預設",
     "resetFailed": "無法回到預設，請確認筆記庫可寫入。",
-    "openFailed": "無法開啟連結。"
+    "openFailed": "無法開啟連結。",
+    "undo": "復原上一版",
+    "undoFailed": "無法復原上一版，請確認筆記庫可寫入。",
+    "proposal": {
+      "label": "區塊修改預覽",
+      "slot": "要改的區塊：{name}",
+      "preview": "改後畫面",
+      "diff": "文字差異",
+      "added": "新增",
+      "removed": "刪除",
+      "apply": "套用",
+      "discard": "放棄"
+    }
   },
   "anywhere": {
     "palette": {

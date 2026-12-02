@@ -9076,7 +9076,19 @@
     "error": "这个区块无法显示：{detail}",
     "reset": "恢复默认",
     "resetFailed": "无法恢复默认，请确认笔记库可写入。",
-    "openFailed": "无法打开链接。"
+    "openFailed": "无法打开链接。",
+    "undo": "恢复上一版",
+    "undoFailed": "无法恢复上一版，请确认笔记库可写入。",
+    "proposal": {
+      "label": "区块修改预览",
+      "slot": "要改的区块：{name}",
+      "preview": "修改后画面",
+      "diff": "文字差异",
+      "added": "新增",
+      "removed": "删除",
+      "apply": "应用",
+      "discard": "放弃"
+    }
   },
   "anywhere": {
     "palette": {
