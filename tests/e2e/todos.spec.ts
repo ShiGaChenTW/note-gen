@@ -211,5 +211,5 @@ test('點任務列打開所在的筆記，待辦事項頁收起', async ({ page 
 
   await region.getByRole('button', { name: `開啟「${OTHER_NOTE_TASK}」所在的筆記` }).click()
   await expect(region).toBeHidden()
-  await expect(page.getByText(OTHER_NOTE_TASK, { exact: false }).first()).toBeVisible()
+  await expect(page.getByRole('tab', { name: /^報價單改版/, selected: true })).toBeVisible()
 })
