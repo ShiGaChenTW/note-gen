@@ -1,11 +1,13 @@
 // Fork（almanac ALMNC-110.1）：可自訂區塊——旗標、讀檔與預設、錯誤只停在該區塊、回到預設。
-import { lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, readdir, readFile, rename, rm, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderV3, screen, within } from '@/test/render-v3'
 import { encodeLivePage } from '@/lib/live-pages/program'
+import { createUiSlotFiles } from '@/lib/ui-slots/files'
+import { useUiSlotStore } from '@/stores/ui-slots'
 import useSettingStore from '@/stores/setting'
 import { UiSlot } from './ui-slot'
 
@@ -23,6 +25,12 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   },
   readTextFile: (path: string) => readFile(path, 'utf8'),
   rename: (from: string, to: string) => rename(from, to),
+  mkdir: (path: string) => mkdir(path),
+  readDir: async (path: string) => (await readdir(path, { withFileTypes: true })).map(entry => ({
+    name: entry.name, isFile: entry.isFile(), isDirectory: entry.isDirectory(), isSymlink: entry.isSymbolicLink(),
+  })),
+  writeTextFile: (path: string, content: string, options?: { createNew?: boolean }) => writeFile(path, content, { flag: options?.createNew ? 'wx' : 'w' }),
+  remove: (path: string) => unlink(path),
 }))
 // 只包一層：source 含 Boom 時在畫面階段丟錯，用來驗證 error boundary；其他照原本的 LivePagePreview。
 vi.mock('@/lib/live-pages/preview', async importOriginal => {
@@ -144,5 +152,37 @@ describe('UiSlot', () => {
     await user.click(within(overview).getByRole('link', { name: '說明' }))
     expect(env.openFile).toHaveBeenCalledWith('Daily/Today.md')
     await vi.waitFor(() => expect(env.openUrl).toHaveBeenCalledWith('https://example.com'))
+  })
+
+  // ALMNC-110.2：夥伴套用過的修改可以在區塊上復原上一版、回到預設；套用後（revisions 加一）區塊重新讀檔。
+  it('套用後區塊更新；「復原上一版」依序取回舊版，「回到預設」可再復原；沒有可復原時不顯示按鈕', async () => {
+    const { user } = renderV3(<Screen />)
+    const overview = await screen.findByRole('region', { name: OVERVIEW })
+    expect(await within(overview).findByText(/之後對夥伴說一句話/)).toBeInTheDocument()
+    expect(within(overview).queryByRole('button', { name: '復原上一版' })).not.toBeInTheDocument()
+    expect(within(overview).queryByRole('button', { name: '回到預設' })).not.toBeInTheDocument()
+
+    const files = createUiSlotFiles(env.root)
+    await files.write('overview-below-status', 'root = Page([Paragraph("第一版")])')
+    await files.write('overview-below-status', 'root = Page([Paragraph("第二版")])')
+    act(() => useUiSlotStore.getState().bump('overview-below-status'))
+    expect(await within(overview).findByText('第二版')).toBeInTheDocument()
+
+    await user.click(within(overview).getByRole('button', { name: '復原上一版' }))
+    expect(await within(overview).findByText('第一版')).toBeInTheDocument()
+
+    await user.click(within(overview).getByRole('button', { name: '回到預設' }))
+    expect(await within(overview).findByText(/之後對夥伴說一句話/)).toBeInTheDocument()
+    await expect(lstat(slotFile('overview-below-status'))).rejects.toThrow()
+
+    // 回到預設也能復原
+    await user.click(within(overview).getByRole('button', { name: '復原上一版' }))
+    expect(await within(overview).findByText('第一版')).toBeInTheDocument()
+    await user.click(within(overview).getByRole('button', { name: '復原上一版' }))
+    expect(await within(overview).findByText(/之後對夥伴說一句話/)).toBeInTheDocument()
+    expect(within(overview).queryByRole('button', { name: '復原上一版' })).not.toBeInTheDocument()
+    expect(within(overview).queryByRole('button', { name: '回到預設' })).not.toBeInTheDocument()
+    // 另一個插槽不受影響
+    expect(within(screen.getByRole('region', { name: DOMAIN })).queryByRole('button', { name: '復原上一版' })).not.toBeInTheDocument()
   })
 })

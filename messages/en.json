@@ -9074,7 +9074,19 @@
     "error": "This block can't be shown: {detail}",
     "reset": "Restore default",
     "resetFailed": "Couldn't restore the default. Check that the vault is writable.",
-    "openFailed": "Couldn't open the link."
+    "openFailed": "Couldn't open the link.",
+    "undo": "Undo last change",
+    "undoFailed": "Couldn't undo the last change. Check that the vault is writable.",
+    "proposal": {
+      "label": "Block change preview",
+      "slot": "Block to change: {name}",
+      "preview": "New view",
+      "diff": "Text changes",
+      "added": "Added",
+      "removed": "Removed",
+      "apply": "Apply",
+      "discard": "Discard"
+    }
   },
   "anywhere": {
     "palette": {

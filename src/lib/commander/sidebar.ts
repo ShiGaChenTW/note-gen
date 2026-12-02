@@ -29,10 +29,12 @@ export function proposalToolName(original: string): string {
 export const PROPOSAL_TOOL_NAMES = new Set([...DRAFTABLE_TOOL_NAMES].map(proposalToolName))
 
 /** 每個提供給模型的工具屬於哪一類；測試用它確認右側欄沒有任何直接寫檔的工具。 */
-export type SidebarToolKind = 'read' | 'proposal' | 'schedule'
+// 'preview'（Fork almanac ALMNC-110.2）：工具自己顯示預覽、Scott 按「套用」才寫（ownApproval，目前只有可自訂區塊）。
+export type SidebarToolKind = 'read' | 'proposal' | 'schedule' | 'preview'
 
-export function sidebarToolKind(tool: Pick<AgentTool, 'name' | 'risk'>): SidebarToolKind | null {
+export function sidebarToolKind(tool: Pick<AgentTool, 'name' | 'risk' | 'ownApproval'>): SidebarToolKind | null {
   if (PROPOSAL_TOOL_NAMES.has(tool.name) || tool.name === EXPLORE_TOOL_NAME) return 'proposal'
+  if (tool.ownApproval) return 'preview'
   if ((SCHEDULE_TOOL_NAMES as readonly string[]).includes(tool.name)) return 'schedule'
   if (tool.risk === 'read') return 'read'
   return null
@@ -127,6 +129,11 @@ export function buildSidebarCommanderTools(tools: AgentTool[], deps: SidebarTool
     }
     if (tool.name === 'note_read_file') {
       offered.push(draft ?? tool)
+      continue
+    }
+    // Fork（almanac ALMNC-110.2）：自己有預覽、使用者按套用才寫的工具（可自訂區塊）照原樣提供，不變成提案。
+    if (tool.ownApproval) {
+      offered.push(tool)
       continue
     }
     if (tool.risk !== 'read') continue
