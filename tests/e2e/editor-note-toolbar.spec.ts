@@ -125,17 +125,30 @@ test('左側大綱開啟時，工具列隨視窗縮小收起部分操作', async
   await expectAbove(toolbar, handle, search, title)
 })
 
-test('classic 筆記仍可從狀態列打開大綱', async ({ page }) => {
-  mock.setStoreKey('almanacUiMode', 'classic')
-  mock.setStoreKey('enableOutline', false)
-  await page.addInitScript(() => localStorage.setItem('almanacUiMode', 'classic'))
-  await page.goto('/core/main')
-  await page.getByRole('treeitem', { name: '排版測試筆記.md', exact: true }).dblclick()
-  await expect(page.getByRole('heading', { name: /^觀察/ })).toBeVisible()
-  await expect(page.getByRole('toolbar', { name: '筆記工具列' })).toHaveCount(0)
-  await page.getByRole('button', { name: '大綱', exact: true }).click()
-  await expect(page.getByRole('textbox', { name: '搜尋標題', exact: true })).toBeEnabled()
-})
+for (const position of ['left', 'right'] as const) {
+  test(`classic ${position} 大綱維持原有間距且沒有 V3 工具列與標題欄`, async ({ page }, testInfo) => {
+    mock.setStoreKey('almanacUiMode', 'classic')
+    mock.setStoreKey('outlinePosition', position)
+    mock.setStoreKey('enableOutline', false)
+    await page.addInitScript(() => localStorage.setItem('almanacUiMode', 'classic'))
+    await page.goto('/core/main')
+    await waitForMainBoot(page)
+    await page.getByRole('treeitem', { name: '排版測試筆記.md', exact: true }).dblclick()
+    await expect(page.getByRole('heading', { name: /^觀察/ })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.ui)).toBe('classic')
+    await expect(page.getByRole('toolbar', { name: '筆記工具列' })).toHaveCount(0)
+    await expect(page.getByRole('textbox', { name: '標題', exact: true })).toHaveCount(0)
+    await page.getByRole('button', { name: '大綱', exact: true }).click()
+    const search = page.getByRole('textbox', { name: '搜尋標題', exact: true })
+    const handle = page.getByRole('separator', { name: '拖曳調整大綱寬度' })
+    await expect(search).toBeEnabled()
+    await expect(handle).toBeVisible()
+    // Classic 原有搜尋框距離面板頂端 8px，不應保留 V3 浮動工具列的 40px 空間。
+    await expect.poll(async () => (await search.boundingBox())!.y - (await handle.boundingBox())!.y).toBe(8)
+    await capture(page, testInfo, `classic-${position}.png`)
+    console.log(`classic ${position}: search offset = 8px, V3 toolbar/title absent`)
+  })
+}
 
 test('手機版筆記仍從標題列打開大綱抽屜', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -146,5 +159,6 @@ test('手機版筆記仍從標題列打開大綱抽屜', async ({ page }) => {
   await expect(page.getByRole('toolbar', { name: '筆記工具列' })).toHaveCount(0)
   await page.getByRole('button', { name: '開啟大綱', exact: true }).click()
   const drawer = page.getByRole('dialog', { name: '大綱' })
+  await expect(page.getByRole('separator', { name: '拖曳調整大綱寬度' })).toHaveCount(0)
   await expect(drawer.getByRole('textbox', { name: '搜尋標題', exact: true })).toBeEnabled()
 })
