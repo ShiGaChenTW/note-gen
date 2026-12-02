@@ -132,8 +132,10 @@ for (const position of ['left', 'right'] as const) {
     mock.setStoreKey('enableOutline', false)
     await page.addInitScript(() => localStorage.setItem('almanacUiMode', 'classic'))
     await page.goto('/core/main')
-    await waitForMainBoot(page)
-    await page.getByRole('treeitem', { name: '排版測試筆記.md', exact: true }).dblclick()
+    // classic 沒有 V3 的主導覽與標題欄，waitForMainBoot 不適用；改等檔案樹出現。
+    const note = page.getByRole('treeitem', { name: '排版測試筆記.md', exact: true })
+    await expect(note).toBeVisible()
+    await note.dblclick()
     await expect(page.getByRole('heading', { name: /^觀察/ })).toBeVisible()
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.ui)).toBe('classic')
     await expect(page.getByRole('toolbar', { name: '筆記工具列' })).toHaveCount(0)
