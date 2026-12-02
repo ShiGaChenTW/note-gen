@@ -169,7 +169,7 @@ test('說「把總覽的區塊改成…」：檢查失敗自動重試 → 預覽
   await expect(panel).toHaveCount(0)
   await expect(slot).toContainText('待釐清問題先列在這裡')
   await expect(slot.getByText('確認待釐清問題')).toBeVisible()
-  await expect(page.getByText('好，總覽的區塊改好了。')).toBeVisible()
+  await expect(page.getByText('好，總覽的區塊改好了。').first()).toBeVisible()
   expect(mock.readVaultFile(SLOT_FILE)).toContain('待釐清問題先列在這裡')
   expect(slotFiles().filter(path => path.startsWith('.notegen/slots/history/overview-below-status/'))).toHaveLength(1)
   // 只寫了插槽檔與它的歷史
@@ -180,7 +180,7 @@ test('說「把總覽的區塊改成…」：檢查失敗自動重試 → 預覽
   await expect(preview(page).getByRole('region', { name: '改後畫面' }).getByRole('link', { name: '專案筆記' })).toBeVisible()
   await preview(page).getByRole('button', { name: '套用' }).click()
   await expect(slot.getByRole('link', { name: '專案筆記' })).toBeVisible()
-  await expect(page.getByText('加好了。')).toBeVisible()
+  await expect(page.getByText('加好了。').first()).toBeVisible()
   expect(slotFiles().filter(path => path.startsWith('.notegen/slots/history/overview-below-status/'))).toHaveLength(2)
 
   // 復原上一版：回到第一句改的版本

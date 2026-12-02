@@ -7,7 +7,7 @@ import { encodeLivePage } from '@/lib/live-pages/program'
 import { useUiSlotStore, type UiSlotProposal, type UiSlotProposalDecision } from '@/stores/ui-slots'
 import { AgentPermissionEngine } from '../permission-engine'
 import type { AgentTool, AgentToolExecutionContext } from '../types'
-import { buildUiSlotTools, UI_SLOT_TOOL_NAMES, uiSlotToolsAvailable, type UiSlotToolDeps } from './ui-slot-tools'
+import { appLocale, buildUiSlotTools, UI_SLOT_TOOL_NAMES, uiSlotToolsAvailable, type UiSlotToolDeps } from './ui-slot-tools'
 
 const env = vi.hoisted(() => ({ tauri: true, mobile: false, flag: true }))
 vi.mock('@/lib/check', () => ({ checkIsTauri: () => env.tauri, isMobileDevice: () => env.mobile }))
@@ -224,6 +224,22 @@ describe('ui_slot_propose_edit：檢查、預覽、套用與放棄', () => {
     const stale = await staleTools[2].execute({ slotId: 'domain-overview', source: page('夥伴的'), summary: '改' }, context())
     expect(stale.error).toBe('UI_SLOT_CHANGED')
     expect(await readFile(join(root, '.notegen/slots/domain-overview.openui'), 'utf8')).toBe(encodeLivePage(page('別處改的')))
+  })
+})
+
+describe('預設內容的語言跟畫面一致', () => {
+  it('用 App 選的語言（app-language，同 NextIntlProvider），不是 <html lang>；讀不到時用 App 的預設語言', () => {
+    const storage = new Map<string, string>([['app-language', 'zh-TW']])
+    vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key) ?? null })
+    try {
+      expect(appLocale()).toBe('zh-TW')
+      storage.set('app-language', 'en')
+      expect(appLocale()).toBe('en')
+      vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked') } })
+      expect(appLocale()).toBe('zh')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 

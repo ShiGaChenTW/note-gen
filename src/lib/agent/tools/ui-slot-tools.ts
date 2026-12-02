@@ -5,6 +5,7 @@
 //   使用者按「套用」才寫入（存前一版到歷史），按「放棄」什麼都不寫。檢查失敗：第一次請夥伴修正重試，第二次就停、回報原因。
 // 權限邊界：插槽只能用登記表裡的 id 指定（不收路徑），寫入只經過 createUiSlotFiles（只碰 `.notegen/slots/` 底下）；
 // 這組工具不提供其他檔案或筆記的寫入。工具只在實驗旗標 almanacUiSlotsV1 打開且是 V3 桌面時提供（uiSlotToolsAvailable）。
+import { DEFAULT_LOCALE, LANGUAGE_STORAGE_KEY, normalizeLocale } from '@/i18n/config'
 import { checkIsTauri, isMobileDevice } from '@/lib/check'
 import { isUiV3 } from '@/lib/fork-ui'
 import { findUiSlot, resolveUiSlot, UI_SLOTS, type UiSlotDefinition } from '@/lib/ui-slots/registry'
@@ -27,6 +28,15 @@ export async function uiSlotToolsAvailable(): Promise<boolean> {
   }
 }
 
+/** App 目前的語言：跟 NextIntlProvider 用同一個來源，預設內容才會跟畫面上的插槽同語言（<html lang> 不會跟著換）。 */
+export function appLocale(): string {
+  try {
+    return normalizeLocale(localStorage.getItem(LANGUAGE_STORAGE_KEY))
+  } catch {
+    return DEFAULT_LOCALE
+  }
+}
+
 export interface UiSlotToolDeps {
   workspace: () => Promise<string>
   locale: () => string
@@ -37,7 +47,7 @@ export interface UiSlotToolDeps {
 
 const defaultDeps: UiSlotToolDeps = {
   workspace: () => getWorkspaceAbsolutePath(),
-  locale: () => (typeof document === 'undefined' ? '' : document.documentElement.lang) || 'zh-TW',
+  locale: appLocale,
   requestDecision: (proposal, signal) => useUiSlotStore.getState().requestDecision(proposal, signal),
   onChanged: slotId => useUiSlotStore.getState().bump(slotId),
   newId: () => crypto.randomUUID(),
