@@ -9464,7 +9464,7 @@
       "close": "Close details",
       "title": "Title",
       "type": "Type",
-      "scheduler": "Scheduled by",
+      "scheduler": "Proposed by",
       "secretary": "Secretary",
       "calendarName": "Calendar",
       "file": "Note",
