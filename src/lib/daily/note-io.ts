@@ -83,7 +83,14 @@ export async function revealInFileTree(relativePath: string): Promise<void> {
   const article = useArticleStore.getState()
   if (!article.reconcileLocalFile(relativePath, true)) {
     const parent = relativePath.includes('/') ? relativePath.slice(0, relativePath.lastIndexOf('/')) : ''
-    if (parent) await article.loadCollapsibleFiles(parent, { force: true, skipRemoteSync: true })
+    if (parent) {
+      // Fork（almanac ALMNC-119.3）：上層資料夾還沒載入時，loadCollapsibleFiles 找不到底層節點會直接略過，
+      // 結果資料夾被標成展開卻沒有子項目。由上往下逐層載入，只有最底層強制重讀。
+      const parts = parent.split('/')
+      for (let i = 1; i <= parts.length; i++) {
+        await useArticleStore.getState().loadCollapsibleFiles(parts.slice(0, i).join('/'), { force: i === parts.length, skipRemoteSync: true })
+      }
+    }
     else await article.loadFileTree({ skipRemoteSync: true })
     useArticleStore.getState().reconcileLocalFile(relativePath, true)
   }
