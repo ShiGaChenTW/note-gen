@@ -152,7 +152,8 @@ function WikiMenuItemsContent({ kind, id, label, sourceKey, variant = 'context',
       return
     }
     if (generatedPage) {
-      await rebuildWikiPage(generatedPage.id, contextId)
+      const result = await rebuildWikiPage(generatedPage.id, contextId)
+      if (result === 'empty-source' && isCurrent()) toast.info(t('errors.WIKI_EMPTY_SOURCE'))
     } else if (kind === 'article-folder') {
       await startWikiFolderCompilation(id, contextId)
       if (isCurrent()) toast.success(folderText('organizeQueued'))

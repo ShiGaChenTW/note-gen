@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openOrganize } from './open-organize'
 import { setupTauriMock, waitForMainBoot, type TauriMockController } from './tauri-mock'
 
 // 側欄頂端的「新增」（＋）選單。右側 AI 對話輸入框也有一顆同名的「新增」（附加）按鈕，
@@ -94,7 +95,7 @@ test('V3 流程二：工作台再次討論失敗時顯示錯誤並留住已輸�
 })
 
 test('V3 流程三：整理 → 畫布 → 新建空白畫布並開啟', async ({ page }) => {
-  await page.getByRole('button', { name: '整理', exact: true }).click()
+  await openOrganize(page)
 
   const knowledgeRegion = page.getByRole('region', { name: '整理' })
   await expect(knowledgeRegion).toBeVisible()
@@ -109,13 +110,13 @@ test('V3 流程三：整理 → 畫布 → 新建空白畫布並開啟', async (
 })
 
 // ALMNC-93：不經過整理頁的畫布入口。
-test('V3 流程三之二：側欄＋ → 新增畫布 → 直接開啟 → 返回今天 → 再開回畫布', async ({ page }) => {
-  // 從「今天」出發，確認建立畫布後覆蓋層收起、畫布開在編輯區
-  await page.getByRole('button', { name: '今天', exact: true }).click()
-  const today = page.getByRole('region', { name: '今天' })
+test('V3 流程三之二：側欄＋ → 新增畫布 → 直接開啟 → 返回總覽 → 再開回畫布', async ({ page }) => {
+  // 從「總覽」出發，確認建立畫布後覆蓋層收起、畫布開在編輯區
+  await page.getByRole('button', { name: '總覽', exact: true }).click()
+  const today = page.getByRole('region', { name: '總覽' })
   await expect(today).toBeVisible()
 
-  // 今天頁自己也有一顆「新增」；側欄在 DOM 前面，取第一顆就是側欄的「＋」
+  // 總覽頁自己也有一顆「新增」；側欄在 DOM 前面，取第一顆就是側欄的「＋」
   await sidebarAddButton(page).click()
   await page.getByRole('menuitem', { name: '新增畫布', exact: true }).click()
 
@@ -124,8 +125,8 @@ test('V3 流程三之二：側欄＋ → 新增畫布 → 直接開啟 → 返�
   await expect(today).toBeHidden()
   await expect.poll(() => mock.querySql<{ title: string }>('select title from canvases').map(row => row.title)).toEqual(['空白畫布'])
 
-  // 返回：回到剛才的「今天」，再從命令面板的最近畫布回到同一張畫布
-  await page.getByRole('button', { name: '今天', exact: true }).click()
+  // 返回：回到剛才的「總覽」，再從命令面板的最近畫布回到同一張畫布
+  await page.getByRole('button', { name: '總覽', exact: true }).click()
   await expect(today).toBeVisible()
   await page.keyboard.press('ControlOrMeta+k')
   const palette = page.getByRole('dialog', { name: '命令面板' })
@@ -147,7 +148,7 @@ test('V3 流程三之三：⌘K 命令面板列出既有畫布並直接開啟', 
   )
 
   // 沒進過整理頁：面板打開時才讀畫布清單
-  await page.getByRole('button', { name: '今天', exact: true }).click()
+  await page.getByRole('button', { name: '總覽', exact: true }).click()
   await page.keyboard.press('ControlOrMeta+k')
   const palette = page.getByRole('dialog', { name: '命令面板' })
   await expect(palette).toBeVisible()
@@ -159,7 +160,7 @@ test('V3 流程三之三：⌘K 命令面板列出既有畫布並直接開啟', 
 
   await expect(palette).toBeHidden()
   await expect(page.getByRole('toolbar', { name: '畫布工具', exact: true })).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByRole('region', { name: '今天' })).toBeHidden()
+  await expect(page.getByRole('region', { name: '總覽' })).toBeHidden()
   await expect(page.getByRole('region', { name: '整理' })).toBeHidden()
 })
 

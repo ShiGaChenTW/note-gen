@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { openOrganize } from '../open-organize'
 import { setupTauriMock, waitForMainBoot, type TauriMockController } from '../tauri-mock'
 
 // ALMNC-94.5：主要流程關鍵畫面的截圖比對（淺色、深色各一份基準）。
@@ -86,6 +87,8 @@ for (const scheme of SCHEMES) {
       // 啟動後會把筆記庫裡既有的兩篇筆記轉成一張「舊筆記 2 則」待審卡（非同步），側欄工作台跟著出現「1」。
       // 等它出現再截圖，否則有時截到有徽章、有時沒有。
       await expect(page.getByRole('button', { name: '工作台 1 件', exact: true })).toBeVisible()
+      // 夥伴名單也是非同步讀取，等最後一位出現後才擷取四個方塊。
+      await expect(page.getByRole('region', { name: '夥伴' }).getByRole('button', { name: 'Nora · 研究員' })).toBeVisible()
     })
 
     test.afterEach(() => {
@@ -93,11 +96,11 @@ for (const scheme of SCHEMES) {
       expect(pageErrors, `Uncaught page errors: ${pageErrors.map(e => e.message).join('; ')}`).toHaveLength(0)
     })
 
-    test('今天', async ({ page }) => {
-      await page.getByRole('button', { name: '今天', exact: true }).click()
-      await expect(page.getByRole('region', { name: '今天' })).toBeVisible()
+    test('總覽', async ({ page }) => {
+      await page.getByRole('button', { name: '總覽', exact: true }).click()
+      await expect(page.getByRole('region', { name: '總覽' })).toBeVisible()
       await settle(page, scheme)
-      await snap(page, `today-${scheme}`)
+      await snap(page, `overview-${scheme}`)
     })
 
     test('工作台', async ({ page }) => {
@@ -112,7 +115,7 @@ for (const scheme of SCHEMES) {
 
     test('整理：畫布分頁', async ({ page }) => {
       await seedCanvas()
-      await page.getByRole('button', { name: '整理', exact: true }).click()
+      await openOrganize(page)
       const region = page.getByRole('region', { name: '整理' })
       await expect(region).toBeVisible()
       await region.getByRole('tab', { name: '畫布', exact: true }).click()
@@ -122,7 +125,7 @@ for (const scheme of SCHEMES) {
     })
 
     test('整理：標籤分頁', async ({ page }) => {
-      await page.getByRole('button', { name: '整理', exact: true }).click()
+      await openOrganize(page)
       const region = page.getByRole('region', { name: '整理' })
       await expect(region).toBeVisible()
       const tab = region.getByRole('tab', { name: '標籤', exact: true })
@@ -133,14 +136,15 @@ for (const scheme of SCHEMES) {
     })
 
     test('對話頁', async ({ page }) => {
-      await page.getByRole('button', { name: '對話', exact: true }).click()
+      await page.getByRole('region', { name: '夥伴' }).getByRole('button', { name: '對話', exact: true }).click()
+      await expect(page.getByRole('region', { name: '對話', exact: true })).toBeVisible()
       await settle(page, scheme)
       await snap(page, `chat-${scheme}`)
     })
 
     test('命令面板', async ({ page }) => {
-      await page.getByRole('button', { name: '今天', exact: true }).click()
-      await expect(page.getByRole('region', { name: '今天' })).toBeVisible()
+      await page.getByRole('button', { name: '總覽', exact: true }).click()
+      await expect(page.getByRole('region', { name: '總覽' })).toBeVisible()
       await page.keyboard.press('ControlOrMeta+k')
       const palette = page.getByRole('dialog', { name: '命令面板' })
       await expect(palette).toBeVisible()

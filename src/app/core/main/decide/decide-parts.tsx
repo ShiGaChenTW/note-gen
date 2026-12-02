@@ -8,7 +8,7 @@ import { CalendarClock, FilePen, FilePlus, FileText, FolderPlus, Copy, ListTodo,
 import { acceptDecision, DraftNotApplied, rejectDecision } from '@/lib/decide/actions'
 import type { DecideItem, DecideKind, DecidePreview, DiffPreview } from '@/lib/decide/project'
 import { OrganizeConflict } from '@/lib/organize/transaction'
-import { SlotUnavailable } from '@/lib/timeslots/apply'
+import { slotErrorToast } from '@/lib/timeslots/slot-error'
 import { useAgentTaskStore } from '@/lib/agent-tasks'
 import { discussProposal } from '@/lib/proposals/actions'
 import { openResearchInWorkbench } from '@/lib/research-map/open-workbench'
@@ -66,8 +66,9 @@ export function useDecideActions() {
         toast.error(error.conflict ? t('conflict') : t('failed'), { action: { label: t('openReview'), onClick: () => useAgentTaskStore.getState().openSheet(taskId) } })
       } else if (error instanceof OrganizeConflict) {
         toast.error(organize('conflict'))
-      } else if (error instanceof SlotUnavailable) {
-        toast.error(week('slotUnavailable'))
+      } else if (slotErrorToast(error, week)) {
+        const notice = slotErrorToast(error, week)!
+        toast.error(notice.message, notice.action ? { action: notice.action } : undefined)
       } else {
         console.error('[decide] accept failed:', error)
         toast.error(t('failed'))

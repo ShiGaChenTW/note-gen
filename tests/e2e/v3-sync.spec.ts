@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from '@playwright/test'
+import { openKnowledgeDomain } from './open-organize'
 import { setupTauriMock, waitForMainBoot, type TauriMockController } from './tauri-mock'
 
 // ALMNC-95.3：V3 同步的雙裝置 E2E（設計 2026-11-27_proposal_v3-sync-design.md 5.2 第三層）。
@@ -429,10 +430,8 @@ test('MOC：A 在 Obsidian 改 MOC 收錄 → B 收到檔案後 MOC 頁一致，
   b.mock.writeVaultFileExternally(MOC_PATH, a.mock.readVaultFile(MOC_PATH))
 
   // B 的 MOC 頁跟 A 一致：新筆記收在「決定做什麼」
-  await b.page.getByRole('button', { name: '整理', exact: true }).click()
-  const knowledge = b.page.getByRole('region', { name: '整理' })
-  await knowledge.getByRole('tab', { name: '領域', exact: true }).click()
-  await knowledge.getByRole('button', { name: /^時間管理/ }).click()
+  // 領域在主導覽「知識」頁（ALMNC-119.6 起整理分頁沒有領域）
+  const knowledge = await openKnowledgeDomain(b.page, '時間管理')
   await expect(knowledge.getByText('每週回顧是最小動作')).toBeVisible({ timeout: 20_000 })
   await expect(knowledge.getByText('說不比提高效率更省時間')).toBeVisible()
 

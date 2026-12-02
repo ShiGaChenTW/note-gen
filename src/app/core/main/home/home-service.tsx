@@ -2,6 +2,7 @@
 
 // Fork（#31）：載入首頁設定、註冊 ⌘⇧H、從左側欄開檔時收起首頁，並掛上首頁、Inbox 頁（#46）與提示詞庫頁（#53）。由 fork-services.tsx 掛一次。
 import { useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import useArticleStore from '@/stores/article'
 import useCollectStore from '@/stores/collect'
 import useHomeStore from '@/stores/home'
@@ -13,11 +14,13 @@ import { hideAllOverlays, hideWhen, linkExclusiveOverlays, toggleWorkspace } fro
 import emitter from '@/lib/emitter'
 import { isUiV3, useUiModeStore } from '@/lib/fork-ui'
 import { useWeekOverlay } from '@/lib/week/overlay'
-import { useKnowledgeOverlay } from '@/lib/sidebar-v3/knowledge'
+import { useMainPageOverlay } from '@/lib/sidebar-v3/main-page-overlay'
+import { keepsJournalPage } from '@/lib/journal/keep-journal-page'
+import { openV3Page } from '@/lib/sidebar-v3/open-page'
 import { useNoteListStore } from '@/lib/note-list/note-list'
 import { useResearchMapStore } from '@/stores/research-map'
 import { ResearchMapScreen } from '../research-map/research-map-service'
-import { KnowledgeScreen } from '../sidebar-v3/knowledge-screen'
+import { MainPageScreen } from '../sidebar-v3/main-page-screen'
 import { SlotService } from '../week/slot-service'
 import { ReviewService } from '../review/review-service'
 import { WeekScreen } from '../week/week-screen'
@@ -37,10 +40,13 @@ const LEFT_SIDEBAR_OPEN_WINDOW_MS = 3000
 const TOUCH_EVENTS = ['pointerdown', 'mousedown', 'click', 'keydown'] as const
 
 /** 所有蓋在編輯器上的全頁畫面。 */
-const ALL_OVERLAYS = [useHomeStore, useInboxStore, usePromptLibraryStore, useCollectStore, useDecideStore, useThreadsStore, useWeekOverlay, useKnowledgeOverlay, useResearchMapStore]
+const ALL_OVERLAYS = [useHomeStore, useInboxStore, usePromptLibraryStore, useCollectStore, useDecideStore, useThreadsStore, useWeekOverlay, useMainPageOverlay, useResearchMapStore]
 
 export function HomeService() {
   const init = useHomeStore(state => state.init)
+  const homeLoaded = useHomeStore(state => state.loaded)
+  const uiLoaded = useUiModeStore(state => state.loaded)
+  const requestedPage = useSearchParams()?.get('page')
 
   useEffect(() => {
     void init(HOME_CARDS)
@@ -50,7 +56,7 @@ export function HomeService() {
   useEffect(() => {
     // Fork（almanac ALMNC-54.17）：「我的筆記」中間欄也加入互斥——開其他頁就收起，開清單就回到編輯器。
     // 它不在 ALL_OVERLAYS 裡：從檔案樹開檔、⌘⇧H 都不會收掉清單。
-    const v3Only = [useCollectStore, useDecideStore, useThreadsStore, useWeekOverlay, useKnowledgeOverlay, useNoteListStore, useResearchMapStore]
+    const v3Only = [useCollectStore, useDecideStore, useThreadsStore, useWeekOverlay, useMainPageOverlay, useNoteListStore, useResearchMapStore]
     const unlink = linkExclusiveOverlays([useHomeStore, useInboxStore, usePromptLibraryStore, ...v3Only])
     const unsubscribeMode = useUiModeStore.subscribe(state => hideWhen(() => state.mode !== 'v3', v3Only))
     return () => {
@@ -58,6 +64,11 @@ export function HomeService() {
       unsubscribeMode()
     }
   }, [])
+
+  // 等啟動總覽與介面模式都讀完，再開連結指定的桌面頁。
+  useEffect(() => {
+    if (homeLoaded && uiLoaded && requestedPage) openV3Page(requestedPage)
+  }, [homeLoaded, uiLoaded, requestedPage])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -94,11 +105,15 @@ export function HomeService() {
     const unsubscribeWeek = useWeekOverlay.subscribe((state, prev) => {
       if (state.visible && !prev.visible) blurEditor()
     })
+    const unsubscribeMainPage = useMainPageOverlay.subscribe((state, prev) => {
+      if (state.visible && !prev.visible) blurEditor()
+    })
     const unsubscribeResearchMap = useResearchMapStore.subscribe((state, prev) => {
       if (state.visible && !prev.visible) blurEditor()
     })
     return () => {
       unsubscribeResearchMap()
+      unsubscribeMainPage()
       unsubscribeHome()
       unsubscribeInbox()
       unsubscribePromptLibrary()
@@ -118,6 +133,8 @@ export function HomeService() {
     const unsubscribe = useArticleStore.subscribe((state, prev) => {
       if (state.activeFilePath === prev.activeFilePath && state.activeTabId === prev.activeTabId) return
       if (Date.now() - touchedAt > LEFT_SIDEBAR_OPEN_WINDOW_MS) return
+      // ALMNC-119.3：開著日誌頁時打開的是日誌筆記，日誌頁（編輯器旁的一欄）留著
+      if (keepsJournalPage(state.activeFilePath)) return
       // ALMNC-22：原本漏了等你定，改用同一份清單
       hideAllOverlays(ALL_OVERLAYS)
     })
@@ -150,7 +167,7 @@ export function HomeService() {
       <DecideScreen />
       <ThreadsScreen />
       <WeekScreen />
-      <KnowledgeScreen />
+      <MainPageScreen />
       <ResearchMapScreen />
       <SlotService />
       <ReviewService />

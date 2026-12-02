@@ -1,6 +1,6 @@
 /**
  * Canonical inventory of V3 UI entry points rendered across main navigation,
- * Knowledge tabs, domain page actions, quick-add (+) menu, and the anywhere
+ * Workbench tabs, Organize tools, domain page actions, quick-add (+) menu, and the anywhere
  * command palette.
  *
  * Kept alongside `v3-entry-inventory.test.tsx` so adding, renaming, or
@@ -8,15 +8,22 @@
  * intentionally updated.
  */
 export const V3_ENTRY_INVENTORY = {
-  mainNav: ['今天', '工作台', '對話', '整理', '計畫'],
-  knowledgeTabs: ['筆記時間軸', '畫布', '標籤', '領域'],
+  mainNav: ['總覽', '工作台', '行事曆', '日誌', '待辦事項', '知識'],
+  companionRow: ['對話', 'Mia · 指揮官', 'Leo · 秘書', 'Nora · 研究員'],
+  /** 工作台的分頁；整理是第三個分頁（ALMNC-119.6）。 */
+  workbenchTabs: ['審核', '資料源', '整理'],
+  /** 工作台整理分頁裡的工具（領域移到主導覽「知識」頁，ALMNC-119.6）。 */
+  organizeTabs: ['筆記時間軸', '畫布', '標籤'],
+  /** 主導覽「知識」頁的固定入口：頁首的新領域（探索）與左欄的未歸屬（ALMNC-119.5）。 */
+  knowledgePage: ['新領域', '未歸屬'],
   /** 領域頁裡的操作按鈕（DomainActions，研究圖需開實驗開關）。 */
   domainActions: ['研究圖'],
   quickMenu: ['新增資料源', '新增對話', '新增畫布'],
+  experimentalCommandPalette: ['即時頁面（實驗）'],
   commandPalette: [
     '問 AI（隨處對話）',
     '開始新對話',
-    '開啟首頁',
+    '開啟總覽',
     '開啟資料源',
     '開啟舊記錄',
     '聚焦側欄搜尋',
@@ -26,5 +33,11 @@ export const V3_ENTRY_INVENTORY = {
     '開啟設定',
     '新增畫布',
     '開啟稍後讀清單',
+    '開啟整理',
+    '拉回右側書背',
+    '將作用中窗格推到右側',
+    '新增窗格',
+    '關閉作用中窗格',
+    '切換滑動書背',
   ],
 } as const

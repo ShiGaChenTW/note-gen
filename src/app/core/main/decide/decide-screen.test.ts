@@ -175,9 +175,9 @@ afterEach(() => {
 })
 
 describe('審核 tab', () => {
-  it('shows the two tabs with counts and the 先放著 entry at the top right', () => {
+  it('shows the tabs with counts (整理 has none, ALMNC-119.6) and the 先放著 entry at the top right', () => {
     const tabs = $$('[data-testid="workbench-tabs"] [role="tab"]')
-    expect(tabs.map(tab => tab.textContent)).toEqual(['審核4', '資料源1'])
+    expect(tabs.map(tab => tab.textContent)).toEqual(['審核4', '資料源1', '整理'])
     expect($('[data-testid="aside-entry"]')!.textContent).toBe('先放著 0 件')
     expect($('[data-testid="review-keys"]')!.textContent).toContain('復原')
   })
@@ -190,7 +190,7 @@ describe('審核 tab', () => {
     expect(title.classList.contains('sr-only')).toBe(false)
     const tablist = $('[data-testid="workbench-tabs"] [role="tablist"]')!
     expect(tablist.getAttribute('aria-label')).toBe(messages.workbench.tabs.label)
-    expect($$('[data-testid="workbench-tabs"] [role="tab"]').map(tab => tab.getAttribute('aria-selected'))).toEqual(['true', 'false'])
+    expect($$('[data-testid="workbench-tabs"] [role="tab"]').map(tab => tab.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false'])
     expect($('[data-testid="aside-entry"]')!.dataset.slot).toBe('button')
   })
 

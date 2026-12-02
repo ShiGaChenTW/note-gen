@@ -16,12 +16,10 @@ import useVectorStore from "@/stores/vector"
 import useImageStore from "@/stores/imageHosting"
 import useShortcutStore from "@/stores/shortcut"
 import useEditorShortcutStore from "@/stores/editor-shortcut"
-import useUpdateStore from "@/stores/update"
 import initQuickRecordText from "@/lib/shortcut/quick-record-text"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import initShowWindow from "@/lib/shortcut/show-window"
 import { initMcp } from "@/lib/mcp/init"
-import { reportAppStart } from "@/lib/event-report"
 import { TitleBar } from "@/components/title-bar"
 import { Store } from '@tauri-apps/plugin-store'
 import { getCurrentWindow } from '@tauri-apps/api/window'
@@ -68,7 +66,6 @@ export default function RootLayout({
   const screenshotShortcut = activeShortcuts.find((shortcut) => shortcut.key === 'screenshotRecord')?.value ?? ''
   const { initEditorShortcuts } = useEditorShortcutStore()
   const { initVectorDb } = useVectorStore()
-  const { initUpdateStore, checkForUpdates } = useUpdateStore()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -360,8 +357,6 @@ export default function RootLayout({
     let stopEinkPins: (() => void) | undefined
     let stopEinkLan: (() => void) | undefined
 
-    void reportAppStart()
-
     const initializeApp = async () => {
       try {
         await initSettingData()
@@ -424,10 +419,6 @@ export default function RootLayout({
         stopQuickRecord = cleanupQuickRecord
         initShowWindow()
         initMcp()
-
-        await initUpdateStore()
-        if (cancelled) return
-        checkForUpdates()
       } catch (error) {
         console.error('Failed to initialize app core:', error)
       }

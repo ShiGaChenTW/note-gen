@@ -18,19 +18,19 @@ describe('sidebar collapse state', () => {
     useSidebarCollapse.setState({ agents: true, vault: false, loaded: false })
   })
 
-  it('defaults to agents collapsed and the vault tree open', async () => {
+  it('defaults to the companion row and vault tree open', async () => {
     await useSidebarCollapse.getState().load(memoryStorage())
     const state = useSidebarCollapse.getState()
-    expect([state.agents, state.vault, state.loaded]).toEqual([true, false, true])
+    expect([state.agents, state.vault, state.loaded]).toEqual([false, false, true])
   })
 
   it('restores saved values from store.json', async () => {
     await useSidebarCollapse.getState().load(memoryStorage({
-      [SIDEBAR_AGENTS_COLLAPSED_KEY]: false,
+      [SIDEBAR_AGENTS_COLLAPSED_KEY]: true,
       [SIDEBAR_VAULT_COLLAPSED_KEY]: true,
     }))
     const state = useSidebarCollapse.getState()
-    expect([state.agents, state.vault]).toEqual([false, true])
+    expect([state.agents, state.vault]).toEqual([true, true])
   })
 
   it('writes a toggle to store.json and flips only that section', async () => {

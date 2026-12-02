@@ -2,6 +2,7 @@
 // 模型回覆固定，不呼叫任何真實模型或搜尋。這裡的 reload 不算原生重開；崩潰恢復與原生編輯器另由整合測試與隔離 Tauri UAT 驗。
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { openKnowledgeDomain } from './open-organize'
 import en from '../../messages/en.json'
 import zhTW from '../../messages/zh-TW.json'
 import zh from '../../messages/zh.json'
@@ -113,7 +114,17 @@ const publications = () => mock.querySql<{ payload: string }>('select payload fr
 const journalSteps = () => publications()
   .flatMap(row => (JSON.parse(row.payload) as { steps: Array<{ type: string, status: string }> }).steps)
 const stepStates = () => journalSteps().map(step => `${step.type}:${step.status}`)
-const researchCards = () => (mock.getStoreKey<Array<{ id: string }>>('collectItems') ?? []).filter(item => item.id.startsWith('research:'))
+// ALMNC-102：研究卡存在本機私有表；舊版同步讀的 store.json 一筆研究資料都不能有。
+const RESEARCH_STORE_KEYS = ['collectItems', 'proposalTrail', 'workbenchAside', 'researchQuarantineV1']
+const privateValue = <T,>(key: string) => {
+  const [row] = mock.querySql<{ value: string }>('select value from device_local_research where key = ?', [key])
+  return row ? JSON.parse(row.value) as T : undefined
+}
+const researchCards = () => [
+  ...privateValue<Array<{ id: string }>>('collectItems') ?? [],
+  ...(mock.getStoreKey<Array<{ id: string }>>('collectItems') ?? []).filter(item => item.id.startsWith('research:')),
+]
+const researchInSettingsStore = () => RESEARCH_STORE_KEYS.filter(key => JSON.stringify(mock.getStoreKey(key) ?? null).includes('research'))
 const mdFiles = () => mock.listVaultFiles().filter(name => name.endsWith('.md'))
 const publishedPath = () => mdFiles().find(name => name.includes(CREATE_TITLE))
 
@@ -133,14 +144,8 @@ async function boot(page: Page) {
 }
 
 async function openDomain(page: Page) {
-  await mainNav(page).getByRole('button', { name: '整理', exact: true }).click()
-  await page.getByRole('tab', { name: '領域' }).or(page.getByRole('button', { name: '領域', exact: true })).first().click()
-  // 整理頁會記得上次看的領域：直接停在該領域，或停在領域清單。
-  const domain = page.getByRole('article', { name: '健康' })
-  const row = page.getByRole('button', { name: /^健康/ }).first()
-  await expect(domain.or(row).first()).toBeVisible()
-  if (!await domain.isVisible()) await row.click()
-  await expect(domain).toBeVisible()
+  // ALMNC-119.6：領域在主導覽「知識」頁；知識頁會記得上次看的領域。
+  await openKnowledgeDomain(page, '健康')
 }
 
 /** 從設定的「常規設定」切換研究圖實驗開關。 */
@@ -240,6 +245,8 @@ test('end_to_end_ui_accept_reject_with_mock_io：開實驗開關 → 研究 → 
   expect(mock.readVaultFile(vault.mocPath)).toBe(MOC_BODY)
   expect(mock.readVaultFile(SEED.path)).toBe(seed)
   expect(stepStates()).toEqual(['note.create:pending', 'note.edit:pending'])
+  await expect.poll(() => researchCards().length).toBe(2)
+  expect(researchInSettingsStore()).toEqual([])
 
   // 部分接受：新筆記接受；補充既有筆記放棄。
   await openReview(page)
@@ -276,6 +283,23 @@ test('end_to_end_ui_accept_reject_with_mock_io：開實驗開關 → 研究 → 
   expect(mock.readVaultFile(vault.mocPath)).toBe(MOC_BODY)
   expect(mock.readVaultFile(SEED.path)).toBe(seed)
   expect(model.calls).toEqual(['answer', 'proposal'])
+  expect(researchInSettingsStore()).toEqual([])
+})
+
+test('legacy_research_in_settings_store_moves_to_private_storage_at_boot：升級前留在 store.json 的研究資料啟動就搬走', async ({ page }) => {
+  // 沒有修正的研究版本把研究資料寫在 store.json；啟動就要搬走（不等打開工作台），一般資料原樣留著。
+  const quarantine = [{ hash: 'h', reason: 'invalid-metadata', quarantinedAt: 1, itemId: 'research:x:s1:r0', raw: { title: '研究原文' } }]
+  const key = 'collect:research:x:s1:r0:research:x:s1:r0:proposal'
+  mock.setStoreKey('researchQuarantineV1', quarantine)
+  mock.setStoreKey('proposalTrail', { [key]: { conversationId: 1 }, 'collect:capture-1:p1': { conversationId: 2 } })
+  mock.setStoreKey('workbenchAside', { [key]: { at: 1, title: '研究卡標題' } })
+  await boot(page)
+
+  await expect.poll(() => researchInSettingsStore()).toEqual([])
+  expect(privateValue('researchQuarantineV1')).toEqual(quarantine)
+  expect(privateValue('proposalTrail')).toEqual({ [key]: { conversationId: 1 } })
+  expect(privateValue('workbenchAside')).toEqual({ [key]: { at: 1, title: '研究卡標題' } })
+  expect(mock.getStoreKey('proposalTrail')).toEqual({ 'collect:capture-1:p1': { conversationId: 2 } })
 })
 
 test('late_result_after_cancel_or_vault_switch_is_ignored：取消或換庫之後才到的模型回覆什麼都不寫', async ({ page }) => {
@@ -431,11 +455,7 @@ for (const { locale, messages } of LOCALES) {
     await expect(nav).toBeVisible()
     await expect(page.getByRole('textbox', { name: messages.editor.docTitle.label })).toBeVisible()
     await page.waitForTimeout(1500)
-    await nav.getByRole('button', { name: messages.sidebarV3.nav.knowledge, exact: true }).click()
-    await page.getByRole('tab', { name: messages.sidebarV3.tabs.domains }).click()
-    const domain = page.getByRole('article', { name: '健康' })
-    await expect(domain.or(page.getByRole('button', { name: /^健康/ }).first()).first()).toBeVisible()
-    if (!await domain.isVisible()) await page.getByRole('button', { name: /^健康/ }).first().click()
+    const domain = await openKnowledgeDomain(page, '健康', { label: messages.sidebarV3.navLabel, knowledge: messages.sidebarV3.nav.knowledge })
     await page.getByRole('button', { name: messages.researchMap.actions.open, exact: true }).click()
     const map = page.getByRole('region', { name: messages.researchMap.page.title })
     await expect(map.getByRole('list', { name: messages.researchMap.outline.label })).toBeVisible()

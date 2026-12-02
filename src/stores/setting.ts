@@ -174,6 +174,16 @@ interface SettingState {
   almanacResearchMapV1: boolean
   setAlmanacResearchMapV1: (enabled: boolean) => Promise<void>
 
+  almanacLivePagesV1: boolean
+  setAlmanacLivePagesV1: (enabled: boolean) => Promise<void>
+
+  // Fork（almanac ALMNC-110.1）：可自訂區塊（OpenUI 插槽），預設關閉、只存本機。
+  almanacUiSlotsV1: boolean
+  setAlmanacUiSlotsV1: (enabled: boolean) => Promise<void>
+  // Fork（almanac ALMNC-110.3）：領域頁整頁改由 OpenUI 頁面檔排列（試點），要 almanacUiSlotsV1 也打開才生效；預設關閉、只存本機。
+  almanacUiSlotsDomainPageV1: boolean
+  setAlmanacUiSlotsDomainPageV1: (enabled: boolean) => Promise<void>
+
   developerPerformanceInfo: boolean
   setDeveloperPerformanceInfo: (enabled: boolean) => void
 
@@ -1131,6 +1141,30 @@ const useSettingStore = create<SettingState>((set, get) => ({
     set({ almanacResearchMapV1 })
     const store = await Store.load('store.json')
     await store.set('almanacResearchMapV1', almanacResearchMapV1)
+    await store.save()
+  },
+
+  almanacLivePagesV1: false,
+  setAlmanacLivePagesV1: async (almanacLivePagesV1) => {
+    set({ almanacLivePagesV1 })
+    const store = await Store.load('store.json')
+    await store.set('almanacLivePagesV1', almanacLivePagesV1)
+    await store.save()
+  },
+
+  almanacUiSlotsV1: false,
+  setAlmanacUiSlotsV1: async (almanacUiSlotsV1) => {
+    set({ almanacUiSlotsV1 })
+    const store = await Store.load('store.json')
+    await store.set('almanacUiSlotsV1', almanacUiSlotsV1)
+    await store.save()
+  },
+
+  almanacUiSlotsDomainPageV1: false,
+  setAlmanacUiSlotsDomainPageV1: async (almanacUiSlotsDomainPageV1) => {
+    set({ almanacUiSlotsDomainPageV1 })
+    const store = await Store.load('store.json')
+    await store.set('almanacUiSlotsDomainPageV1', almanacUiSlotsDomainPageV1)
     await store.save()
   },
 

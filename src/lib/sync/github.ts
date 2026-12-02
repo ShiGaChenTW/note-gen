@@ -1,3 +1,4 @@
+import { getGitUploadCommitMessage, getWikiPathCommitMessage } from './commit-message'
 import { assertConditionalResponse } from './write-condition'
 import { withGithubRepoWriteLock } from './github-repo-write-lock'
 import { fetchRemoteRead, recoverRemoteMutation } from './remote-mutation-recovery'
@@ -49,28 +50,6 @@ interface Links {
   git: string;
   html: string;
 }
-
-export interface GithubRelease {
-  name?: string | null;
-  tag_name?: string | null;
-  body?: string | null;
-  published_at?: string | null;
-  html_url?: string | null;
-  draft?: boolean;
-  prerelease?: boolean;
-}
-
-interface GithubReleasesCache {
-  updatedAt: number;
-  releases: GithubRelease[];
-}
-
-interface GetReleasesOptions {
-  forceRefresh?: boolean;
-}
-
-const GITHUB_RELEASES_CACHE_KEY = 'githubReleasesCache';
-const GITHUB_RELEASES_CACHE_TTL_MS = 1000 * 60 * 30;
 
 async function githubMutationBranch(baseUrl: string, headers: Headers, proxy?: Proxy, allowEmpty = false) {
   const repository = remoteRecord(await readDirectoryResponse(await fetchRemoteRead(baseUrl, { headers: new Headers(headers), proxy })))
@@ -146,7 +125,8 @@ export async function uploadFile(
       const branch = await githubMutationBranch(baseUrl, headers, proxy, !sha)
       const desiredVersion = await gitBlobVersion(decodeBase64ToBytes(base64Content), sha?.length)
       const logicalPath = buildRemoteLogicalPath({ path, filename }).split('/').filter(Boolean).join('/')
-      const body = JSON.stringify({ message: message || `Upload ${filename || id}`, content: base64Content, sha, branch: branch || undefined })
+      const commitMessage = getGitUploadCommitMessage(logicalPath, file, message || `Upload ${filename || id}`)
+      const body = JSON.stringify({ message: commitMessage, content: base64Content, sha, branch: branch || undefined })
       const response = await recoverRemoteMutation({ beforeWrite,
         send: () => fetch(url, { method: 'PUT', headers: new Headers(headers), body, proxy }),
         reconcile: () => reconcileGithubMutation(baseUrl, logicalPath, branch, headers, proxy, sha || null, desiredVersion),
@@ -299,7 +279,8 @@ export async function deleteFile(
     return await withGithubRepoWriteLock(String(githubUsername), repo, async () => {
       const branch = await githubMutationBranch(baseUrl, headers, proxy)
       const logicalPath = buildRemoteLogicalPath({ path, preserveWhitespace: true }).split('/').filter(Boolean).join('/')
-      const body = JSON.stringify({ sha, branch, message: `Delete ${path}` })
+      const message = await getWikiPathCommitMessage(logicalPath, { platform: 'github', repo, sha }) ?? `Delete ${path}`
+      const body = JSON.stringify({ sha, branch, message })
       const response = await recoverRemoteMutation({ beforeWrite,
         send: () => fetch(url, { method: 'DELETE', headers: new Headers(headers), body, proxy }),
         reconcile: () => reconcileGithubMutation(baseUrl, logicalPath, branch, headers, proxy, sha),
@@ -515,107 +496,5 @@ export async function createSyncRepo(name: string, isPrivate?: boolean) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (error) {
     return undefined;
-  }
-}
-
-// 读取 release
-export async function getRelease(): Promise<GithubRelease | false | undefined> {
-  const store = await Store.load('store.json');
-  const accessToken = await store.get<string>('accessToken')
-  
-  // 获取代理设置
-  const proxyUrl = await store.get<string>('proxy')
-  const proxy: Proxy | undefined = proxyUrl ? {
-    all: proxyUrl
-  } : undefined
-  
-  try {
-    // 设置请求头
-    const headers = new Headers();
-    if (accessToken) {
-      headers.append('Authorization', `Bearer ${accessToken}`);
-    }
-    headers.append('Accept', 'application/vnd.github+json');
-    headers.append('X-GitHub-Api-Version', '2022-11-28');
-    headers.append('If-None-Match', '');
-    
-    const requestOptions = {
-      method: 'GET',
-      headers,
-      proxy
-    };
-    
-    const url = `https://api.github.com/repos/codexu/note-gen/releases/latest`;
-    const response = await fetch(url, requestOptions);
-    
-    if (response.status >= 200 && response.status < 300) {
-      const data = await response.json() as GithubRelease;
-      return data;
-    }
-    
-    throw new Error('获取 release 失败');
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  } catch (error) {
-    return false
-  }
-}
-
-// 读取 release 列表
-export async function getReleases(options: GetReleasesOptions = {}): Promise<GithubRelease[] | false | undefined> {
-  const store = await Store.load('store.json');
-  const accessToken = await store.get<string>('accessToken')
-  const cachedReleases = await store.get<GithubReleasesCache>(GITHUB_RELEASES_CACHE_KEY)
-
-  if (
-    !options.forceRefresh &&
-    cachedReleases?.releases?.length &&
-    Date.now() - cachedReleases.updatedAt < GITHUB_RELEASES_CACHE_TTL_MS
-  ) {
-    return cachedReleases.releases;
-  }
-
-  // 获取代理设置
-  const proxyUrl = await store.get<string>('proxy')
-  const proxy: Proxy | undefined = proxyUrl ? {
-    all: proxyUrl
-  } : undefined
-
-  try {
-    // 设置请求头
-    const headers = new Headers();
-    if (accessToken) {
-      headers.append('Authorization', `Bearer ${accessToken}`);
-    }
-    headers.append('Accept', 'application/vnd.github+json');
-    headers.append('X-GitHub-Api-Version', '2022-11-28');
-    headers.append('If-None-Match', '');
-
-    const requestOptions = {
-      method: 'GET',
-      headers,
-      proxy
-    };
-
-    const url = `https://api.github.com/repos/codexu/note-gen/releases?per_page=100`;
-    const response = await fetch(url, requestOptions);
-
-    if (response.status >= 200 && response.status < 300) {
-      const data = await response.json() as GithubRelease[];
-      await store.set(GITHUB_RELEASES_CACHE_KEY, {
-        updatedAt: Date.now(),
-        releases: data
-      } satisfies GithubReleasesCache);
-      await store.save();
-      return data;
-    }
-
-    throw new Error('获取 release 列表失败');
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  } catch (error) {
-    if (cachedReleases?.releases?.length) {
-      return cachedReleases.releases;
-    }
-
-    return false
   }
 }

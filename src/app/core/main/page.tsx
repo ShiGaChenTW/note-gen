@@ -7,6 +7,7 @@ import { useWorkspaceCovered } from "@/lib/fork-overlays/use-page-visibility"
 import { LeftSidebar } from "./left-sidebar"
 import { EditorLayout } from './editor/editor-layout'
 import { NoteListColumn } from './note-list/note-list-column'
+import { JournalPage } from './journal/journal-page'
 import { PluginRightSidebar } from '@/components/plugins/plugin-right-sidebar'
 import dynamic from 'next/dynamic'
 import { useSidebarStore } from "@/stores/sidebar"
@@ -26,6 +27,7 @@ import { measurePageBox, pageBoxStyle, samePageBox, type PageBox } from './page-
 // 各面板內容不吃 props，用 memo 擋住，外層重繪時不連帶重繪整個 app。
 const LeftSidebarPanel = memo(LeftSidebar)
 const NoteListPanel = memo(NoteListColumn)
+const JournalPanel = memo(JournalPage)
 const RightSidebarPanel = memo(PluginRightSidebar)
 const StatusBar = memo(MainStatusBar)
 const Services = memo(ForkServices)
@@ -326,6 +328,8 @@ function ResizableWrapper() {
               外框兩種介面都套，切換介面時 EditorLayout 不會被重新掛載。 */}
           <div className="flex h-full w-full min-h-0 min-w-0 flex-1">
             <NoteListPanel />
+            {/* Fork（almanac ALMNC-119.3）：日誌頁也是編輯器左邊的一欄，和筆記清單互斥（linkExclusiveOverlays）。 */}
+            <JournalPanel />
             <div className="flex h-full min-h-0 min-w-0 flex-1">
               <EditorLayout revealEditorPanel={revealEditorPanel} revealAgentPanel={revealRightPanel} />
             </div>

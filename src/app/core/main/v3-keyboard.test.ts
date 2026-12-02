@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import zhTW from '../../../../messages/zh-TW.json'
@@ -90,14 +91,14 @@ function keyDown(target: HTMLElement, key: string, options: KeyboardEventInit = 
   return event
 }
 
-it('maps the visible Plan entry to the week overlay and removes the V3 navigation in classic', async () => {
+it('maps the visible Calendar entry to the week overlay and removes the V3 navigation in classic', async () => {
   await render(React.createElement(LeftSidebar))
-  const nav = host.querySelector('[data-sidebar-v3] nav')!
-  expect(nav.textContent).toContain('工作台')
-  const plan = [...nav.querySelectorAll('button')].find(button => button.textContent === zhTW.sidebarV3.nav.plan)!
-  await act(async () => plan.click())
+  const nav = within(screen.getByRole('navigation', { name: '主要導覽' }))
+  expect(nav.queryByRole('button', { name: '工作台' })).not.toBeNull()
+  const calendar = nav.getByRole('button', { name: '行事曆' })
+  await act(async () => calendar.click())
   expect(useWeekOverlay.getState().visible).toBe(true)
-  expect(plan.getAttribute('aria-current')).toBe('page')
+  expect(calendar.getAttribute('aria-current')).toBe('page')
 
   const storage = { get: async () => 'v3', set: async () => {}, save: async () => {} }
   await act(async () => useUiModeStore.getState().setMode('classic', storage))
@@ -115,8 +116,8 @@ async function openQuickMenu() {
 
 it('puts 新增資料源, 新增對話 and 新增畫布 in the ＋ menu next to search and no 收集 in the nav', async () => {
   await render(React.createElement(LeftSidebar))
-  const nav = host.querySelector('[data-sidebar-v3] nav')!
-  expect([...nav.querySelectorAll('button')].map(button => button.textContent?.replace(/\d+$/, ''))).toEqual(['今天', '工作台', '對話', '整理', '計畫'])
+  const nav = within(screen.getByRole('navigation', { name: '主要導覽' }))
+  expect(nav.queryByRole('button', { name: '收集' })).toBeNull()
   const trigger = host.querySelector<HTMLButtonElement>('[data-testid="sidebar-quick"]')!
   expect(trigger.getAttribute('aria-label')).toBe(zhTW.workbench.quick.label)
   const items = await openQuickMenu()

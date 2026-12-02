@@ -11,6 +11,7 @@ import type { TaskRef } from '@/lib/vault-index/index-core'
 import {
   carryYesterdayTasks,
   quickAddTask,
+  rescheduleTask,
   scheduleTask,
   setTaskChecked,
   stampToday,
@@ -75,6 +76,13 @@ export function useTodayActions({ now, tasks }: { now: Date, tasks: readonly Tas
     ))
   }, [runWrite, t])
 
+  /** Fork（almanac ALMNC-119.4）：待辦事項頁改日期；只改 📅，⏰ 時間照舊。 */
+  const reschedule = useCallback((task: TaskRef, due: string) => {
+    void runWrite(`${task.path}:${task.line}`, () => rescheduleTask(task, due), () => (
+      t('taskRescheduled', { name: sourceName(task.path), date: due })
+    ))
+  }, [runWrite, t])
+
   const dropTask = useCallback((dragKey: string, time: string) => {
     const task = tasks.find(candidate => taskDragKey(candidate) === dragKey)
     if (task) schedule(task, time)
@@ -102,5 +110,5 @@ export function useTodayActions({ now, tasks }: { now: Date, tasks: readonly Tas
     void useArticleStore.getState().setActiveFilePath(path)
   }, [])
 
-  return { busy, toggleTask, schedule, dropTask, addTask, stamp, carry, openNote }
+  return { busy, toggleTask, schedule, reschedule, dropTask, addTask, stamp, carry, openNote }
 }

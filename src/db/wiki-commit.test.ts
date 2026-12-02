@@ -14,16 +14,23 @@ import { commitWikiSourceRevision } from './wiki'
 
 const revision = { id: 'r', contextId: 'c', source: { stableId: 's', contentHash: 'h' }, inputHash: 'i', outputHash: 'o' } as unknown as WikiSourceRevision
 
+/** 只讓提交整理結果的那次交易失敗；上游 v0.40.1 起 initWikiDb 也會跑一次資料修正交易，要讓它照常通過。 */
+function failCommitWith(error: unknown) {
+  executeRecordTransaction.mockImplementation(async (statements: { sql: string }[]) => {
+    if (statements.some(statement => statement.sql.includes('set revision_id='))) throw error
+  })
+}
+
 describe('commitWikiSourceRevision 的錯誤分類', () => {
   beforeEach(() => { executeRecordTransaction.mockReset() })
 
   it('native 回報 expectedRows 不符時回傳 false', async () => {
-    executeRecordTransaction.mockRejectedValue('RECORD_EXPECTED_ROWS_MISMATCH: Record tags changed. Reopen the tag editor and try again.')
+    failCommitWith('RECORD_EXPECTED_ROWS_MISMATCH: Record tags changed. Reopen the tag editor and try again.')
     await expect(commitWikiSourceRevision(revision, [])).resolves.toBe(false)
   })
 
   it('只是文字裡有 changed 的其他錯誤照常拋出', async () => {
-    executeRecordTransaction.mockRejectedValue('database schema has changed')
+    failCommitWith('database schema has changed')
     await expect(commitWikiSourceRevision(revision, [])).rejects.toBe('database schema has changed')
   })
 })

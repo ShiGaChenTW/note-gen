@@ -3,7 +3,7 @@ import { buildKnowledgeTabs, resolveKnowledgeTab } from './knowledge'
 import { PROMPT_LIBRARY_ENABLED } from '@/lib/prompt-library/feature'
 
 // Fork（almanac ALMNC-81）：提示詞功能關閉時沒有「提示詞」頁籤
-const BUILT_IN = ['timeline', 'canvases', 'noteTags', 'domains', ...(PROMPT_LIBRARY_ENABLED ? ['prompts'] : [])]
+const BUILT_IN = ['timeline', 'canvases', 'noteTags', ...(PROMPT_LIBRARY_ENABLED ? ['prompts'] : [])]
 
 const plugins = [{ id: 'a.b:view', title: 'Plugin A' }, { id: 'c.d:other', title: 'Plugin C' }]
 
@@ -39,7 +39,8 @@ describe('knowledge tabs', () => {
     expect(resolveKnowledgeTab('a.b:view', without)).toBe('timeline')
     expect(resolveKnowledgeTab('outline', without)).toBe('timeline')
     expect(resolveKnowledgeTab('prompts', without)).toBe('timeline')
-    // Fork（almanac ALMNC-54.23）：領域分頁是內建分頁，切過去就留在領域頁。
-    expect(resolveKnowledgeTab('domains', without)).toBe('domains')
+    expect(resolveKnowledgeTab('canvases', without)).toBe('canvases')
+    // Fork（almanac ALMNC-119.6）：領域分頁移到「知識」頁；舊狀態留著 domains 也退回第一個工具。
+    expect(resolveKnowledgeTab('domains', without)).toBe('timeline')
   })
 })
