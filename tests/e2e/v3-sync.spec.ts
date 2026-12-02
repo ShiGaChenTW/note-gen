@@ -117,18 +117,18 @@ async function openWorkbenchTab(page: Page, tab: '審核' | '資料源'): Promis
   return workbench
 }
 
-/** 開設定 → 夥伴，做完 run 再關掉（夥伴、Scott 的偏好、RSS 訂閱都在這一頁，每次打開會重新讀資料庫）。 */
-async function withGeneralSettings(page: Page, run: (panel: Locator) => Promise<void>) {
-  const dialog = await openSettings(page, '夥伴')
+/** 開設定的指定分頁，做完 run 再關掉（夥伴、Scott 的偏好在「夥伴」，RSS 訂閱在「電子紙」；每次打開會重新讀資料庫）。 */
+async function withSettingsTab(page: Page, tab: '夥伴' | '電子紙', run: (panel: Locator) => Promise<void>) {
+  const dialog = await openSettings(page, tab)
   try {
-    await run(dialog.getByRole('tabpanel', { name: '夥伴' }))
+    await run(dialog.getByRole('tabpanel', { name: tab }))
   } finally {
     await closeSettings(page)
   }
 }
 
 async function saveScottPreferences(page: Page, text: string) {
-  await withGeneralSettings(page, async panel => {
+  await withSettingsTab(page, '夥伴', async panel => {
     const field = panel.getByRole('textbox', { name: 'Scott 的偏好' })
     await field.fill(text)
     await panel.getByRole('button', { name: '儲存 Scott 的偏好' }).click()
@@ -137,7 +137,7 @@ async function saveScottPreferences(page: Page, text: string) {
 }
 
 async function renameAgent(page: Page, from: string, to: string) {
-  await withGeneralSettings(page, async panel => {
+  await withSettingsTab(page, '夥伴', async panel => {
     await panel.getByRole('button', { name: `編輯 ${from}` }).click()
     await panel.getByRole('textbox', { name: '本名' }).fill(to)
     await panel.getByRole('button', { name: '儲存', exact: true }).click()
@@ -255,7 +255,7 @@ test('資料源與 RSS：A 新增資料源、訂閱 RSS → B 同步後看得到
   await dialog.getByRole('button', { name: /儲存文字/ }).click()
 
   // A：訂閱 RSS（第一次收進 2 篇）
-  await withGeneralSettings(a.page, async panel => {
+  await withSettingsTab(a.page, '電子紙', async panel => {
     await panel.getByRole('textbox', { name: 'Feed 網址' }).fill(FEED_URL)
     await panel.getByRole('button', { name: '訂閱', exact: true }).click()
     await expect(a.page.getByText(`已訂閱「${FEED_TITLE}」，收進 2 篇`)).toBeVisible()
@@ -270,7 +270,7 @@ test('資料源與 RSS：A 新增資料源、訂閱 RSS → B 同步後看得到
   })
 
   // B：RSS 訂閱也同步過來；已讀清單（seen）跟著到，所以立即更新不會把同兩篇再收一次
-  await withGeneralSettings(b.page, async panel => {
+  await withSettingsTab(b.page, '電子紙', async panel => {
     await expect(panel.getByRole('textbox', { name: `「${FEED_TITLE}」的名稱` })).toHaveValue(FEED_TITLE)
     await panel.getByRole('button', { name: '立即更新' }).click()
     await expect(b.page.getByText('已更新，新增 0 篇')).toBeVisible()
@@ -286,7 +286,7 @@ test('資料源與 RSS：A 新增資料源、訂閱 RSS → B 同步後看得到
   await syncUntil(a, async () => {
     await expectSource(workbenchA, /RSS 文章三：每週回顧/)
   })
-  await withGeneralSettings(a.page, async panel => {
+  await withSettingsTab(a.page, '電子紙', async panel => {
     await panel.getByRole('button', { name: '立即更新' }).click()
     await expect(a.page.getByText('已更新，新增 0 篇')).toBeVisible()
   })
@@ -300,7 +300,7 @@ test('夥伴與偏好：A 改秘書本名、寫 Scott 的偏好 → B 同步後�
 
   // B 開機時自己也建了一份預設名單（Leo 等），A 改過的名字要留下，不被 B 的預設值蓋掉（設計 2.6）
   await syncUntil(b, async () => {
-    await withGeneralSettings(b.page, async panel => {
+    await withSettingsTab(b.page, '夥伴', async panel => {
       await expect(panel.getByRole('button', { name: '編輯 小林' })).toBeVisible({ timeout: 2_000 })
       await expect(panel.getByRole('button', { name: '編輯 Leo' })).toHaveCount(0)
       await expect(panel.getByRole('textbox', { name: 'Scott 的偏好' })).toHaveValue('回覆一律用繁體中文。\n摘要不超過三行。', { timeout: 2_000 })
@@ -313,7 +313,7 @@ test('同時修改：B 時鐘慢 5 分鐘、兩台改同一段 Scott 的偏好 �
   const original = '回覆語言：繁體中文\n摘要長度：三行\n稱呼：Scott'
   await saveScottPreferences(a.page, original)
   await syncUntil(b, async () => {
-    await withGeneralSettings(b.page, async panel => {
+    await withSettingsTab(b.page, '夥伴', async panel => {
       await expect(panel.getByRole('textbox', { name: 'Scott 的偏好' })).toHaveValue(original, { timeout: 2_000 })
     })
   })
@@ -338,7 +338,7 @@ test('同時修改：B 時鐘慢 5 分鐘、兩台改同一段 Scott 的偏好 �
   await expect(card.getByRole('group', { name: '這台的版本' })).toContainText('摘要長度：B 台改成一行')
   await expect(card.getByRole('group', { name: '另一台的版本' })).toContainText('摘要長度：A 台改成五行')
 
-  await withGeneralSettings(b.page, async panel => {
+  await withSettingsTab(b.page, '夥伴', async panel => {
     // 偏好：卡片處理前保留這台的版本
     await expect(panel.getByRole('textbox', { name: 'Scott 的偏好' })).toHaveValue('回覆語言：繁體中文\n摘要長度：B 台改成一行\n稱呼：Scott')
     // 秘書本名是一般欄位：兩邊都改時取修改時間較晚的（A；B 的時鐘慢了 5 分鐘），不出卡
@@ -349,11 +349,11 @@ test('同時修改：B 時鐘慢 5 分鐘、兩台改同一段 Scott 的偏好 �
   // Scott 在 B 的卡上選「用另一台的」→ 兩台最後都是 A 的版本
   await card.getByRole('button', { name: '用另一台的' }).click()
   await expect(card).toBeHidden()
-  await withGeneralSettings(b.page, async panel => {
+  await withSettingsTab(b.page, '夥伴', async panel => {
     await expect(panel.getByRole('textbox', { name: 'Scott 的偏好' })).toHaveValue('回覆語言：繁體中文\n摘要長度：A 台改成五行\n稱呼：Scott')
   })
   await syncUntil(a, async () => {
-    await withGeneralSettings(a.page, async panel => {
+    await withSettingsTab(a.page, '夥伴', async panel => {
       await expect(panel.getByRole('textbox', { name: 'Scott 的偏好' })).toHaveValue('回覆語言：繁體中文\n摘要長度：A 台改成五行\n稱呼：Scott', { timeout: 2_000 })
       await expect(panel.getByRole('button', { name: '編輯 A 台取的秘書名' })).toBeVisible()
     })
@@ -394,7 +394,7 @@ function mocFile(entries: string[]) {
 
 async function activityText(page: Page): Promise<string[]> {
   let items: string[] = []
-  await withGeneralSettings(page, async panel => {
+  await withSettingsTab(page, '夥伴', async panel => {
     const list = panel.getByRole('list', { name: '活動紀錄' })
     await expect(list).toBeVisible()
     items = await list.getByRole('listitem').allInnerTexts()
