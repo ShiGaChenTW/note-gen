@@ -9,9 +9,9 @@ import { AgentPermissionEngine } from '../permission-engine'
 import type { AgentTool, AgentToolExecutionContext } from '../types'
 import { appLocale, buildUiSlotTools, UI_SLOT_TOOL_NAMES, uiSlotToolsAvailable, type UiSlotToolDeps } from './ui-slot-tools'
 
-const env = vi.hoisted(() => ({ tauri: true, mobile: false, flag: true }))
+const env = vi.hoisted(() => ({ tauri: true, mobile: false, flag: true, pages: false }))
 vi.mock('@/lib/check', () => ({ checkIsTauri: () => env.tauri, isMobileDevice: () => env.mobile }))
-vi.mock('@/stores/setting', () => ({ default: { getState: () => ({ almanacUiSlotsV1: env.flag }) } }))
+vi.mock('@/stores/setting', () => ({ default: { getState: () => ({ almanacUiSlotsV1: env.flag, almanacUiSlotsDomainPageV1: env.pages }) } }))
 vi.mock('@tauri-apps/plugin-fs', () => ({
   exists: async (path: string) => lstat(path).then(() => true, () => false),
   lstat: async (path: string) => {
@@ -58,9 +58,11 @@ beforeEach(async () => {
   env.tauri = true
   env.mobile = false
   env.flag = true
+  env.pages = false
   const deps: UiSlotToolDeps = {
     workspace: async () => root,
     locale: () => 'zh-TW',
+    pagesEnabled: async () => env.pages,
     requestDecision: async proposal => {
       proposals.push(proposal)
       return decisions.shift() ?? 'discard'
@@ -81,7 +83,7 @@ describe('ui_slot 工具的權限邊界', () => {
     expect(propose.ownApproval).toBe(true)
     expect(Object.keys(propose.inputSchema.properties ?? {})).toEqual(['slotId', 'source', 'summary'])
     expect(propose.inputSchema.additionalProperties).toBe(false)
-    expect(propose.inputSchema.properties?.slotId?.enum).toEqual(['overview-below-status', 'domain-overview'])
+    expect(propose.inputSchema.properties?.slotId?.enum).toEqual(['overview-below-status', 'domain-overview', 'domain-page'])
   })
 
   it('未登記的插槽或路徑一律拒絕，什麼都不寫', async () => {
@@ -213,6 +215,7 @@ describe('ui_slot_propose_edit：檢查、預覽、套用與放棄', () => {
     const staleTools = buildUiSlotTools({
       workspace: async () => root,
       locale: () => 'zh-TW',
+      pagesEnabled: async () => false,
       requestDecision: async () => {
         await mkdir(join(root, '.notegen/slots'), { recursive: true })
         await writeFile(join(root, '.notegen/slots/domain-overview.openui'), encodeLivePage(page('別處改的')))
@@ -250,6 +253,7 @@ describe('ui_slot_propose_edit：預覽期間換了筆記庫', () => {
     const [, , propose] = buildUiSlotTools({
       workspace: async () => current,
       locale: () => 'zh-TW',
+      pagesEnabled: async () => false,
       requestDecision: async () => {
         current = other
         return 'apply'
@@ -283,5 +287,61 @@ describe('useUiSlotStore.requestDecision', () => {
     controller.abort()
     await expect(third).resolves.toBe('discard')
     expect(useUiSlotStore.getState().proposal).toBeUndefined()
+  })
+})
+
+// ALMNC-110.3：領域頁版面（整頁插槽）——子旗標關閉時不列出也不能改；打開後用整頁的元件庫檢查與寫法說明，流程同區塊。
+describe('領域頁版面（domain-page）', () => {
+  const DEFAULT = 'root = DomainPage([DomainLinks(), Position(), StartHere(), Chapters(), KeyConclusions(), OpenQuestions(), CustomBlock()])'
+  const REORDERED = 'root = DomainPage([DomainLinks(), KeyConclusions(), Position(), Chapters(), OpenQuestions(), CustomBlock()])'
+
+  it('子旗標關閉：不列出、讀取與提出修改都回報已關閉，什麼都不寫', async () => {
+    const all = await tools.ui_slot_list.execute({}, context())
+    expect((all.data as { slots: Array<{ slotId: string }> }).slots.map(slot => slot.slotId)).toEqual(['overview-below-status', 'domain-overview'])
+    // 沒有整頁插槽可選：最接近的是領域總覽那一塊
+    expect(await tools.ui_slot_list.execute({ screen: '領域頁版面' }, context())).toMatchObject({ data: { match: 'matched', slot: { slotId: 'domain-overview' } } })
+    expect(await tools.ui_slot_read.execute({ slotId: 'domain-page' }, context())).toMatchObject({ ok: false, error: 'UI_SLOT_DISABLED' })
+    decisions.push('apply')
+    expect(await tools.ui_slot_propose_edit.execute({ slotId: 'domain-page', source: REORDERED, summary: '重排' }, context())).toMatchObject({ ok: false, error: 'UI_SLOT_DISABLED' })
+    expect(proposals).toEqual([])
+    expect(await listFiles()).toEqual([NOTE])
+  })
+
+  it('子旗標打開：列出（kind page）、說「領域頁版面」對到它，讀到預設版面與整頁的寫法說明', async () => {
+    env.pages = true
+    const all = await tools.ui_slot_list.execute({}, context())
+    expect((all.data as { slots: Array<{ slotId: string, kind: string }> }).slots).toContainEqual(expect.objectContaining({ slotId: 'domain-page', kind: 'page' }))
+    expect(await tools.ui_slot_list.execute({ screen: '領域頁版面' }, context())).toMatchObject({ data: { match: 'matched', slot: { slotId: 'domain-page' } } })
+    // 「領域總覽」還是那一塊自訂區塊，不會被整頁搶走
+    expect(await tools.ui_slot_list.execute({ screen: '領域總覽' }, context())).toMatchObject({ data: { match: 'matched', slot: { slotId: 'domain-overview' } } })
+    const read = await tools.ui_slot_read.execute({ slotId: 'domain-page' }, context())
+    expect(read).toMatchObject({ ok: true, data: { isDefault: true, source: DEFAULT } })
+    const guide = (read.data as { guide: string }).guide
+    expect(guide).toContain('DomainPage(')
+    expect(guide).toContain('KeyConclusions()')
+    expect(guide).toMatch(/hide a native block, leave it out/)
+  })
+
+  it('檢查用整頁的元件庫：區塊的 Page、重複的原生區塊都退回請夥伴修正；修正後預覽、套用、留前一版', async () => {
+    env.pages = true
+    const wrongRoot = await tools.ui_slot_propose_edit.execute({ slotId: 'domain-page', source: 'root = Page([Paragraph("x")])', summary: '錯' }, context())
+    expect(wrongRoot).toMatchObject({ ok: false, error: 'INVALID_UI_SLOT_PAGE' })
+    expect(wrongRoot.message).toMatch(/root = DomainPage/)
+    const duplicate = await tools.ui_slot_propose_edit.execute({ slotId: 'domain-page', source: 'root = DomainPage([Chapters(), Chapters()])', summary: '重複' }, context('run-2'))
+    expect(duplicate).toMatchObject({ ok: false, error: 'INVALID_UI_SLOT_PAGE' })
+    expect(duplicate.message).toContain('duplicate-block: Chapters')
+    // 區塊插槽不收 DomainPage
+    const blockSlot = await tools.ui_slot_propose_edit.execute({ slotId: 'domain-overview', source: REORDERED, summary: '錯' }, context('run-3'))
+    expect(blockSlot.error).toBe('INVALID_UI_SLOT_PAGE')
+    expect(proposals).toEqual([])
+
+    decisions.push('apply')
+    const applied = await tools.ui_slot_propose_edit.execute({ slotId: 'domain-page', source: REORDERED, summary: '重點結論移到最上面、拿掉從這裡開始' }, context('run-4'))
+    expect(applied).toMatchObject({ ok: true, data: { slotId: 'domain-page', applied: true } })
+    expect(proposals[0]).toMatchObject({ slotId: 'domain-page', slotName: '領域頁版面', before: DEFAULT, after: REORDERED })
+    expect(changed).toEqual(['domain-page'])
+    expect(await readFile(join(root, '.notegen/slots/domain-page.openui'), 'utf8')).toBe(encodeLivePage(REORDERED))
+    expect(await readdir(join(root, '.notegen/slots/history/domain-page'))).toHaveLength(1)
+    expect(await readFile(join(root, NOTE), 'utf8')).toBe('# 會議\n')
   })
 })

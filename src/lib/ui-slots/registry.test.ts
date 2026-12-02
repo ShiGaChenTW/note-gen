@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 import en from '../../../messages/en.json'
 import zh from '../../../messages/zh.json'
 import zhTW from '../../../messages/zh-TW.json'
-import { validateLivePage } from '@/lib/live-pages/program'
+import { validateUiSlotSource } from './programs'
+import { DOMAIN_PAGE_DEFAULT_SOURCE } from './domain-page-program'
 import { uiSlotPath } from './files'
 import { findUiSlot, resolveUiSlot, UI_SLOTS } from './registry'
 
 describe('UI slot 登記表', () => {
-  it('至少有總覽與領域總覽兩個插槽，id 固定且不重複', () => {
-    expect(UI_SLOTS.map(slot => slot.id)).toEqual(['overview-below-status', 'domain-overview'])
+  it('總覽、領域總覽兩個區塊插槽與領域頁版面（整頁，ALMNC-110.3），id 固定且不重複', () => {
+    expect(UI_SLOTS.map(slot => slot.id)).toEqual(['overview-below-status', 'domain-overview', 'domain-page'])
+    expect(UI_SLOTS.map(slot => slot.kind)).toEqual(['block', 'block', 'page'])
     expect(new Set(UI_SLOTS.map(slot => slot.id)).size).toBe(UI_SLOTS.length)
     for (const slot of UI_SLOTS) expect(slot.id).toMatch(/^[a-z][a-z0-9-]*$/)
   })
@@ -20,10 +22,14 @@ describe('UI slot 登記表', () => {
       expect(slot.screen).toMatch(/\p{Script=Han}/u)
       for (const locale of ['zh-TW', 'zh', 'en']) {
         const source = slot.defaultSource(locale)
-        expect(validateLivePage(source), `${slot.id} ${locale}`).toBeNull()
+        expect(validateUiSlotSource(slot.id, source), `${slot.id} ${locale}`).toBeNull()
         expect(source).not.toMatch(/Query\(|Mutation\(/)
       }
     }
+  })
+
+  it('領域頁版面的預設內容＝原生畫面的順序，跟元件庫產生的一樣', () => {
+    expect(findUiSlot('domain-page')?.defaultSource('zh-TW')).toBe(DOMAIN_PAGE_DEFAULT_SOURCE)
   })
 
   it('檔案放在 .notegen/slots/<id>.openui，未登記的 id 不給路徑', () => {
@@ -57,6 +63,9 @@ describe('畫面名稱對應插槽（ALMNC-110.2）', () => {
     ['每個領域頁下面那塊', 'domain-overview'],
     ['Domain Overview', 'domain-overview'],
     ['领域总览', 'domain-overview'],
+    ['領域頁版面', 'domain-page'],
+    ['把領域頁版面的重點結論移到最上面', 'domain-page'],
+    ['Domain page layout', 'domain-page'],
   ])('「%s」對到 %s', (screen, id) => {
     expect(resolved(screen)).toBe(id)
   })
@@ -64,6 +73,12 @@ describe('畫面名稱對應插槽（ALMNC-110.2）', () => {
   it('「領域總覽」裡的「總覽」不算總覽；同時提到兩個畫面是多個候選', () => {
     expect(resolved('把領域總覽改成先列待釐清問題')).toBe('domain-overview')
     expect(resolved('總覽和領域頁')).toEqual(['overview-below-status', 'domain-overview'])
+  })
+
+  it('只在可用的插槽裡對應（整頁子旗標關閉時不列入 domain-page）', () => {
+    const blocks = UI_SLOTS.filter(slot => slot.kind === 'block')
+    const match = resolveUiSlot('領域頁版面', blocks)
+    expect(match.status === 'matched' && match.slot.id).toBe('domain-overview')
   })
 
   it('對不到：空白、行事曆、不存在的畫面', () => {

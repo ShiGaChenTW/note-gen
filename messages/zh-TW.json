@@ -9137,7 +9137,8 @@
     "heading": "自訂區塊",
     "slots": {
       "overview-below-status": "總覽自訂區塊",
-      "domain-overview": "領域總覽自訂區塊"
+      "domain-overview": "領域總覽自訂區塊",
+      "domain-page": "領域頁版面"
     },
     "error": "這個區塊無法顯示：{detail}",
     "reset": "回到預設",
@@ -9154,6 +9155,26 @@
       "removed": "刪除",
       "apply": "套用",
       "discard": "放棄"
+    },
+    "domainPage": {
+      "title": "領域頁整頁可改（實驗）",
+      "setting": "領域頁的區塊改由 OpenUI 頁面檔排列，夥伴可以重排、隱藏或加入區塊，內容存在筆記庫的 .notegen/slots/domain-page.openui。",
+      "controls": "領域頁版面",
+      "customized": "版面已自訂",
+      "error": "領域頁版面無法顯示：{detail}。先顯示原本的版面。",
+      "blocks": {
+        "links": "相關領域",
+        "position": "定位問題",
+        "start": "從這裡開始",
+        "chapters": "章節",
+        "conclusions": "重點結論",
+        "open": "待釐清",
+        "custom": "領域總覽自訂區塊"
+      },
+      "preview": {
+        "header": "領域名稱、統計與動作（固定）",
+        "native": "原生區塊：套用後顯示每個領域自己的內容。"
+      }
     }
   },
   "anywhere": {
