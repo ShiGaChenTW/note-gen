@@ -12,7 +12,7 @@ const NOTES = [
 ] as const
 
 async function openNote(page: Page, name: string) {
-  const tree = page.getByRole('tree', { name: '工作區檔案' })
+  const tree = page.getByRole('tree', { name: '筆記庫檔案' })
   const expand = page.getByRole('button', { name: '展開我的筆記', exact: true })
   await expect(tree.or(expand)).toBeVisible()
   if (await expand.isVisible()) await expand.click()
@@ -108,7 +108,7 @@ test('Shift+點文件連結在新書背窗格開啟；檔案樹 Shift+點仍是�
   await expect(spines(page)).toHaveCount(2)
 
   // 檔案樹的 Shift+點是範圍多選，不開新窗格
-  const tree = page.getByRole('tree', { name: '工作區檔案' })
+  const tree = page.getByRole('tree', { name: '筆記庫檔案' })
   await tree.getByRole('treeitem', { name: /卡片盒/ }).click({ modifiers: ['Shift'] })
   await expect(spines(page)).toHaveCount(2)
 })
@@ -121,7 +121,7 @@ test('打開「點側欄筆記直接開新窗格」後，點側欄筆記會開�
   await page.reload()
   await waitForMainBoot(page)
   await openNote(page, '原子習慣')
-  const tree = page.getByRole('tree', { name: '工作區檔案' })
+  const tree = page.getByRole('tree', { name: '筆記庫檔案' })
   await tree.getByRole('treeitem', { name: /番茄鐘/ }).click()
   await expect(spines(page)).toHaveText(['原子習慣', '番茄鐘'])
   await expect(page.getByRole('textbox', { name: '標題', exact: true })).toHaveValue('番茄鐘')

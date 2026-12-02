@@ -25,7 +25,7 @@ async function walkMainSurfaces(page: Page) {
   await expect(nav).toBeVisible({ timeout: WARMUP_TIMEOUT_MS })
 
   await step('editor', async () => {
-    const tree = page.getByRole('tree', { name: '工作區檔案' })
+    const tree = page.getByRole('tree', { name: '筆記庫檔案' })
     const expand = page.getByRole('button', { name: '展開我的筆記', exact: true })
     await expect(tree.or(expand)).toBeVisible({ timeout: WARMUP_TIMEOUT_MS })
     if (await expand.isVisible()) await expand.click()

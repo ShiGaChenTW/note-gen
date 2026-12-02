@@ -14,7 +14,7 @@ async function waitForDbReady() {
 }
 
 async function ensureNotesTreeExpanded(page: Page): Promise<Locator> {
-  const tree = page.getByRole('tree', { name: '工作區檔案' })
+  const tree = page.getByRole('tree', { name: '筆記庫檔案' })
   const expandBtn = page.getByRole('button', { name: '展開我的筆記', exact: true })
   await expect(tree.or(expandBtn)).toBeVisible()
   if (await expandBtn.isVisible()) {

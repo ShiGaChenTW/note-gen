@@ -10,7 +10,7 @@ const SHORT = ['原子習慣', '番茄鐘', '卡片盒', '間隔重複', '費曼
 const LONG_BODY = Array.from({ length: 160 }, (_, index) => `第 ${index + 1} 段：一段用來捲動的內容。`).join('\n\n')
 
 async function openNote(page: Page, name: string) {
-  const tree = page.getByRole('tree', { name: '工作區檔案' })
+  const tree = page.getByRole('tree', { name: '筆記庫檔案' })
   const expand = page.getByRole('button', { name: '展開我的筆記', exact: true })
   await expect(tree.or(expand)).toBeVisible()
   if (await expand.isVisible()) await expand.click()
