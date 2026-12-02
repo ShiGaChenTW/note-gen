@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildWeekPlan, packWeekEntries } from './model'
+import { buildPlan, buildWeekPlan, countEntries, filterPlan, findEntry, packWeekEntries, uniqueEntries } from './model'
+import { viewDays } from './dates'
 import { dailyNotePath } from '@/lib/daily/format'
 import type { TaskRef } from '@/lib/vault-index/index-core'
 
@@ -33,8 +34,51 @@ describe('week plan', () => {
 
   it('places visually overlapping cards in separate lanes and expands isolated cards', () => {
     const entries = [0, 10, 90].map(start => ({
-      key: String(start), title: 'Entry', kind: 'calendar' as const, start, end: start + 5,
+      key: String(start), title: 'Entry', kind: 'calendar' as const, date: '2026-11-16', start, end: start + 5,
     }))
     expect(packWeekEntries(entries).map(({ lane, lanes }) => [lane, lanes])).toEqual([[0, 2], [1, 2], [0, 1]])
+  })
+
+  it('folds a crowded time span into one "+N" slot instead of covering cards', () => {
+    const entry = (key: string, start: number, end: number) => ({ key, title: key, kind: 'task' as const, date: '2026-11-16', start, end })
+    const packed = packWeekEntries([entry('a', 600, 660), entry('b', 600, 660), entry('c', 610, 660), entry('d', 620, 660), entry('e', 900, 930)], 2)
+    expect(packed.map(({ key, lane, lanes }) => [key, lane, lanes])).toEqual([
+      ['a', 0, 2], ['overflow:b', 1, 2], ['e', 0, 1],
+    ])
+    expect(packed[1].overflow?.map(item => item.key)).toEqual(['b', 'c', 'd'])
+    expect(packWeekEntries([entry('a', 600, 660), entry('b', 600, 660), entry('c', 600, 660)]).map(item => item.lanes)).toEqual([3, 3, 3])
+  })
+})
+
+describe('calendar plan ranges and filters', () => {
+  const proposal = { key: 'collect:1:1', title: 'Write report', due: '2026-11-18', time: '14:00' }
+  const overnight = { ...event, start: at(18, 23), end: at(19, 1) }
+  const plan = (days: Date[]) => buildPlan({
+    days, events: [overnight, { ...event, id: 'standup', title: 'Standup', calendar: 'Work', start: at(18, 9), end: at(18, 10) }],
+    tasks: [task, { ...task, line: 6, time: '', due: '2026-11-18', title: 'Inbox zero', done: true }],
+    proposals: [proposal], pathFor: dailyNotePath,
+  })
+
+  it('lays the same entries onto a six-week month grid and a single day', () => {
+    const month = plan(viewDays('month', new Date(2026, 10, 18)))
+    expect(month).toHaveLength(42)
+    expect(month[0].key).toBe('2026-10-26')
+    expect(month.find(day => day.key === '2026-11-18')?.timed.map(item => item.title)).toEqual(['Standup', 'Write report', 'Overnight'])
+    expect(plan(viewDays('day', new Date(2026, 10, 18)))).toHaveLength(1)
+  })
+
+  it('counts an event that crosses midnight once and applies the search to every count', () => {
+    const days = plan(viewDays('week', new Date(2026, 10, 18)))
+    expect(uniqueEntries(days).filter(item => item.title === 'Overnight')).toHaveLength(1)
+    expect(countEntries(days, '')).toEqual({ all: 5, event: 2, task: 2, proposal: 1 })
+    expect(countEntries(days, 'work')).toEqual({ all: 1, event: 1, task: 0, proposal: 0 })
+  })
+
+  it('filters by kind and keeps a selectable entry key stable across filters', () => {
+    const days = plan(viewDays('week', new Date(2026, 10, 18)))
+    const only = filterPlan(days, 'proposal', '')
+    expect(only.flatMap(day => [...day.untimed, ...day.timed]).map(item => item.key)).toEqual(['collect:1:1'])
+    expect(findEntry(days, 'collect:1:1')).toMatchObject({ kind: 'proposal', time: '14:00' })
+    expect(findEntry(days, 'missing')).toBeUndefined()
   })
 })
