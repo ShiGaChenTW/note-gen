@@ -67,7 +67,7 @@ async function walkMainSurfaces(page: Page) {
     await page.getByRole('button', { name: '設定', exact: true }).click()
     const settings = page.getByRole('dialog', { name: '設定' })
     await expect(settings).toBeVisible({ timeout: WARMUP_TIMEOUT_MS })
-    for (const tab of ['常規設定', '模型服務', 'MCP', '最近刪除']) {
+    for (const tab of ['一般', '模型服務', 'MCP', '最近刪除']) {
       await settings.getByRole('tab', { name: tab, exact: true }).click({ timeout: WARMUP_TIMEOUT_MS })
       await expect(settings.getByRole('tabpanel', { name: tab, exact: true })).toBeVisible({ timeout: WARMUP_TIMEOUT_MS })
     }

@@ -117,11 +117,11 @@ async function openWorkbenchTab(page: Page, tab: '審核' | '資料源'): Promis
   return workbench
 }
 
-/** 開設定 → 常規設定，做完 run 再關掉（夥伴、Scott 的偏好、RSS 訂閱都在這一頁，每次打開會重新讀資料庫）。 */
+/** 開設定 → 夥伴，做完 run 再關掉（夥伴、Scott 的偏好、RSS 訂閱都在這一頁，每次打開會重新讀資料庫）。 */
 async function withGeneralSettings(page: Page, run: (panel: Locator) => Promise<void>) {
-  const dialog = await openSettings(page, '常規設定')
+  const dialog = await openSettings(page, '夥伴')
   try {
-    await run(dialog.getByRole('tabpanel', { name: '常規設定' }))
+    await run(dialog.getByRole('tabpanel', { name: '夥伴' }))
   } finally {
     await closeSettings(page)
   }

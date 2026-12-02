@@ -167,7 +167,7 @@ test('研究提案逐步發表：筆記與收錄分兩張卡接受，重開不�
 
   // ④ 重開後 Z 堆疊不在了：活動紀錄是 30 天內的復原入口，一樣走研究 journal。
   await page.getByRole('button', { name: '設定', exact: true }).click()
-  await page.getByRole('dialog', { name: '設定' }).getByRole('tab', { name: '常規設定' }).click()
+  await page.getByRole('dialog', { name: '設定' }).getByRole('tab', { name: '夥伴' }).click()
   const log = page.getByRole('list', { name: '活動紀錄' })
   const entry = (action: RegExp) => log.getByRole('listitem').filter({ hasText: action }).filter({ hasText: TITLE })
   const noteEntry = entry(/新增/).first()

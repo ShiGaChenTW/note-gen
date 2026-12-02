@@ -110,7 +110,7 @@ function scriptPartner() {
 async function setFlag(page: Page, name: string, key: string, on: boolean) {
   await page.getByRole('button', { name: '設定', exact: true }).click()
   const settings = page.getByRole('dialog', { name: '設定', exact: true })
-  await settings.getByRole('tab', { name: '常規設定' }).click()
+  await settings.getByRole('tab', { name: '一般' }).click()
   const flag = settings.getByRole('switch', { name })
   await expect(flag).toBeChecked({ checked: !on })
   await flag.click()

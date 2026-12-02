@@ -148,11 +148,11 @@ async function openDomain(page: Page) {
   await openKnowledgeDomain(page, '健康')
 }
 
-/** 從設定的「常規設定」切換研究圖實驗開關。 */
+/** 從設定的「一般」切換研究圖實驗開關。 */
 async function setResearchFlag(page: Page, on: boolean) {
   await page.getByRole('button', { name: '設定', exact: true }).click()
   const settings = page.getByRole('dialog', { name: '設定' })
-  await settings.getByRole('tab', { name: '常規設定' }).click()
+  await settings.getByRole('tab', { name: '一般' }).click()
   const toggle = settings.getByRole('switch', { name: '研究圖（實驗）' })
   await expect(toggle).toHaveAttribute('aria-checked', String(!on))
   await toggle.click()
@@ -200,7 +200,7 @@ const undo = (page: Page) => workbench(page).getByRole('tab', { name: /審核/ }
 
 /** 狀態列的筆記庫選單 → 選資料夾（系統對話框由 mock 回傳 target）。target 是空字串時切回預設筆記庫。 */
 async function switchVault(page: Page, target: string) {
-  const trigger = page.getByRole('button', { name: /^工作區:|^目前工作區:|^筆記庫:|工作區/ }).first()
+  const trigger = page.getByRole('button', { name: /^工作區:|^目前工作區:|筆記庫:|工作區/ }).first()
   await trigger.click()
   if (target) {
     mock.queueDialogResult('open', target)
@@ -391,7 +391,7 @@ test('flag_off_preserves_accepted_notes_and_exportable_drafts：關掉實驗開�
   // 關著的時候從活動紀錄復原研究變更：拒絕並說明要開啟研究功能，不退回一般復原（那會讓檔案和研究 journal 對不上）。
   await page.getByRole('button', { name: '設定', exact: true }).click()
   const settings = page.getByRole('dialog', { name: '設定' })
-  await settings.getByRole('tab', { name: '常規設定' }).click()
+  await settings.getByRole('tab', { name: '夥伴' }).click()
   const entry = settings.getByRole('list', { name: '活動紀錄' }).getByRole('listitem').filter({ hasText: CREATE_TITLE }).first()
   await entry.getByRole('button', { name: /復原|撤回/ }).click()
   await expect(page.getByText('這筆變更來自研究發表，請開啟研究功能並等待載入完成後再復原。')).toBeVisible()

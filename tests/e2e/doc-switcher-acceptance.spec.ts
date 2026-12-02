@@ -42,7 +42,7 @@ test('設定 › 外觀切換文件切換樣式，立即生效並保存', async 
 
   await page.getByRole('button', { name: '設定', exact: true }).click()
   const settings = page.getByRole('dialog', { name: '設定' })
-  await settings.getByRole('tab', { name: '常規設定', exact: true }).click()
+  await settings.getByRole('tab', { name: '一般', exact: true }).click()
   const style = settings.getByRole('radiogroup', { name: '文件切換樣式' })
   await expect(style.getByRole('radio', { name: '資料夾標籤' })).toHaveAttribute('aria-checked', 'true')
   await style.getByRole('radio', { name: '上方疊列' }).click()
@@ -223,7 +223,7 @@ test('切回 classic 介面：沒有文件切換器，回到上游分頁列', as
   for (const name of ['原子習慣', '番茄鐘']) await openNote(page, name)
   await page.getByRole('button', { name: '設定', exact: true }).click()
   const settings = page.getByRole('dialog', { name: '設定' })
-  await settings.getByRole('tab', { name: '常規設定', exact: true }).click()
+  await settings.getByRole('tab', { name: '一般', exact: true }).click()
   await settings.getByRole('switch', { name: '新介面（V3）' }).click()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('tablist', { name: '已開啟的文件' })).toHaveCount(0)
