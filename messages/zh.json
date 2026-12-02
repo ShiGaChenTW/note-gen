@@ -9071,7 +9071,8 @@
     "heading": "自定义区块",
     "slots": {
       "overview-below-status": "总览自定义区块",
-      "domain-overview": "领域总览自定义区块"
+      "domain-overview": "领域总览自定义区块",
+      "domain-page": "领域页版面"
     },
     "error": "这个区块无法显示：{detail}",
     "reset": "恢复默认",
@@ -9088,6 +9089,26 @@
       "removed": "删除",
       "apply": "应用",
       "discard": "放弃"
+    },
+    "domainPage": {
+      "title": "领域页整页可改（实验）",
+      "setting": "领域页的区块改由 OpenUI 页面文件排列，伙伴可以重排、隐藏或加入区块，内容存在笔记库的 .notegen/slots/domain-page.openui。",
+      "controls": "领域页版面",
+      "customized": "版面已自定义",
+      "error": "领域页版面无法显示：{detail}。先显示原本的版面。",
+      "blocks": {
+        "links": "相关领域",
+        "position": "定位问题",
+        "start": "从这里开始",
+        "chapters": "章节",
+        "conclusions": "重点结论",
+        "open": "待厘清",
+        "custom": "领域总览自定义区块"
+      },
+      "preview": {
+        "header": "领域名称、统计与动作（固定）",
+        "native": "原生区块：应用后显示每个领域自己的内容。"
+      }
     }
   },
   "anywhere": {

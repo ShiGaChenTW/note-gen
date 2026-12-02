@@ -9071,7 +9071,8 @@
     "heading": "Custom block",
     "slots": {
       "overview-below-status": "Overview custom block",
-      "domain-overview": "Domain overview custom block"
+      "domain-overview": "Domain overview custom block",
+      "domain-page": "Domain page layout"
     },
     "error": "This block can't be shown: {detail}",
     "reset": "Restore default",
@@ -9088,6 +9089,26 @@
       "removed": "Removed",
       "apply": "Apply",
       "discard": "Discard"
+    },
+    "domainPage": {
+      "title": "Customizable domain page (experimental)",
+      "setting": "Lay out the domain page blocks from an OpenUI page file. Your companion can reorder, hide or add blocks. The layout is stored in .notegen/slots/domain-page.openui in your vault.",
+      "controls": "Domain page layout",
+      "customized": "Custom layout",
+      "error": "The domain page layout cannot be shown: {detail}. Showing the original layout.",
+      "blocks": {
+        "links": "Related domains",
+        "position": "Question",
+        "start": "Start here",
+        "chapters": "Chapters",
+        "conclusions": "Key conclusions",
+        "open": "Open questions",
+        "custom": "Domain overview custom block"
+      },
+      "preview": {
+        "header": "Domain name, counts and actions (fixed)",
+        "native": "Native block: shows each domain's own content once applied."
+      }
     }
   },
   "anywhere": {

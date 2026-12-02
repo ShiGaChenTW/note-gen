@@ -25,7 +25,7 @@ const NAME = '可自訂區塊（實驗）'
 beforeEach(() => {
   vi.clearAllMocks()
   Object.assign(platform, { tauri: true, mobile: false })
-  useSettingStore.setState({ almanacUiSlotsV1: false, almanacLivePagesV1: false })
+  useSettingStore.setState({ almanacUiSlotsV1: false, almanacUiSlotsDomainPageV1: false, almanacLivePagesV1: false })
 })
 
 describe('AdvancedSettings 可自訂區塊開關', () => {
@@ -54,5 +54,24 @@ describe('AdvancedSettings 可自訂區塊開關', () => {
     renderV3(<AdvancedSettings />, { mode })
 
     expect(screen.queryByRole('switch', { name: NAME })).not.toBeInTheDocument()
+  })
+  // ALMNC-110.3：領域頁整頁的子旗標只在可自訂區塊打開時出現，預設關閉、另外存。
+  it('「領域頁整頁可改」子旗標：可自訂區塊打開才出現，預設關閉，開啟後寫進本機設定', async () => {
+    expect(useSettingStore.getInitialState().almanacUiSlotsDomainPageV1).toBe(false)
+    const { user } = renderV3(<AdvancedSettings />)
+    expect(screen.queryByRole('switch', { name: '領域頁整頁可改（實驗）' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('switch', { name: NAME }))
+
+    const page = await screen.findByRole('switch', { name: '領域頁整頁可改（實驗）' })
+    expect(page).not.toBeChecked()
+    await user.click(page)
+    expect(page).toBeChecked()
+    expect(useSettingStore.getState().almanacUiSlotsDomainPageV1).toBe(true)
+    await waitFor(() => expect(store.set).toHaveBeenCalledWith('almanacUiSlotsDomainPageV1', true))
+
+    await user.click(screen.getByRole('switch', { name: NAME }))
+    expect(screen.queryByRole('switch', { name: '領域頁整頁可改（實驗）' })).not.toBeInTheDocument()
+    // 子旗標的值保留，但沒有可自訂區塊就不生效（見 useDomainPageMode）
+    expect(useSettingStore.getState().almanacUiSlotsDomainPageV1).toBe(true)
   })
 })
