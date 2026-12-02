@@ -26,9 +26,25 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
+      # `next build --turbopack` peaks around 20 GB RSS (measured locally, ALMNC-103); the 16 GB runner gets
+      # OOM-killed mid-build ("runner has received a shutdown signal"). turbopackMemoryLimit did not lower it,
+      # so give the runner enough swap on /mnt to get through the peak.
+      - name: Enlarge swap for next build
+        run: |
+          swapfile=/mnt/swapfile
+          [ -d /mnt ] || swapfile=/swapfile
+          sudo swapoff -a
+          sudo rm -f /mnt/swapfile /swapfile
+          sudo fallocate -l 20G "$swapfile"
+          sudo chmod 600 "$swapfile"
+          sudo mkswap "$swapfile"
+          sudo swapon "$swapfile"
+          free -h
       # Build the static export once here (instead of inside Playwright's webServer timeout), then serve out/ as-is.
       - name: Build static export
-        run: pnpm build
+        run: |
+          pnpm build
+          free -h
       - name: Run E2E (e2e project only; sync and visual are separate)
         run: pnpm test:e2e --reporter=list,html
         env:

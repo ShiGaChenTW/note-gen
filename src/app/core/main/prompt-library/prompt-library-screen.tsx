@@ -36,7 +36,7 @@ import useVaultIndexStore from '@/stores/vault-index'
 import { moveFileManagerEntries } from '../file/file-dnd'
 import { PromptDetailPanel } from './prompt-detail-panel'
 import { PageHeader } from '../page-ui'
-import { KnowledgeTabs } from '../sidebar-v3/section-tabs'
+import { OrganizeTabs } from '../sidebar-v3/section-tabs'
 import { Count } from '@/components/v3/count'
 import { EmptyState } from '@/components/v3/empty-state'
 import { useUiV3 } from '@/lib/fork-ui'
@@ -181,7 +181,7 @@ export function PromptLibraryScreen() {
   return (
     <div className="absolute top-0 right-0 bottom-7 left-(--home-left) z-30 flex flex-col bg-card" role="region" aria-label="Prompt Library">
       {v3Mode ? (
-        <PageHeader title={t('title')} onBack={hide} tabs={<KnowledgeTabs active="prompts" />} />
+        <PageHeader title={t('title')} onBack={hide} tabs={<OrganizeTabs active="prompts" />} />
       ) : (
         <header className="flex h-14 shrink-0 items-center gap-3 border-b px-5">
           <h1 className="flex items-center gap-2 text-lg font-semibold"><ScrollText className="size-5" aria-hidden />{t('title')}</h1>

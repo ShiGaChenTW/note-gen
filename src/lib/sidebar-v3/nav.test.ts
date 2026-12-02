@@ -46,7 +46,7 @@ describe('sidebar v3 nav', () => {
 
   it('keeps the existing tools available on their separate pages', () => {
     expect(COLLECT_TABS).toEqual(['collect', 'inbox'])
-    expect(KNOWLEDGE_TABS).toEqual(['timeline', 'canvases', 'noteTags', 'domains', 'prompts'])
+    expect(KNOWLEDGE_TABS).toEqual(['timeline', 'canvases', 'noteTags', 'prompts'])
   })
 })
 

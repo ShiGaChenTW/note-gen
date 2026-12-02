@@ -27,7 +27,8 @@ export interface LegacyState {
 
 export const EMPTY_LEGACY: LegacyState = { markedIds: new Set(), total: 0, processed: 0, packs: [], running: false, pausing: false }
 
-export type WorkbenchTab = 'review' | 'sources'
+/** Fork（almanac ALMNC-119.6）：整理是第三個分頁（工具在 lib/sidebar-v3/knowledge 的 useOrganizeTools）。 */
+export type WorkbenchTab = 'review' | 'sources' | 'organize'
 
 export interface UndoEntry {
   /** toast 上的那句話。 */

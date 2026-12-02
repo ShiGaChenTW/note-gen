@@ -2,13 +2,16 @@
 
 // Fork（almanac ALMNC-54.23）：整理頁的「領域」分頁。領域最多兩層（例如「工程 › 資料工程」），每個領域列出它的知識筆記，
 // 進到領域看到總覽、核心概念、重點結論（附出處筆記）、矛盾與未解問題、相關領域。內容來自領域表的總覽（lib/domain-page/model.ts 拆段落），
-// 沒有寫的段落顯示空狀態，不替它編造。只在 V3 的整理頁出現。
+// 沒有寫的段落顯示空狀態，不替它編造。只在 V3 出現。
 // Fork（almanac ALMNC-69.7）：成員與段落改由 MOC 檔解析結果提供（stores/moc，MocRebuildService 更新；domainPageData），
 // 還沒有 MOC 檔的舊領域退回原本的 frontmatter 反查。
 // Fork（almanac ALMNC-69.8）：領域頁改成 MOC 頁五區塊——① 定位問題、② 從這裡開始（滿 6 則）、③ 章節（依章節分組＋關係說明，
 // 尚未分章放最下面）、④ 重點結論、⑤ 待釐清（分矛盾／未解／知識缺口、標來源），各區塊的顯示條件在 lib/domain-page/moc-view.ts；
 // 頁首是 MOC 檔讀出的上層、相關、相鄰，相鄰旁的「探索」與未歸屬清單的「新增領域」都交給 lib/domain-page/explore.ts（69.13 接手）。
 // 清單頁下面是「未歸屬」：沒被任何領域收錄的知識筆記，可搜尋標題／摘要／內文、可多選。
+// Fork（almanac ALMNC-119.5）：主導覽「知識」頁（knowledge/knowledge-page.tsx）重用這裡的領域樹、MOC 頁、未歸屬清單、
+// 「新領域」按鈕與資料（useDomainsModel），只換成左欄樹＋右側內容的版面。
+// Fork（almanac ALMNC-119.6）：整理頁的「領域」分頁（DomainsTab）拿掉了，這些元件只給知識頁用；領域總覽的 OpenUI 插槽在 DomainDetail 裡。
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Compass, Plus, Search } from 'lucide-react'
 import { toast } from 'sonner'
@@ -29,8 +32,8 @@ import {
 import { requestExplore } from '@/lib/domain-page/explore'
 import { ExplorationActions } from '@/app/core/main/moc/exploration-actions'
 import { DomainActions } from '@/app/core/main/research-map/domain-actions'
+import { UiSlot } from '@/app/core/main/ui-slots/ui-slot'
 import { resolveWikilinkTarget } from '@/lib/markdown/wikilink'
-import { useDomainPage } from '@/lib/sidebar-v3/domain-page'
 import type { Domain } from '@/lib/v3-model/domain'
 import { cn } from '@/lib/utils'
 import useArticleStore from '@/stores/article'
@@ -62,10 +65,11 @@ async function openNote(path: string) {
 
 const ROW = 'flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-(--r) px-2 py-1.5 text-left text-ui-compact leading-5 text-ink outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ink'
 
-function DomainRow({ node, depth, onOpen }: { node: DomainNode, depth: number, onOpen: (id: string) => void }) {
+function DomainRow({ node, depth, onOpen, selectedId }: { node: DomainNode, depth: number, onOpen: (id: string) => void, selectedId?: string | null }) {
+  const selected = selectedId === node.domain.id
   return (
     <li>
-      <button type="button" className={ROW} style={{ paddingInlineStart: 8 + depth * 20 }} onClick={() => onOpen(node.domain.id)} data-testid="domain-row" data-domain={node.domain.id}>
+      <button type="button" className={cn(ROW, selected && 'bg-hover')} style={{ paddingInlineStart: 8 + depth * 20 }} onClick={() => onOpen(node.domain.id)} aria-current={selected || undefined} data-testid="domain-row" data-domain={node.domain.id}>
         <span className={cn('min-w-0 flex-1 truncate', depth === 0 && 'font-medium')}>{node.domain.name}</span>
         <Count value={node.notes.length} showZero />
         <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />
@@ -74,7 +78,8 @@ function DomainRow({ node, depth, onOpen }: { node: DomainNode, depth: number, o
   )
 }
 
-function DomainList({ tree, onOpen }: { tree: DomainNode[], onOpen: (id: string) => void }) {
+/** 領域樹（最多兩層）。selectedId：知識頁左欄標示目前打開的領域。 */
+export function DomainList({ tree, onOpen, selectedId }: { tree: DomainNode[], onOpen: (id: string) => void, selectedId?: string | null }) {
   const t = useTranslations('sidebarV3.domains')
   if (tree.length === 0) return <EmptyState className="px-4 py-4" text={t('empty')} />
   return (
@@ -82,8 +87,8 @@ function DomainList({ tree, onOpen }: { tree: DomainNode[], onOpen: (id: string)
       {tree.map(root => (
         <li key={root.domain.id}>
           <ul className="flex flex-col gap-0.5">
-            <DomainRow node={root} depth={0} onOpen={onOpen} />
-            {root.children.map(child => <DomainRow key={child.domain.id} node={child} depth={1} onOpen={onOpen} />)}
+            <DomainRow node={root} depth={0} onOpen={onOpen} selectedId={selectedId} />
+            {root.children.map(child => <DomainRow key={child.domain.id} node={child} depth={1} onOpen={onOpen} selectedId={selectedId} />)}
           </ul>
         </li>
       ))}
@@ -262,7 +267,7 @@ function exploreAdjacent(node: DomainNode, view: MocPageView, soon: string) {
   if (!handled) toast(soon)
 }
 
-function DomainDetail({ node, tree, view, notePaths, onOpen, onBack, mocRef }: { mocRef?: { id: string, path: string }, node: DomainNode, tree: DomainNode[], view: MocPageView, notePaths: readonly string[], onOpen: (id: string) => void, onBack: () => void }) {
+export function DomainDetail({ node, tree, view, notePaths, onOpen, onBack, mocRef }: { mocRef?: { id: string, path: string }, node: DomainNode, tree: DomainNode[], view: MocPageView, notePaths: readonly string[], onOpen: (id: string) => void, onBack: () => void }) {
   const t = useTranslations('sidebarV3.domains')
   const locale = useLocale()
   const updated = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(node.domain.updatedAt)
@@ -343,6 +348,7 @@ function DomainDetail({ node, tree, view, notePaths, onOpen, onBack, mocRef }: {
           <OpenQuestions groups={view.open} notePaths={notePaths} />
         </Block>
       )}
+      <UiSlot id="domain-overview" underline />
     </article>
   )
 }
@@ -373,7 +379,7 @@ function useBodies(paths: readonly string[], enabled: boolean): { bodies: Map<st
   return { bodies, reading }
 }
 
-function UnassignedList({ notes }: { notes: DomainNote[] }) {
+export function UnassignedList({ notes }: { notes: DomainNote[] }) {
   const t = useTranslations('sidebarV3.domains')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set())
@@ -445,16 +451,27 @@ function findDomainByName(tree: readonly DomainNode[], name: string): DomainNode
   return undefined
 }
 
-export function DomainsTab() {
+/** 頁首的「新領域」：交給探索流程（ExploreService 會先問主題）。 */
+export function NewDomainButton() {
   const t = useTranslations('sidebarV3.domains')
+  return (
+    <button
+      type="button"
+      className={cn(V3_BUTTON_SHAPE, 'inline-flex h-7 cursor-pointer items-center gap-1 border border-line px-2 text-ui-compact text-ink hover:bg-hover')}
+      onClick={() => { if (!requestExplore({ origin: 'new-domain', topic: '' })) toast(t('exploreSoon')) }}
+      data-testid="domain-new"
+    ><Plus className="size-3.5" aria-hidden />{t('newDomain')}</button>
+  )
+}
+
+/** 領域頁的資料：領域樹、未歸屬筆記，以及 domainId 那個領域的 MOC 頁內容（主導覽「知識」頁用）。 */
+export function useDomainsModel(domainId: string | null) {
   const { domains: rows, state: rowState } = useDomains()
   const status = useVaultIndexStore(store => store.status)
   const notes = useVaultIndexStore(store => store.notes)
   const revision = useVaultIndexStore(store => store.revision)
   const mocs = useMocStore(store => store.mocs)
   const mocsLoaded = useMocStore(store => store.loaded)
-  const domainId = useDomainPage(store => store.domainId)
-  const open = useDomainPage(store => store.open)
   const notePaths = useMemo(() => [...notes.keys()], [notes, revision]) // eslint-disable-line react-hooks/exhaustive-deps
   const resolve = useMemo(() => {
     const lookup = buildLinkLookup(notePaths)
@@ -478,31 +495,7 @@ export function DomainsTab() {
     const sections = data.sectionsByDomain.get(node.domain.id) ?? { summary: '', coreConcepts: [], keyConclusions: [], openQuestions: [] }
     return legacyPageView(sections, node.notes, relatedDomains(tree, node.domain.id).parent?.domain.name)
   }, [node, data, notes, resolve, mocs, tree])
-
-  let body
-  if (state === 'loading') body = <p role="status" className="px-4 py-4 text-ui-compact leading-5 text-muted-ink">{t('loading')}</p>
-  else if (state === 'error') body = <EmptyState className="px-4 py-4" text={t('loadError')} />
-  else if (domainId && !node) body = <EmptyState className="px-4 py-4" text={t('missing')} action={<button type="button" className="cursor-pointer text-ui-compact text-ink underline underline-offset-2" onClick={() => open(null)}>{t('all')}</button>} />
-  else if (node && view) {
-    const moc = data.mocByDomain.get(node.domain.id)
-    const mocRef = moc?.id && moc.path ? { id: moc.id, path: moc.path } : undefined
-    body = <DomainDetail node={node} tree={tree} view={view} notePaths={notePaths} onOpen={open} onBack={() => open(null)} mocRef={mocRef} />
-  }
-  else if (status !== 'ready') body = <><p role="status" className="px-4 pt-3 text-ui-compact leading-5 text-muted-ink">{t('indexing')}</p>{tree.length > 0 && <DomainList tree={tree} onOpen={open} />}</>
-  else body = (
-    <>
-      <div className="flex justify-end px-4 pt-3">
-        <button
-          type="button"
-          className={cn(V3_BUTTON_SHAPE, 'inline-flex h-7 cursor-pointer items-center gap-1 border border-line px-2 text-ui-compact text-ink hover:bg-hover')}
-          onClick={() => { if (!requestExplore({ origin: 'new-domain', topic: '' })) toast(t('exploreSoon')) }}
-          data-testid="domain-new"
-        ><Plus className="size-3.5" aria-hidden />{t('newDomain')}</button>
-      </div>
-      <DomainList tree={tree} onOpen={open} />
-      <UnassignedList notes={unassigned} />
-    </>
-  )
-
-  return <div className="h-full overflow-y-auto" aria-label={t('label')}>{body}</div>
+  const moc = node ? data.mocByDomain.get(node.domain.id) : undefined
+  const mocRef = moc?.id && moc.path ? { id: moc.id, path: moc.path } : undefined
+  return { state, indexReady: status === 'ready', tree, notePaths, unassigned, node, view, mocRef }
 }

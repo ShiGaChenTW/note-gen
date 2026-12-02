@@ -40,6 +40,7 @@ import type {
   ToolResult,
 } from './types'
 import { computeReasoningDuration } from './reasoning-duration'
+import { UI_SLOT_TOOL_NAMES, uiSlotToolsAvailable } from './tools/ui-slot-tools'
 
 const ABSOLUTE_MAX_MODEL_ROUNDS = 30
 const MAX_CONSECUTIVE_NO_PROGRESS_ROUNDS = 2
@@ -837,11 +838,14 @@ export class AgentRuntime {
     })
 
     const ragAgentPolicy = await getRagAgentPolicy()
+    const uiSlotToolsOn = await uiSlotToolsAvailable()
     const baseTools = [...agentToolRegistry.listTools(), ...mcpToolCatalog.directTools]
       .filter(tool =>
         (ragAgentPolicy.automaticSearchEnabled || tool.name !== 'knowledge_search')
         && (aiConfig.enableWebSearch === true || tool.category !== 'web')
         && (!input.activeEditorOnly || tool.category === 'editor' || tool.name === 'render_response')
+        // Fork（almanac ALMNC-110.2）：可自訂區塊工具只在旗標打開的 V3 桌面提供。
+        && (!UI_SLOT_TOOL_NAMES.has(tool.name) || uiSlotToolsOn)
       )
     const allTools = input.transformTools ? input.transformTools(baseTools) : baseTools // Fork #30
     const toolMap = new Map(allTools.map((tool) => [tool.name, tool]))

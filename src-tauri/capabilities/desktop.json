@@ -42,7 +42,13 @@
       "allow": [
         { "path": "**/.notegen" },
         { "path": "**/.notegen/live-pages" },
-        { "path": "**/.notegen/live-pages/*.openui" }
+        { "path": "**/.notegen/live-pages/*.openui" },
+        { "path": "**/.notegen/slots" },
+        { "path": "**/.notegen/slots/*.openui" },
+        { "path": "**/.notegen/slots/*.openui.bak" },
+        { "path": "**/.notegen/slots/history" },
+        { "path": "**/.notegen/slots/history/*" },
+        { "path": "**/.notegen/slots/history/*/*.openui" }
       ]
     },
     {

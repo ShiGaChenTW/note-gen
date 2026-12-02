@@ -14,7 +14,6 @@ import useDecideStore from '@/stores/decide'
 import useCollectStore from '@/stores/collect'
 import useThreadsStore from '@/stores/threads'
 import { useWeekOverlay } from '@/lib/week/overlay'
-import { useKnowledgeOverlay } from '@/lib/sidebar-v3/knowledge'
 import { useWorkspaceCovered } from '@/lib/fork-overlays/use-page-visibility'
 import { MainStatusBar, MainStatusBarPortal, WorkspaceCoveredContext } from './main-status-bar'
 
@@ -136,7 +135,6 @@ it.each([
   ['Collect', (visible: boolean) => useCollectStore.setState({ visible })],
   ['Inbox', (visible: boolean) => useInboxStore.setState({ visible })],
   ['Threads', (visible: boolean) => useThreadsStore.setState({ visible })],
-  ['Knowledge', (visible: boolean) => useKnowledgeOverlay.setState({ visible })],
   ['Prompt Library', (visible: boolean) => usePromptLibraryStore.setState({ visible })],
   ['Plan', (visible: boolean) => useWeekOverlay.setState({ visible })],
 ] as const)('hides editor controls while %s covers the workspace and restores them on return', (_, setVisible) => {

@@ -2,6 +2,7 @@
 
 // Fork（almanac ALMNC-10 → ALMNC-54.8）：V3 工作台（原「等你定」頁）。介面以 almanac/2026-11-20_proposal_v3-workbench_v14.html 為準：
 // 兩個分頁——審核（夥伴的提案，一條清單＋標籤篩選＋就地決定）與資料源（原收集箱，Q36）；檯面是獨立的專注模式。
+// Fork（almanac ALMNC-119.6）：第三個分頁「整理」（原主導覽的整理頁：筆記時間軸、畫布、標籤、提示詞、大綱），內容是 OrganizePanel。
 // 清單都是從來源現況投影（lib/workbench），這一頁不存待決狀態；先放著、復原堆疊、勾選等畫面狀態在 stores/workbench。
 // 鍵盤（v14）：審核 ↑↓／J K 選擇、↵ 展開、A 主要動作、D 再次討論、X 放棄、C 完成、T 攤到檯面、S 先放著、Z 復原；
 // 資料源 J K 選擇、空白鍵勾選、E 編輯、A 照建議處理、X 不採用、Z 復原；編輯器 ⌘S 存、Esc 取消；檯面 Esc 回工作台。
@@ -34,6 +35,7 @@ import useSettingStore from '@/stores/setting'
 import useWorkbenchStore, { type WorkbenchTab } from '@/stores/workbench'
 import { SyncConflictCards } from '@/components/sync/sync-conflict-card'
 import { PageHeader, PageSurface } from '../page-ui'
+import { OrganizePanel } from '../sidebar-v3/organize-panel'
 import { Desk } from './desk'
 import { currentOf, ReviewTab } from './review-tab'
 import { materialOf, SourcesTab } from './sources-tab'
@@ -58,12 +60,15 @@ function focusItem(selector: string) {
   item?.scrollIntoView?.({ block: 'nearest' })
 }
 
-/** Fork（almanac ALMNC-56.6，V05）：審核｜資料源頁籤改用共用的 Segmented＋Count（和收集、知識頁同一套）。 */
+/**
+ * Fork（almanac ALMNC-56.6，V05）：審核｜資料源頁籤改用共用的 Segmented＋Count（和收集、知識頁同一套）。
+ * Fork（almanac ALMNC-119.6）：加上第三個分頁「整理」，它沒有待處理數。
+ */
 function Tabs({ review, sources }: { review: number, sources: number }) {
   const t = useTranslations('workbench.tabs')
   const tab = useWorkbenchStore(state => state.tab)
   const setTab = useWorkbenchStore(state => state.setTab)
-  const items: Array<{ value: WorkbenchTab, count: number }> = [{ value: 'review', count: review }, { value: 'sources', count: sources }]
+  const items: Array<{ value: WorkbenchTab, count?: number }> = [{ value: 'review', count: review }, { value: 'sources', count: sources }, { value: 'organize' }]
   return (
     <div data-testid="workbench-tabs">
       <Segmented
@@ -72,7 +77,7 @@ function Tabs({ review, sources }: { review: number, sources: number }) {
         label={t('label')}
         value={tab}
         onChange={setTab}
-        items={items.map(item => ({ value: item.value, label: <>{t(item.value)}<Count value={item.count} /></> }))}
+        items={items.map(item => ({ value: item.value, label: <>{t(item.value)}{item.count !== undefined && <Count value={item.count} />}</> }))}
       />
     </div>
   )
@@ -87,7 +92,8 @@ function useWorkbenchKeys(data: ReviewData, rows: SourceListRow[], actions: Retu
     function onKeyDown(event: KeyboardEvent) {
       if (!plainKey(event) || isEditableKeyboardTarget(event.target) || keyBelongsToTarget(event.target, event.key) || anyDialogOpen()) return
       const store = useWorkbenchStore.getState()
-      if (store.desk.open || store.editing) return
+      // 整理分頁是筆記工具（時間軸、畫布、標籤…），審核與資料源的單鍵不作用。
+      if (store.desk.open || store.editing || store.tab === 'organize') return
       const key = event.key.toLowerCase()
       if (store.tab === 'review') {
         if (store.showAside) return
@@ -218,9 +224,9 @@ function WorkbenchPage() {
           <CollectLoadNotice />
           {/* Fork（almanac ALMNC-85.3，第 8 節 3A）：V3 同步的確認卡（Scott 的偏好、soul、rules 兩台改到同一段），沒有就不佔位置。 */}
           <SyncConflictCards />
-          {tab === 'review'
-            ? <ReviewTab data={data} actions={actions} commanderName={commanderName} />
-            : <SourcesTab rows={rows} commanderName={commanderName} onDesk={onDesk} />}
+          {tab === 'review' && <ReviewTab data={data} actions={actions} commanderName={commanderName} />}
+          {tab === 'sources' && <SourcesTab rows={rows} commanderName={commanderName} onDesk={onDesk} />}
+          {tab === 'organize' && <OrganizePanel />}
         </>
       )}
     </PageSurface>

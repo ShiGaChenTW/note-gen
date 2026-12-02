@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, within } from '@testing-library/react'
 import { renderV3, screen } from '@/test/render-v3'
-import { useKnowledgeOverlay } from '@/lib/sidebar-v3/knowledge'
+import { useOrganizeTools } from '@/lib/sidebar-v3/knowledge'
+import useDecideStore from '@/stores/decide'
+import useWorkbenchStore from '@/stores/workbench'
 import { useAnywhereStore } from '@/lib/anywhere/store'
 import useArticleStore from '@/stores/article'
 import useMocStore from '@/stores/moc'
@@ -34,8 +36,8 @@ vi.mock('../note-tags/note-tags-sidebar', () => ({
   default: () => null,
 }))
 
-vi.mock('./domains-tab', () => ({
-  DomainsTab: () => null,
+vi.mock('@/db/v3-domains', () => ({
+  listDomains: vi.fn(async () => []),
 }))
 
 vi.mock('../editor/markdown/outline', () => ({
@@ -89,8 +91,9 @@ vi.mock('@/lib/check', () => ({ checkIsTauri: () => true, isMobileDevice: () => 
 
 const { DomainActions } = await import('../research-map/domain-actions')
 const { SidebarV3 } = await import('./sidebar-v3')
-const { KnowledgeScreen } = await import('./knowledge-screen')
+const { OrganizePanel } = await import('./organize-panel')
 const { AnywhereCommandPalette } = await import('../anywhere/command-palette')
+const { KnowledgePage } = await import('../knowledge/knowledge-page')
 
 /**
  * Strip trailing shortcut badges (e.g. `⌘⇧A`, `⌘⇧H`) from an option's
@@ -122,7 +125,7 @@ function getAccessibleLabels(
 
 describe('V3 entry inventory', () => {
   beforeEach(() => {
-    useKnowledgeOverlay.setState({ visible: false, tab: 'timeline' })
+    useOrganizeTools.setState({ tab: 'timeline' })
     useAnywhereStore.setState({ paletteOpen: false })
     useArticleStore.setState({ activeFilePath: '' })
   })
@@ -134,7 +137,7 @@ describe('V3 entry inventory', () => {
     useSettingStore.setState({ workspacePath: '' })
     useSettingStore.setState({ almanacResearchMapV1: false })
     useMocStore.setState({ mocs: [], loaded: false })
-    useKnowledgeOverlay.setState({ visible: false, tab: 'timeline' })
+    useOrganizeTools.setState({ tab: 'timeline' })
     useAnywhereStore.setState({ paletteOpen: false })
     useArticleStore.setState({ activeFilePath: '' })
   })
@@ -176,27 +179,46 @@ describe('V3 entry inventory', () => {
     expect(screen.getByRole('region', { name: '我的專案筆記庫' })).toBeVisible()
   })
 
-  it('從命令面板選擇開啟整理後回到既有的整理頁', async () => {
+  it('從命令面板選擇開啟整理後打開工作台的整理分頁（ALMNC-119.6）', async () => {
+    useDecideStore.setState({ visible: false })
+    useWorkbenchStore.setState({ tab: 'review' })
     useAnywhereStore.setState({ paletteOpen: true })
-    const { user } = renderV3(<><AnywhereCommandPalette /><KnowledgeScreen /></>)
+    const { user } = renderV3(<AnywhereCommandPalette />)
 
     await user.type(await screen.findByRole('combobox'), '整理')
     await user.click(await screen.findByRole('option', { name: '開啟整理' }))
-    expect(screen.getByRole('region', { name: '整理' })).toBeVisible()
+    expect(useDecideStore.getState().visible).toBe(true)
+    expect(useWorkbenchStore.getState().tab).toBe('organize')
+    act(() => useDecideStore.getState().hide())
   })
 
-  it('整理頁面分頁與清單完全一致且保留畫布分頁', () => {
-    useKnowledgeOverlay.setState({ visible: true, tab: 'timeline' })
-    renderV3(<KnowledgeScreen />)
+  it('整理分頁的工具與清單完全一致且保留畫布、沒有領域（ALMNC-119.6）', () => {
+    renderV3(<OrganizePanel />)
 
-    const tablist = screen.getByRole('tablist', { name: '整理頁面' })
-    for (const label of V3_ENTRY_INVENTORY.knowledgeTabs) {
+    const tablist = within(screen.getByRole('region', { name: '整理' })).getByRole('tablist', { name: '整理頁面' })
+    for (const label of V3_ENTRY_INVENTORY.organizeTabs) {
       expect(within(tablist).getByRole('tab', { name: label })).toBeInTheDocument()
     }
     expect(getAccessibleLabels('tab', tablist)).toEqual([
-      ...V3_ENTRY_INVENTORY.knowledgeTabs,
+      ...V3_ENTRY_INVENTORY.organizeTabs,
     ])
     expect(within(tablist).getByRole('tab', { name: '畫布' })).toBeInTheDocument()
+    expect(within(tablist).queryByRole('tab', { name: '領域' })).not.toBeInTheDocument()
+  })
+
+  it('知識頁的固定入口與清單完全一致（ALMNC-119.5）', async () => {
+    useVaultIndexStore.setState({ status: 'ready' })
+    useMocStore.setState({ mocs: [], loaded: true })
+    renderV3(<KnowledgePage />)
+
+    const page = screen.getByRole('region', { name: '知識' })
+    await within(page).findByText(/還沒有領域/)
+    for (const label of V3_ENTRY_INVENTORY.knowledgePage) {
+      expect(within(page).getByRole('button', { name: new RegExp(`^${label}`) })).toBeInTheDocument()
+    }
+    expect(getAccessibleLabels('button', page, name => name.replace(/\s*\d+$/, ''))).toEqual([
+      ...V3_ENTRY_INVENTORY.knowledgePage,
+    ])
   })
 
   it('開啟＋選單後項目與清單完全一致', async () => {

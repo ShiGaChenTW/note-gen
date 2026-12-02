@@ -1,7 +1,7 @@
 // Fork（almanac ALMNC-96.9／P09）：研究 → 交給指揮官 → 工作台接受筆記 → 另一張收錄卡 → 重開 → 復原。
 // 檔案、ops、研究 journal 都是真的（暫存 vault＋node:sqlite）；模型回覆固定，不呼叫任何真實模型或搜尋。
 import { expect, test, type Page } from '@playwright/test'
-import { openOrganize } from './open-organize'
+import { openKnowledgeDomain } from './open-organize'
 import { setupTauriMock, type TauriMockController } from './tauri-mock'
 
 let mock: TauriMockController
@@ -89,9 +89,8 @@ async function publishNoteAndMembership(page: Page): Promise<string> {
   // 啟動會自動開今天的日誌；在它開好之前切到全頁畫面會被收起。
   await expect(page.getByRole('textbox', { name: '標題' })).toBeVisible()
   await page.waitForTimeout(1500)
-  await openOrganize(page)
-  await page.getByRole('tab', { name: '領域' }).or(page.getByRole('button', { name: '領域', exact: true })).first().click()
-  await page.getByRole('button', { name: /^健康/ }).first().click()
+  // ALMNC-119.6：領域在主導覽「知識」頁
+  await openKnowledgeDomain(page, '健康')
   await page.getByRole('button', { name: '研究圖', exact: true }).click()
   const map = page.getByRole('region', { name: '研究圖' })
   const outline = map.getByRole('list', { name: '研究大綱' })

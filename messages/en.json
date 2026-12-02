@@ -347,6 +347,7 @@
     "taskStale": "{name} changed elsewhere. Refresh and try again.",
     "writeFailed": "Couldn’t save",
     "taskDoneNext": "Done. Next one {date} ({name})",
+    "taskRescheduled": "Moved to {date}, saved to {name}",
     "noDate": "no date",
     "calendarNav": {
       "open": "Daily note calendar",
@@ -1979,6 +1980,7 @@
       "version": "Almanac Notes v{version}",
       "checkReleases": "Check Release History",
       "language": "Language",
+      "updateCheckDisabled": "Update checks are disabled in this build.",
       "checkUpdate": "Check for Updates",
       "checkError": "Failed to check for updates",
       "installError": "Failed to download or install the update",
@@ -9063,6 +9065,31 @@
     "querying": "Querying the vault…",
     "usage": "{input} input / {output} output tokens"
   },
+  "uiSlots": {
+    "title": "Custom blocks (experimental)",
+    "setting": "Show a customizable OpenUI block on the overview and domain pages. Its content is stored in .notegen/slots in your vault.",
+    "heading": "Custom block",
+    "slots": {
+      "overview-below-status": "Overview custom block",
+      "domain-overview": "Domain overview custom block"
+    },
+    "error": "This block can't be shown: {detail}",
+    "reset": "Restore default",
+    "resetFailed": "Couldn't restore the default. Check that the vault is writable.",
+    "openFailed": "Couldn't open the link.",
+    "undo": "Undo last change",
+    "undoFailed": "Couldn't undo the last change. Check that the vault is writable.",
+    "proposal": {
+      "label": "Block change preview",
+      "slot": "Block to change: {name}",
+      "preview": "New view",
+      "diff": "Text changes",
+      "added": "Added",
+      "removed": "Removed",
+      "apply": "Apply",
+      "discard": "Discard"
+    }
+  },
   "anywhere": {
     "palette": {
       "title": "Command palette",
@@ -9302,6 +9329,36 @@
   "dateNavigation": {
     "weekNumber": "W{week}"
   },
+  "todosV3": {
+    "title": "To-dos",
+    "subtitle": "{count} open",
+    "subtitleOverdue": "{count} open, {overdue} overdue",
+    "search": "Search tasks",
+    "showDone": "Show completed",
+    "list": "Task list",
+    "groups": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "week": "Next 7 days",
+      "later": "Later",
+      "none": "No date",
+      "done": "Completed"
+    },
+    "open": "Open the note containing “{title}”",
+    "changeDate": "Change date of “{title}”",
+    "setDate": "Set date",
+    "picker": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "nextMonday": "Next Monday",
+      "calendar": "Pick a date"
+    },
+    "loading": "Building the task index…",
+    "empty": "No open tasks.",
+    "emptyDone": "No matching tasks.",
+    "emptySearch": "No tasks match “{query}”.",
+    "doneHidden": "{count} more completed tasks not shown"
+  },
   "todayV3": {
     "title": "Overview",
     "dateLabel": "{date} · {week}",
@@ -9415,11 +9472,83 @@
   },
   "week": {
     "title": "Calendar",
-    "subtitle": "{range} · {week}",
+    "description": "Events, tasks with a time, and the proposals your partners scheduled.",
+    "tabs": {
+      "label": "Filter",
+      "all": "All",
+      "event": "Events",
+      "task": "Tasks",
+      "proposal": "Proposals"
+    },
+    "search": {
+      "label": "Search calendar",
+      "placeholder": "Search events…"
+    },
+    "today": "Today",
+    "range": "Date range {range}",
+    "views": {
+      "label": "View",
+      "month": "Month",
+      "week": "Week",
+      "day": "Day",
+      "event": "Events"
+    },
     "previous": "Previous week",
     "next": "Next week",
-    "current": "This week",
-    "gridLabel": "Weekly calendar and tasks",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "gridLabel": "Calendar and tasks",
+    "allDay": "All day",
+    "now": "Now {time}",
+    "kind": {
+      "calendar": "Event",
+      "task": "Task",
+      "proposal": "Proposal",
+      "done": "Completed"
+    },
+    "entry": "{kind}: {description}",
+    "overflow": "{count} more at the same time, show",
+    "overflowList": "Items at the same time",
+    "more": "+{count}",
+    "moreInDay": "{count} more on {date}, show",
+    "dayCell": "{date}, {count} items",
+    "openDay": "Open day: {date}",
+    "listEmpty": "No matching items.",
+    "panel": {
+      "label": "Details",
+      "close": "Close details",
+      "title": "Title",
+      "type": "Type",
+      "scheduler": "Proposed by",
+      "secretary": "Secretary",
+      "calendarName": "Calendar",
+      "file": "Note",
+      "status": {
+        "event": "Calendar event",
+        "proposal": "Secretary proposal",
+        "scheduled": "Scheduled",
+        "unscheduled": "No time set",
+        "done": "Completed"
+      },
+      "time": "Time",
+      "date": "Date",
+      "slot": "Time slot",
+      "duration": "Length",
+      "durationMinutes": "{count} min",
+      "secretaryProposal": "Secretary proposal",
+      "confirmed": "Your choice",
+      "startTime": "Start time",
+      "accept": "Accept",
+      "reject": "Dismiss",
+      "changeTime": "Change time",
+      "keepTime": "Use the proposed time",
+      "complete": "Mark done",
+      "completed": "Marked done: {title}",
+      "completeFailed": "Could not mark it done. The task may have changed.",
+      "readOnly": "Calendar events are read-only here. Edit them in the Calendar app."
+    },
     "grantAccess": "Allow calendar access",
     "access": {
       "loading": "Loading calendar…",
@@ -9430,15 +9559,13 @@
     },
     "calendar": "Calendar event",
     "completed": "Completed task",
-    "empty": "This week has no events or tasks.",
+    "empty": "Nothing scheduled in this range.",
     "untitledEvent": "Untitled event",
-    "reviewProposal": "Review proposed time slot {description}",
     "slotUnavailable": "This slot is no longer available or the task has changed.",
     "calendarAccessRequired": "Calendar access is off, so this task can't be scheduled into the slot.",
     "openCalendarAccess": "Allow calendar access",
     "tasksUnavailable": "The task index is unavailable.",
     "loadingTasks": "Loading tasks…",
-    "calendarLabel": "Calendar",
     "weekday": {
       "0": "Sun",
       "1": "Mon",
@@ -9516,13 +9643,11 @@
       "timeline": "Notes timeline",
       "canvases": "Canvas",
       "noteTags": "Tags",
-      "domains": "Domains",
       "prompts": "Prompts",
       "outline": "Outline"
     },
     "knowledge": {
-      "title": "Organize",
-      "subtitle": "Domains, timeline, canvases and tags; the notes tree is in {vault} on the left"
+      "title": "Organize"
     },
     "domains": {
       "label": "Domains",
@@ -9597,6 +9722,11 @@
         "select": "Select \"{title}\"",
         "readingBodies": "Reading note text…"
       }
+    },
+    "knowledgePage": {
+      "subtitle": "Domains, MOCs and knowledge notes",
+      "tree": "Domain list",
+      "pick": "Pick a domain on the left to open its MOC."
     }
   },
   "autoAcceptLinks": {
@@ -9778,7 +9908,8 @@
     "tabs": {
       "label": "Workbench tabs",
       "review": "Review",
-      "sources": "Sources"
+      "sources": "Sources",
+      "organize": "Organize"
     },
     "filter": {
       "label": "Filter by label",

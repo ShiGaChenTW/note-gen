@@ -31,7 +31,6 @@ import useDecideStore from '@/stores/decide'
 import { useSettingsDialogStore } from '@/stores/settings-dialog'
 import useSettingStore from '@/stores/setting'
 import useThreadsStore from '@/stores/threads'
-import useUpdateStore from '@/stores/update'
 import useVaultIndexStore, { selectAllTasks } from '@/stores/vault-index'
 import { createAndOpenCanvas } from '../canvas/open-canvas'
 import { FileSidebar } from '../file'
@@ -269,7 +268,6 @@ function SettingsRow() {
   const t = useTranslations('sidebarV3')
   const tTrash = useTranslations('settings.trash')
   const { open, activeSection, openSettings, closeSettings } = useSettingsDialogStore()
-  const hasUpdate = useUpdateStore(state => state.hasUpdate)
   const trashOpen = open && activeSection === 'trash'
   const generalOpen = open && activeSection !== 'trash'
   return (
@@ -287,11 +285,10 @@ function SettingsRow() {
         type="button"
         onClick={() => generalOpen ? closeSettings() : openSettings(activeSection === 'trash' ? 'general' : undefined)}
         aria-pressed={generalOpen}
-        className={cn(ROW, SIDEBAR_ROW, 'relative', generalOpen && SIDEBAR_ROW_ACTIVE)}
+        className={cn(ROW, SIDEBAR_ROW, generalOpen && SIDEBAR_ROW_ACTIVE)}
       >
         <Settings className="size-4 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1 truncate">{t('settings')}</span>
-        {hasUpdate && !open && <span aria-hidden className="size-2 shrink-0 rounded-full bg-danger" />}
       </button>
     </div>
   )

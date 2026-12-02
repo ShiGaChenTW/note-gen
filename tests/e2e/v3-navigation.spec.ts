@@ -35,9 +35,9 @@ test('依序開啟六個主導覽頁與夥伴列對話，各頁有內容且互�
     await expect(region.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(button).toHaveAttribute('aria-current', 'page')
     if (previous) await expect(previous).toBeHidden()
-    // ALMNC-119.3：日誌頁有月曆與清單；待辦事項、知識還是外殼
+    // 日誌（ALMNC-119.3）有月曆與清單；待辦事項（119.4）、知識（119.5）已有內容
     if (name === '日誌') await expect(region.getByRole('group', { name: '日誌月曆' })).toBeVisible()
-    else if (index >= 3) await expect(region.getByText('即將推出', { exact: true })).toBeVisible()
+    if (name === '知識') await expect(region.getByRole('navigation', { name: '領域清單' })).toBeVisible()
     previous = region
   }
 
@@ -62,7 +62,7 @@ test('依序開啟六個主導覽頁與夥伴列對話，各頁有內容且互�
   await expect(chat).toBeVisible()
 })
 
-for (const [path, name] of [['/core/today', '總覽'], ['/core/plan', '行事曆'], ['/core/organize', '整理'], ['/core/threads', '對話']]) {
+for (const [path, name] of [['/core/today', '總覽'], ['/core/plan', '行事曆'], ['/core/threads', '對話']]) {
   test(`舊路徑 ${path} 開啟${name}`, async ({ page }) => {
     await page.goto(path)
     await waitForMainBoot(page)

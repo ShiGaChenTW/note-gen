@@ -186,6 +186,11 @@ export interface AgentTool {
   ) => Promise<AgentToolResult>
   legacyName?: string
   mcp?: AgentMcpToolMetadata
+  /**
+   * Fork（almanac ALMNC-110.2）：工具自己顯示預覽、等使用者按「套用」才寫入（例如 ui_slot_propose_edit）。
+   * 這種工具不再跳通用的確認面板（只讀模式仍然擋下）。
+   */
+  ownApproval?: boolean
 }
 
 export type AgentRunStatus =

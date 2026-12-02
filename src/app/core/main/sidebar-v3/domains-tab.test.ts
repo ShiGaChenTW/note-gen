@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-// Fork（almanac ALMNC-54.23）：領域頁——整理頁的「領域」分頁。領域清單（最多兩層）、各領域的知識筆記、
+// Fork（almanac ALMNC-54.23）：領域頁——原整理頁的「領域」分頁。領域清單（最多兩層）、各領域的知識筆記、
 // 核心概念／重點結論／矛盾與未解問題來自領域總覽，沒有的顯示空狀態；classic 不出現。
+// Fork（almanac ALMNC-119.6）：整理頁的領域分頁拿掉了（領域在主導覽「知識」頁），這裡用測試內的 DomainsHarness
+// 照原分頁的組法拼起 domains-tab.tsx 匯出的元件（領域樹、MOC 頁、未歸屬清單、新領域、useDomainsModel），元件本身的行為照舊驗。
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
@@ -38,36 +40,30 @@ vi.mock('@/stores/article', async () => {
   const { create } = await import('zustand')
   return { default: Object.assign(create(() => ({})), { getState: () => ({ setActiveFilePath: mocks.setActiveFilePath }) }) }
 })
-// 整理頁其餘分頁很重（畫布、時間軸、外掛），整頁測試只留領域分頁與頁首。
-vi.mock('../canvas/canvas-sidebar', () => ({ CanvasActions: () => null, CanvasSidebar: () => null }))
-vi.mock('../editor/markdown/outline', () => ({ Outline: () => null }))
-vi.mock('../note-tags/note-tags-sidebar', () => ({ default: () => h('div', { 'data-testid': 'tags-tab' }) }))
-vi.mock('../timeline/timeline-sidebar', () => ({ TimelineSidebar: () => h('div', { 'data-testid': 'timeline-tab' }) }))
-vi.mock('@/components/plugins/plugin-view-surface', () => ({ PluginViewSurface: () => null }))
 vi.mock('./use-vault-name', () => ({ useVaultName: () => 'MyVault' }))
-vi.mock('./use-knowledge-tabs', () => ({
-  useKnowledgeTabs: () => ['timeline', 'canvases', 'noteTags', 'domains', 'prompts'].map(id => ({ id, kind: 'builtin' as const })),
-}))
-vi.mock('@/stores/collect', async () => {
-  const { create } = await import('zustand')
-  return { default: Object.assign(create(() => ({})), { getState: () => ({ show: vi.fn() }) }) }
-})
-vi.mock('@/stores/inbox', async () => {
-  const { create } = await import('zustand')
-  return { default: Object.assign(create(() => ({})), { getState: () => ({ show: vi.fn() }) }) }
-})
-vi.mock('@/stores/prompt-library', async () => {
-  const { create } = await import('zustand')
-  return { default: Object.assign(create(() => ({})), { getState: () => ({ show: vi.fn() }) }) }
-})
-vi.mock('@/lib/inbox/use-inbox-pending', () => ({ useInboxPendingCount: () => 0 }))
 
 const useVaultIndexStore = (await import('@/stores/vault-index')).default
 const useMocStore = (await import('@/stores/moc')).default
 const { useDomainPage, showDomainPage } = await import('@/lib/sidebar-v3/domain-page')
-const { useKnowledgeOverlay } = await import('@/lib/sidebar-v3/knowledge')
-const { DomainsTab } = await import('./domains-tab')
-const { KnowledgeScreen } = await import('./knowledge-screen')
+const { useMainPageOverlay } = await import('@/lib/sidebar-v3/main-page-overlay')
+const { useTranslations } = await import('next-intl')
+const { EmptyState } = await import('@/components/v3/empty-state')
+const { DomainDetail, DomainList, NewDomainButton, UnassignedList, useDomainsModel } = await import('./domains-tab')
+const { KnowledgePage } = await import('../knowledge/knowledge-page')
+
+/** 原整理頁「領域」分頁的組法：清單頁＝新領域＋領域樹＋未歸屬，選了領域就是 MOC 頁。 */
+function DomainsHarness() {
+  const t = useTranslations('sidebarV3.domains')
+  const domainId = useDomainPage(store => store.domainId)
+  const open = useDomainPage(store => store.open)
+  const { state, indexReady, tree, notePaths, unassigned, node, view, mocRef } = useDomainsModel(domainId)
+  if (state === 'loading') return h('p', { role: 'status' }, t('loading'))
+  if (state === 'error') return h(EmptyState, { text: t('loadError') })
+  if (domainId && !node) return h(EmptyState, { text: t('missing'), action: h('button', { type: 'button', onClick: () => open(null) }, t('all')) })
+  if (node && view) return h(DomainDetail, { node, tree, view, notePaths, onOpen: open, onBack: () => open(null), mocRef })
+  if (!indexReady) return h('div', null, h('p', { role: 'status' }, t('indexing')), tree.length > 0 && h(DomainList, { tree, onOpen: open }))
+  return h('div', null, h(NewDomainButton), h(DomainList, { tree, onOpen: open }), h(UnassignedList, { notes: unassigned }))
+}
 
 let container: HTMLDivElement
 let root: Root
@@ -96,7 +92,7 @@ function seedVault() {
   })
 }
 
-function render(messages: unknown = zhTW, locale = 'zh-TW', element: React.ComponentType = DomainsTab) {
+function render(messages: unknown = zhTW, locale = 'zh-TW', element: React.ComponentType = DomainsHarness) {
   act(() => root.render(h(NextIntlClientProvider, { locale, messages: messages as typeof zhTW, timeZone: 'Asia/Taipei', children: h(element) })))
 }
 const flush = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
@@ -112,7 +108,7 @@ beforeEach(() => {
   useDomainPage.setState({ domainId: null })
   // Fork（almanac ALMNC-69.7）：這組測試是沒有 MOC 檔的舊領域（退回 frontmatter 反查與領域表總覽）；MOC 當資料來源另有測試。
   useMocStore.setState({ mocs: [], overLimit: [], loaded: true })
-  useKnowledgeOverlay.setState({ visible: false, tab: 'timeline' })
+  useMainPageOverlay.setState({ visible: false, page: null })
   mocks.listDomains.mockResolvedValue([
     domain('eng', '工程', undefined, '# 工程\n\n## 總覽\n\n軟硬體與資料的工程方法。\n'),
     domain('data', '資料工程', 'eng', OVERVIEW),
@@ -249,36 +245,21 @@ describe('還沒有 MOC 檔的舊領域：領域表總覽換成五區塊（ALMNC
   })
 })
 
-describe('整理頁的入口（ALMNC-54.23 AC #1、#3）', () => {
-  it('showDomainPage opens the 整理 page on the 領域 tab, straight to a domain when given an id', async () => {
+describe('領域頁的入口（ALMNC-54.23 AC #1、#3 → ALMNC-119.6）', () => {
+  it('showDomainPage opens the 知識 page, straight to a domain when given an id', async () => {
     showDomainPage('data')
-    expect(useKnowledgeOverlay.getState()).toMatchObject({ visible: true, tab: 'domains' })
+    expect(useMainPageOverlay.getState()).toMatchObject({ visible: true, page: 'knowledge' })
     expect(useDomainPage.getState().domainId).toBe('data')
-    render(zhTW, 'zh-TW', KnowledgeScreen)
+    render(zhTW, 'zh-TW', KnowledgePage)
     await flush()
     expect($('[data-testid="domain-detail"]')?.dataset.domain).toBe('data')
-    expect($('h1')?.textContent).toBe('整理')
+    expect($('h1')?.textContent).toBe('知識')
   })
 
-  it('the 整理 page has a 領域 tab that switches to the domain list and back to the other tabs', async () => {
-    useKnowledgeOverlay.setState({ visible: true, tab: 'timeline' })
-    render(zhTW, 'zh-TW', KnowledgeScreen)
-    await flush()
-    expect($('[data-testid="timeline-tab"]')).not.toBeNull()
-    const tab = [...container.querySelectorAll('button')].find(b => b.textContent?.trim() === '領域')
-    expect(tab).toBeTruthy()
-    click(tab)
-    await flush()
-    expect($('[data-testid="domain-list"]')).not.toBeNull()
-    expect($('[data-testid="timeline-tab"]')).toBeNull()
-  })
-
-  it('classic: the 整理 page and its 領域 tab do not exist and showDomainPage does not open anything', () => {
+  it('classic: showDomainPage does not open the 知識 page', () => {
     useUiModeStore.setState({ mode: 'classic' })
     showDomainPage('data')
-    expect(useKnowledgeOverlay.getState().visible).toBe(false)
-    render(zhTW, 'zh-TW', KnowledgeScreen)
-    expect(container.innerHTML).toBe('')
+    expect(useMainPageOverlay.getState().visible).toBe(false)
   })
 })
 
