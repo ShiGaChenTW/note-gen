@@ -28,6 +28,7 @@ import useHomeStore from '@/stores/home'
 import useThreadsStore from '@/stores/threads'
 import { useDecideActions } from '../decide/decide-parts'
 import { PageSurface } from '../page-ui'
+import { UiSlot } from '../ui-slots/ui-slot'
 import { useTodayActions } from '../today/use-today-actions'
 import { TodayComposer } from './composer'
 import { useDigestLabels } from './journal-digest-service'
@@ -66,7 +67,7 @@ function MoreLink({ label, onClick }: { label: string, onClick: () => void }) {
   )
 }
 
-function openPlan() {
+function openCalendar() {
   useWeekOverlay.getState().show()
 }
 
@@ -153,7 +154,7 @@ function Schedule({ data }: { data: OverviewData }) {
   ))
   items.splice(nowIndex, 0, <NowLine key="now" now={data.now} />)
   return (
-    <Section title={t('schedule.label')} trailing={<MoreLink label={t('schedule.plan')} onClick={openPlan} />}>
+    <Section title={t('schedule.label')} trailing={<MoreLink label={t('schedule.openCalendar')} onClick={openCalendar} />}>
       <div className={BOX}>
         <ul aria-label={t('schedule.label')} className="divide-y divide-line-soft">{items}</ul>
         {(noAccess || data.schedule.remainingToday === 0) && (
@@ -316,7 +317,7 @@ function Tasks({ data, busy, toggleTask }: { data: OverviewData, busy: TodayActi
         {groups.map(group => <TaskGroup key={group.id} group={group} busy={busy} onToggle={onToggle} />)}
         {hidden > 0 && (
           <div className="flex justify-end px-3 pt-1.5">
-            <MoreLink label={t('more', { count: hidden })} onClick={openPlan} />
+            <MoreLink label={t('more', { count: hidden })} onClick={openCalendar} />
           </div>
         )}
       </div>
@@ -383,6 +384,8 @@ export function TodayV3Screen() {
           <Digest data={data} openNote={openNote} />
           <Tasks data={data} busy={busy} toggleTask={toggleTask} />
           <Status data={data} />
+          {/* Fork（almanac ALMNC-110.1）：可自訂區塊，實驗旗標關閉時不畫。 */}
+          <UiSlot id="overview-below-status" labelClassName="px-1" />
         </div>
       </div>
       <TodayComposer />

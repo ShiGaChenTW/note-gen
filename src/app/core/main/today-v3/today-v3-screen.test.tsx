@@ -124,7 +124,7 @@ describe('總覽：開頭', () => {
 })
 
 describe('總覽：行程', () => {
-  it('清單列出今天剩下的行程、秘書的提案與接下來的行程，有現在線，右側「計畫 ›」進計畫頁', async () => {
+  it('清單列出今天剩下的行程、秘書的提案與接下來的行程，有現在線，右側「行事曆 ›」進行事曆頁', async () => {
     const { user } = renderV3(<TodayV3Screen />)
     const list = screen.getByRole('list', { name: '行程' })
     const rows = within(list).getAllByRole('listitem').map(item => item.textContent)
@@ -135,7 +135,7 @@ describe('總覽：行程', () => {
     expect(rows[3]).toContain('明天 09:30')
     expect(rows[3]).toContain('設計組週會')
     expect(rows.join('')).not.toContain('規格討論') // 已經結束的不列
-    await user.click(screen.getByRole('button', { name: /^計畫/ }))
+    await user.click(screen.getByRole('button', { name: /^行事曆/ }))
     expect(useWeekOverlay.getState().visible).toBe(true)
   })
 
@@ -249,7 +249,7 @@ describe('總覽：任務', () => {
     expect(within(section).queryByRole('button', { name: /還有/ })).not.toBeInTheDocument()
   })
 
-  it('每組最多 5 筆，超過顯示「還有 N 件 ›」連到計畫頁', async () => {
+  it('每組最多 5 筆，超過顯示「還有 N 件 ›」連到行事曆頁', async () => {
     state.data = fixture({ extraTasks: Array.from({ length: 7 }, (_, i) => `- [ ] 今天加 ${i + 1} 📅 2026-12-01`) })
     const { user } = renderV3(<TodayV3Screen />)
     const section = screen.getByRole('region', { name: '任務' })

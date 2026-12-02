@@ -1,39 +1,37 @@
 'use client'
 
 // Fork（almanac ALMNC-20）：v5 側欄，方案 B「導覽＋檔案樹」。left-sidebar.tsx 在 v3 時直接回傳這個元件。
-// ALMNC-79.3 改參考圖風格：由上而下是 56px 品牌列、主要（搜尋＋「＋」選單、五個導覽）、夥伴、我的筆記（全部筆記＋檔案樹）、設定。
+// ALMNC-79.3 改參考圖風格：由上而下是 56px 品牌列、主要（搜尋＋「＋」選單、六個導覽）、夥伴、我的筆記（全部筆記＋檔案樹）、設定。
 // 區與區之間整條分隔線；選中列浮起（SELECTED_RAISED）加左緣墨色指示條；導覽圖示不加方塊底。
 import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react'
 import { AlmanacWordmark } from '@/components/almanac-wordmark'
 import { LeftSidebarToggleButton } from '@/components/shell-buttons'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { ArrowDownToLine, CalendarCheck, CalendarDays, ChevronDown, ChevronRight, ListChecks, Library, MessageSquarePlus, MessagesSquare, MoreHorizontal, Plus, Search, Settings, Shapes, Trash2 } from 'lucide-react'
+import { ArrowDownToLine, BookOpen, CalendarDays, ChevronDown, ChevronRight, Layers, LayoutGrid, Library, MessageSquarePlus, MessagesSquare, NotebookPen, Plus, Search, Settings, Shapes, SquareCheck, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Kbd } from '@/components/ui/kbd'
 import { Count } from '@/components/v3/count'
 import { SectionLabel } from '@/components/v3/section-label'
 import { ensureDefaultRoster, listAgentSettings } from '@/db/agents'
-import { agentRoleLabel } from '@/lib/agents/display'
+import { agentDisplayName } from '@/lib/agents/display'
 import { useAgentTaskStore } from '@/lib/agent-tasks'
 import { useAnywhereStore } from '@/lib/anywhere/store'
 import { usePageVisibility } from '@/lib/fork-overlays/use-page-visibility'
-import { useKnowledgeOverlay } from '@/lib/sidebar-v3/knowledge'
+import { openV3Page } from '@/lib/sidebar-v3/open-page'
 import { useNoteListStore } from '@/lib/note-list/note-list'
 import { useSidebarCollapse, type SidebarSection } from '@/lib/sidebar-v3/collapse'
 import { buildAgentRows, buildNav, runningAgentCount, type AgentRow, type NavKey } from '@/lib/sidebar-v3/nav'
 import type { AgentSettings } from '@/lib/agents/settings'
-import { useWeekOverlay } from '@/lib/week/overlay'
 import { openAddSource, openNewConversation } from '@/lib/workbench/open'
 import { useWorkbenchCount } from '@/lib/workbench/use-workbench'
 import { cn } from '@/lib/utils'
 import useArticleStore from '@/stores/article'
 import useDecideStore from '@/stores/decide'
-import useHomeStore from '@/stores/home'
 import { useSettingsDialogStore } from '@/stores/settings-dialog'
 import useSettingStore from '@/stores/setting'
 import useThreadsStore from '@/stores/threads'
-import useVaultIndexStore from '@/stores/vault-index'
+import useVaultIndexStore, { selectAllTasks } from '@/stores/vault-index'
 import { createAndOpenCanvas } from '../canvas/open-canvas'
 import { FileSidebar } from '../file'
 import { FileActions } from '../file/file-actions'
@@ -41,19 +39,12 @@ import { SELECTED_RAISED, SIDEBAR_ROW, SIDEBAR_ROW_ACTIVE } from '../sidebar-row
 import { useVaultName } from './use-vault-name'
 
 const ICONS: Record<NavKey, ComponentType<{ className?: string }>> = {
-  today: CalendarCheck,
-  decide: ListChecks,
-  threads: MessagesSquare,
-  knowledge: Library,
-  plan: CalendarDays,
-}
-
-const OPEN: Record<NavKey, () => void> = {
-  today: () => useHomeStore.getState().show(),
-  decide: () => useDecideStore.getState().show(),
-  threads: () => useThreadsStore.getState().show(),
-  knowledge: () => useKnowledgeOverlay.getState().show(),
-  plan: () => useWeekOverlay.getState().show(),
+  overview: LayoutGrid,
+  workbench: Layers,
+  calendar: CalendarDays,
+  journal: NotebookPen,
+  todos: SquareCheck,
+  knowledge: BookOpen,
 }
 
 const ROW = 'flex h-7 w-full items-center gap-2 px-2 text-left text-ui-compact text-muted-ink'
@@ -65,6 +56,7 @@ const NAV_INDICATOR = "relative before:absolute before:inset-y-2 before:-left-2.
 const PART = 'shrink-0 border-b border-line px-2.5 py-2.5'
 /** 區段標題：可收合的放整列按鈕，動作鈕常駐在右側。 */
 const SECTION_TITLE = 'flex h-6 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-(--r-kbd) px-1.5 text-left outline-none hover:text-ink focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ink/60'
+const COMPANION_BUTTON = 'relative grid size-6 shrink-0 cursor-pointer place-items-center rounded-(--r-kbd) border border-line text-ui-numeric text-muted-ink outline-none hover:bg-hover hover:text-ink focus-visible:ring-1 focus-visible:ring-ink/60'
 const ICON_BUTTON = 'grid size-6 shrink-0 cursor-pointer place-items-center rounded-(--r) text-faint outline-none hover:bg-hover hover:text-ink focus-visible:ring-1 focus-visible:ring-ink/60'
 
 function useAgentRows(): AgentRow[] {
@@ -94,29 +86,31 @@ function openAgentSettings() {
 }
 
 /** 區段標題：整列是收合鈕（讀屏名稱「收合／展開＋標題」），動作常駐在右側；收合狀態存在 store.json。 */
-function SectionHeader({ section, collapsed, title, aside, actions }: {
+function SectionHeader({ section, collapsed, title, aside, actions, children }: {
   section: SidebarSection
   collapsed: boolean
   title: string
   aside?: ReactNode
   actions?: ReactNode
+  children?: ReactNode
 }) {
   const t = useTranslations('sidebarV3')
   const toggle = useSidebarCollapse(state => state.toggle)
   return (
-    <div className="group/section mb-1 flex items-center gap-1 text-muted-ink">
+    <div className={cn('group/section flex items-center gap-1 text-muted-ink', children ? 'flex-wrap' : 'mb-1')}>
       <button
         type="button"
         aria-expanded={!collapsed}
         aria-label={t(collapsed ? 'expandSection' : 'collapseSection', { title })}
         onClick={() => void toggle(section)}
-        className={SECTION_TITLE}
+        className={cn(SECTION_TITLE, children && 'flex-none')}
       >
         <ChevronDown className={cn('size-3 shrink-0 text-faint transition-transform duration-100', collapsed && '-rotate-90')} aria-hidden />
         {/* Fork（almanac ALMNC-56.6，V11）：所有區段標題（夥伴、我的筆記）都用 SectionLabel。 */}
         <SectionLabel as="span" className="min-w-0 text-inherit"><span className="block truncate">{title}</span></SectionLabel>
         {aside}
       </button>
+      {children}
       {actions && <div className="flex shrink-0 items-center">{actions}</div>}
     </div>
   )
@@ -128,6 +122,9 @@ function AgentSection() {
   const collapsed = useSidebarCollapse(state => state.agents)
   const rows = useAgentRows()
   const running = runningAgentCount(rows)
+  const chatOpen = useThreadsStore(state => state.visible)
+  const chatLabel = t('agents.chat')
+
   return (
     <section aria-label={t('agents.title')} className={PART}>
       <SectionHeader
@@ -142,20 +139,37 @@ function AgentSection() {
             <Plus className="size-3.5" aria-hidden />
           </button>
         )}
-      />
-      {!collapsed && (
-        <ul className="flex flex-col gap-px">
-          {rows.map(row => (
-            <li key={row.id}>
-              <button type="button" onClick={openAgentSettings} className={cn(ROW, SIDEBAR_ROW, 'group/row')}>
-                <span aria-hidden className={cn('mx-1 size-1.5 shrink-0 rounded-full bg-faint', row.running && 'bg-ink')} />
-                <span className={cn('min-w-0 truncate', !row.enabled && 'opacity-60')}>{row.name}</span>
-                <span className="ml-auto shrink-0 text-ui-numeric text-faint group-hover/row:hidden">{agentRoleLabel(row, tRoles)}</span>
-                <MoreHorizontal className="ml-auto hidden size-3.5 shrink-0 text-faint group-hover/row:inline-flex" aria-hidden />
-              </button>
-            </li>
-          ))}
-          {rows.length === 0 && (
+      >
+        <ul role="list" className="flex min-w-0 flex-wrap items-center gap-1">
+          <li>
+            <button
+              type="button"
+              title={chatLabel}
+              aria-label={chatLabel}
+              aria-current={chatOpen ? 'page' : undefined}
+              onClick={() => openV3Page('threads')}
+              className={cn(COMPANION_BUTTON, chatOpen && 'border-ink/30 bg-active text-ink')}
+            >
+              <MessagesSquare className="size-3.5" aria-hidden />
+            </button>
+          </li>
+          {!collapsed && rows.map(row => {
+            const label = agentDisplayName(row, tRoles)
+            return (
+              <li key={row.id}>
+                <button
+                  type="button"
+                  title={label}
+                  aria-label={label}
+                  onClick={openAgentSettings}
+                  className={cn(COMPANION_BUTTON, row.running && 'border-ink/30 bg-active text-ink', !row.enabled && 'opacity-60')}
+                >
+                  {t(`agents.initials.${row.role}`)}
+                </button>
+              </li>
+            )
+          })}
+          {!collapsed && rows.length === 0 && (
             <li>
               <button type="button" onClick={openAgentSettings} className={cn(ROW, SIDEBAR_ROW)}>
                 <Plus className="size-4 shrink-0" aria-hidden />
@@ -164,7 +178,7 @@ function AgentSection() {
             </li>
           )}
         </ul>
-      )}
+      </SectionHeader>
     </section>
   )
 }
@@ -285,8 +299,10 @@ export function SidebarV3() {
   const load = useSidebarCollapse(state => state.load)
   // Fork（almanac ALMNC-54.14）：和今天頁「工作台 · N 件」同一個數字。
   const decideCount = useWorkbenchCount()
+  const tasks = useVaultIndexStore(selectAllTasks)
+  const todoCount = useMemo(() => tasks.filter(task => !task.done).length, [tasks])
   const visibility = usePageVisibility()
-  const nav = buildNav({ decideCount, visibility })
+  const nav = buildNav({ decideCount, todoCount, visibility })
 
   useEffect(() => { void load() }, [load])
   // 開發預覽用（不進 production）：截圖時從頁面塞示範檔案樹，window.__almanacSidebar.article.setState({ fileTree })；資料夾筆記數用 vaultIndex.replaceAll
@@ -321,17 +337,20 @@ export function SidebarV3() {
         <nav aria-label={t('navLabel')} className="flex flex-col gap-px">
           {nav.map(row => {
             const Icon = ICONS[row.key]
+            const label = t(`nav.${row.key}`)
+            const countLabel = t(row.key === 'todos' ? 'todoCount' : 'count', { count: row.count })
             return (
               <button
                 key={row.key}
                 type="button"
-                onClick={OPEN[row.key]}
+                onClick={() => openV3Page(row.key)}
                 aria-current={row.active ? 'page' : undefined}
+                aria-label={row.count > 0 ? `${label} ${countLabel}` : undefined}
                 className={cn(NAV_ROW, SIDEBAR_ROW, row.active && [SIDEBAR_ROW_ACTIVE, SELECTED_RAISED, NAV_INDICATOR])}
               >
                 <Icon className="size-4 shrink-0" aria-hidden />
-                <span className="min-w-0 flex-1 truncate">{t(`nav.${row.key}`)}</span>
-                <Count value={row.count} max={99} emphasis={row.key === 'decide'} label={t('count', { count: row.count })} />
+                <span className="min-w-0 flex-1 truncate">{label}</span>
+                <Count value={row.count} max={99} emphasis={row.key === 'workbench'} />
                 {row.active && !row.count && <ChevronRight className="size-3.5 shrink-0 text-muted-ink" aria-hidden />}
               </button>
             )

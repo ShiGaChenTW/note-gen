@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { openOrganize } from './open-organize'
 import { setupTauriMock, waitForMainBoot, type TauriMockController } from './tauri-mock'
 
 let mock: TauriMockController
@@ -208,7 +209,7 @@ test('AC #1d：畫布軟刪除 → 最近刪除（畫布）→ 還原回到畫�
   await page.goto('/core/main')
   await waitForMainBoot(page)
 
-  await page.getByRole('button', { name: '整理', exact: true }).click()
+  await openOrganize(page)
   const knowledgeRegion = page.getByRole('region', { name: '整理' })
   await expect(knowledgeRegion).toBeVisible()
 
@@ -217,7 +218,7 @@ test('AC #1d：畫布軟刪除 → 最近刪除（畫布）→ 還原回到畫�
   await page.getByRole('menuitem', { name: '空白畫布', exact: true }).click()
 
   // 建立後如被開啟到畫布頁，點回整理即可操作畫布清單右鍵刪除
-  await page.getByRole('button', { name: '整理', exact: true }).click()
+  await openOrganize(page)
   await knowledgeRegion.getByRole('tab', { name: '畫布', exact: true }).click()
 
   const canvasItem = knowledgeRegion.getByText('空白畫布').first()
@@ -247,7 +248,7 @@ test('AC #1d：畫布軟刪除 → 最近刪除（畫布）→ 還原回到畫�
   await expect(trashEntry).toBeHidden()
 
   await closeSettingsDialog(settings)
-  await page.getByRole('button', { name: '整理', exact: true }).click()
+  await openOrganize(page)
   const reopenedKnowledge = page.getByRole('region', { name: '整理' })
   await expect(reopenedKnowledge).toBeVisible()
   await reopenedKnowledge.getByRole('tab', { name: '畫布', exact: true }).click()

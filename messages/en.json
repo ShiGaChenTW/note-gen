@@ -9064,6 +9064,19 @@
     "querying": "Querying the vault…",
     "usage": "{input} input / {output} output tokens"
   },
+  "uiSlots": {
+    "title": "Custom blocks (experimental)",
+    "setting": "Show a customizable OpenUI block on the overview and domain pages. Its content is stored in .notegen/slots in your vault.",
+    "heading": "Custom block",
+    "slots": {
+      "overview-below-status": "Overview custom block",
+      "domain-overview": "Domain overview custom block"
+    },
+    "error": "This block can't be shown: {detail}",
+    "reset": "Restore default",
+    "resetFailed": "Couldn't restore the default. Check that the vault is writable.",
+    "openFailed": "Couldn't open the link."
+  },
   "anywhere": {
     "palette": {
       "title": "Command palette",
@@ -9095,6 +9108,10 @@
       "overview": {
         "title": "Open Overview",
         "keywords": "overview,home,today"
+      },
+      "organize": {
+        "title": "Open Organize",
+        "keywords": "organize"
       },
       "collect": {
         "title": "Open sources",
@@ -9367,7 +9384,7 @@
     },
     "schedule": {
       "label": "Schedule",
-      "plan": "Plan",
+      "openCalendar": "Calendar",
       "tomorrow": "Tomorrow",
       "calendar": "Calendar · read-only",
       "empty": "Nothing else scheduled today."
@@ -9411,7 +9428,7 @@
     }
   },
   "week": {
-    "title": "Plan",
+    "title": "Calendar",
     "subtitle": "{range} · {week}",
     "previous": "Previous week",
     "next": "Next week",
@@ -9451,16 +9468,25 @@
     "search": "Search or run a command",
     "mainSection": "Main",
     "count": "{count} items",
+    "todoCount": "{count, plural, one {# incomplete task} other {# incomplete tasks}}",
+    "comingSoon": "Coming soon",
     "nav": {
-      "today": "Overview",
-      "decide": "Workbench",
-      "collect": "Sources",
-      "threads": "Threads",
-      "knowledge": "Organize",
-      "plan": "Plan"
+      "overview": "Overview",
+      "workbench": "Workbench",
+      "calendar": "Calendar",
+      "journal": "Journal",
+      "todos": "To-dos",
+      "knowledge": "Knowledge"
     },
     "agents": {
       "title": "The Crew",
+      "chat": "Threads",
+      "initials": {
+        "commander": "C",
+        "secretary": "S",
+        "researcher": "R",
+        "expert": "E"
+      },
       "running": "{count} running",
       "add": "Add crew member",
       "addFirst": "Add your first crew member"
