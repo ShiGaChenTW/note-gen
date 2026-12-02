@@ -13,6 +13,25 @@ describe('LivePagePreview', () => {
     expect(screen.getByRole('button', { name: '中午' })).toHaveAttribute('aria-pressed', 'false')
   })
 
+  it('段落與連結清單：筆記與 https 連結交給畫面開啟，其他目標不是連結', async () => {
+    const onOpenLink = vi.fn()
+    const source = 'root = Page([Paragraph("第一行\\n第二行"), LinkList("常用", [Link("今天", "Reading/Today.md"), Link("官網", "https://example.com/a"), Link("壞的", "javascript:alert(1)"), Link("隱藏", ".notegen/x.md")])])'
+    const { user } = renderV3(<LivePagePreview source={source} onOpenLink={onOpenLink} />)
+    expect(await screen.findByText(/第一行/)).toHaveTextContent('第一行 第二行')
+    const list = screen.getByRole('list', { name: '常用' })
+    expect(list).toBeInTheDocument()
+    expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual(['今天', '官網'])
+    expect(screen.getByText('壞的')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: '今天' }))
+    await user.click(screen.getByRole('link', { name: '官網' }))
+    expect(onOpenLink.mock.calls).toEqual([['Reading/Today.md', 'note'], ['https://example.com/a', 'url']])
+  })
+
+  it('renderError 換掉預設錯誤訊息', async () => {
+    renderV3(<LivePagePreview source="root = Unknown()" renderError={detail => <p role="alert">自訂：{detail}</p>} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('自訂：')
+  })
+
   it.each([
     'unused = @Unknown()\nroot = Page([NumberCard("筆記", 7)])',
     'root = Unknown()',

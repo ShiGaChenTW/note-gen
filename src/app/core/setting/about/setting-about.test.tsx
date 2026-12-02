@@ -1,10 +1,15 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { renderV3, screen } from '@/test/render-v3'
 import { SettingAbout } from './setting-about'
 
-vi.mock('./updater', () => ({ default: () => null }))
-
 describe('SettingAbout', () => {
+  it('顯示更新檢查已停用，且沒有上游更新入口', () => {
+    renderV3(<SettingAbout id="about" />)
+
+    expect(screen.getByText('此版本已停用更新檢查。')).toBeVisible()
+    expect(screen.queryByRole('button', { name: '檢查更新' })).not.toBeInTheDocument()
+  })
+
   it.each([
     ['zh-TW', '原始碼'],
     ['zh', '源代码'],

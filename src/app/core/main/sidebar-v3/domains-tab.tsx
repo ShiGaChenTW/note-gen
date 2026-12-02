@@ -31,6 +31,7 @@ import {
 import { requestExplore } from '@/lib/domain-page/explore'
 import { ExplorationActions } from '@/app/core/main/moc/exploration-actions'
 import { DomainActions } from '@/app/core/main/research-map/domain-actions'
+import { UiSlot } from '@/app/core/main/ui-slots/ui-slot'
 import { resolveWikilinkTarget } from '@/lib/markdown/wikilink'
 import { useDomainPage } from '@/lib/sidebar-v3/domain-page'
 import type { Domain } from '@/lib/v3-model/domain'
@@ -347,6 +348,7 @@ export function DomainDetail({ node, tree, view, notePaths, onOpen, onBack, mocR
           <OpenQuestions groups={view.open} notePaths={notePaths} />
         </Block>
       )}
+      <UiSlot id="domain-overview" underline />
     </article>
   )
 }

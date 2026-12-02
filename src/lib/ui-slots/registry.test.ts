@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest'
+import en from '../../../messages/en.json'
+import zh from '../../../messages/zh.json'
+import zhTW from '../../../messages/zh-TW.json'
+import { validateLivePage } from '@/lib/live-pages/program'
+import { uiSlotPath } from './files'
+import { findUiSlot, UI_SLOTS } from './registry'
+
+describe('UI slot 登記表', () => {
+  it('至少有總覽與領域總覽兩個插槽，id 固定且不重複', () => {
+    expect(UI_SLOTS.map(slot => slot.id)).toEqual(['overview-below-status', 'domain-overview'])
+    expect(new Set(UI_SLOTS.map(slot => slot.id)).size).toBe(UI_SLOTS.length)
+    for (const slot of UI_SLOTS) expect(slot.id).toMatch(/^[a-z][a-z0-9-]*$/)
+  })
+
+  it('每個插槽都有中文名稱、所在畫面，與三種語系都能解析的預設內容', () => {
+    expect(findUiSlot('domain-overview')?.name).toBe('領域總覽')
+    for (const slot of UI_SLOTS) {
+      expect(slot.name).toMatch(/\p{Script=Han}/u)
+      expect(slot.screen).toMatch(/\p{Script=Han}/u)
+      for (const locale of ['zh-TW', 'zh', 'en']) {
+        const source = slot.defaultSource(locale)
+        expect(validateLivePage(source), `${slot.id} ${locale}`).toBeNull()
+        expect(source).not.toMatch(/Query\(|Mutation\(/)
+      }
+    }
+  })
+
+  it('檔案放在 .notegen/slots/<id>.openui，未登記的 id 不給路徑', () => {
+    expect(uiSlotPath('overview-below-status')).toBe('.notegen/slots/overview-below-status.openui')
+    expect(() => uiSlotPath('../live-pages/x')).toThrow()
+    expect(findUiSlot('missing')).toBeUndefined()
+  })
+
+  it.each([['en', en], ['zh', zh], ['zh-TW', zhTW]] as const)('%s 有每個插槽的區塊名稱', (_locale, messages) => {
+    for (const slot of UI_SLOTS) {
+      expect((messages.uiSlots.slots as Record<string, string>)[slot.id]).toBeTruthy()
+    }
+  })
+})
