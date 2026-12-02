@@ -69,6 +69,14 @@ function avoidBrowserOverlays(bounds: Bounds | null, overlays: DOMRect[]): Bound
   return visible
 }
 
+/**
+ * 文件切換器此刻是否在動畫中（ALMNC-97.6）。換篇時這個元件會先用舊的 animating 畫一次，
+ * 切換器的 layout effect 才把 animating 設成 true；顯示、建立、量大小前再讀一次，避免用動畫第一格的位置。
+ */
+function switcherSettling(): boolean {
+  return useDocSwitcherStore.getState().animating
+}
+
 function normalizeAddress(value: string): string | null {
   const trimmed = value.trim()
   if (!trimmed) return null
@@ -205,7 +213,9 @@ export function BrowserPanel({ tabId, url, visible }: { tabId: string; url?: str
   }, [tabId])
 
   // Fork（almanac ALMNC-97.6）：V3 文件切換動畫期間先藏起原生 webview，結束後重新量大小再顯示。
+  // 樣式 A、C 展開疊卡時也當成浮層：換成網頁截圖、藏起 webview，收合後再還原。
   const docSwitcherAnimating = useDocSwitcherStore(state => state.animating)
+  const docSwitcherExpanded = useDocSwitcherStore(state => state.expanded)
   const shown = visible && !overlayOpen && libraryView === null && !homeVisible && !docSwitcherAnimating
   const canNavigateBack = nativeReady && !homeVisible && (historyState.canGoBack || !!url)
   const canNavigateForward = nativeReady && (homeVisible ? !!url : historyState.canGoForward)
@@ -241,8 +251,9 @@ export function BrowserPanel({ tabId, url, visible }: { tabId: string; url?: str
       overlayElementsRef.current = Array.from(document.querySelectorAll(
         '[role="menu"]:not([data-state="closed"]), [role="listbox"]:not([data-state="closed"]), [data-slot="popover-content"][data-state="open"]',
       ))
+      const covered = blocked || docSwitcherExpanded
       const active = visible && !!desiredUrlRef.current && !homeVisible && !libraryView && createdRef.current
-        && (blocked || overlayElementsRef.current.length > 0)
+        && (covered || overlayElementsRef.current.length > 0)
       if (!active) {
         if (overlayActiveRef.current) {
           overlayActiveRef.current = false
@@ -250,14 +261,21 @@ export function BrowserPanel({ tabId, url, visible }: { tabId: string; url?: str
           const hadSnapshot = !snapshotFailedRef.current
           snapshotFailedRef.current = false
           setOverlayOpen(false)
-          if (hadSnapshot && visible && !!desiredUrlRef.current && !homeVisible && !libraryView && createdRef.current) {
+          // 只有位置沒變（一般選單關掉）才提早顯示；疊卡收合、切換動畫中位置會變，交給下面量完大小再顯示（ALMNC-97.6）。
+          const slot = slotRef.current
+          const current = slot ? measureBrowserBounds(slot) : null
+          const previous = lastBoundsRef.current
+          const unmoved = !!current && !!previous && !switcherSettling()
+            && Object.keys(current).every(key => Math.abs(current[key as keyof Bounds] - previous[key as keyof Bounds]) <= 0.5)
+          if (hadSnapshot && unmoved && visible && !!desiredUrlRef.current && !homeVisible && !libraryView && createdRef.current) {
             visibleRef.current = true
             void requestNativeVisibility(true).catch(() => {}).finally(() => {
               if (overlayVersionRef.current === version) setPageSnapshot(null)
             })
-          } else {
+          } else if (!hadSnapshot || !visible || homeVisible || libraryView) {
             setPageSnapshot(null)
           }
+          // 其他情況先留著截圖（會跟著卡片動畫移動），等下面量完大小、webview 顯示後才拿掉。
         }
         return
       }
@@ -271,7 +289,7 @@ export function BrowserPanel({ tabId, url, visible }: { tabId: string; url?: str
       }).catch(() => {
         if (overlayVersionRef.current !== version || disposedRef.current) return
         snapshotFailedRef.current = true
-        if (blocked) setOverlayOpen(true)
+        if (covered) setOverlayOpen(true)
       })
     }
     update()
@@ -281,7 +299,7 @@ export function BrowserPanel({ tabId, url, visible }: { tabId: string; url?: str
       observer.disconnect()
       overlayVersionRef.current += 1
     }
-  }, [visible, homeVisible, libraryView, requestNativeVisibility, tabId])
+  }, [visible, homeVisible, libraryView, docSwitcherExpanded, requestNativeVisibility, tabId])
 
   useEffect(() => {
     if (!checkIsTauri()) return
@@ -326,6 +344,7 @@ export function BrowserPanel({ tabId, url, visible }: { tabId: string; url?: str
 
   useEffect(() => {
     if (!shown || !url || !listenerReady || !nativeTheme || createdRef.current || creatingRef.current || !checkIsTauri()) return
+    if (switcherSettling()) return
     const slot = slotRef.current
     if (!slot) return
     const bounds = measureBrowserBounds(slot)
@@ -356,16 +375,19 @@ export function BrowserPanel({ tabId, url, visible }: { tabId: string; url?: str
 
   useEffect(() => {
     if (!nativeReady) return
-    const bounds = shown && slotRef.current
+    const live = shown && !switcherSettling()
+    const bounds = live && slotRef.current
       ? snapshotFailedRef.current
         ? avoidBrowserOverlays(measureBrowserBounds(slotRef.current), overlayElementsRef.current.map(element => element.getBoundingClientRect()))
         : measureBrowserBounds(slotRef.current)
       : null
-    const update = shown && bounds
-      ? invoke('browser_set_bounds', { tabId, ...bounds }).then(() => {
+    const version = overlayVersionRef.current
+    const update = live && bounds
+      ? invoke('browser_set_bounds', { tabId, ...bounds }).then(async () => {
         lastBoundsRef.current = bounds
         geometryVisibleRef.current = true
-        return requestNativeVisibility(true)
+        await requestNativeVisibility(true)
+        if (overlayVersionRef.current === version && !disposedRef.current) setPageSnapshot(null)
       })
       : requestNativeVisibility(false)
     void update.catch(reason => {
@@ -374,7 +396,7 @@ export function BrowserPanel({ tabId, url, visible }: { tabId: string; url?: str
   }, [nativeReady, requestNativeVisibility, shown, tabId])
 
   useEffect(() => {
-    if (!nativeReady || !shown) return
+    if (!nativeReady || !shown || switcherSettling()) return
     let frame = 0
     const updateBounds = () => {
       const next = slotRef.current
