@@ -32,6 +32,9 @@ vi.mock('@/stores/setting', async () => {
   const { create } = await import('zustand')
   return { default: create(() => ({ workspacePath: '' })) }
 })
+// ALMNC-120.9：工作台待審提案由測試直接給。
+const decisions = vi.hoisted(() => ({ items: [] as unknown[] }))
+vi.mock('@/lib/decide/use-decisions', () => ({ useDecisions: () => decisions.items }))
 vi.mock('../sidebar-v3/use-vault-name', () => ({ useVaultName: () => 'MyVault' }))
 
 const { NoteListColumn, focusAfterNoteListClose } = await import('./note-list-column')
@@ -251,3 +254,50 @@ describe('ALMNC-79.5: selected row', () => {
   })
 })
 
+
+// ALMNC-120.9：專案資料夾的篩選分頁（進行中 · 有提案 · 已封存）
+describe('ALMNC-120.9: project filter', () => {
+  const project = (path: string, mtime: number, status?: string) =>
+    ({ path, mtime, frontmatter: { type: 'project', ...(status ? { status } : {}) } }) as unknown as IndexedNote
+  const titles = () => [...container.querySelectorAll('[data-note-list] li button span:first-child')].map(node => node.textContent)
+  const filterButtons = () => [...container.querySelectorAll<HTMLButtonElement>('[data-testid="project-filter"] button')]
+
+  beforeEach(() => {
+    decisions.items = [{ status: 'wait', preview: { type: 'file', path: '30 Projects/暫停.md' } }]
+    act(() => useVaultIndexStore.getState().replaceAll(new Map([
+      ['30 Projects/進行中.md', project('30 Projects/進行中.md', 50, 'active')],
+      ['30 Projects/暫停.md', project('30 Projects/暫停.md', 40, 'paused')],
+      ['30 Projects/舊.md', project('30 Projects/舊.md', 30)],
+      ['30 Projects/封存.md', project('30 Projects/封存.md', 20, 'archived')],
+      ['30 Projects/完成.md', project('30 Projects/完成.md', 10, 'done')],
+      ['30 Projects/說明.md', { path: '30 Projects/說明.md', mtime: 60, frontmatter: null } as unknown as IndexedNote],
+    ])))
+  })
+  afterEach(() => {
+    decisions.items = []
+    act(() => useVaultIndexStore.getState().reset(''))
+  })
+
+  it('其他資料夾不顯示篩選分頁', () => {
+    expect(container.querySelector('[data-testid="project-filter"]')).toBeNull()
+  })
+
+  it('專案資料夾顯示三個分頁與數字，預設進行中，切換後只列該類', () => {
+    act(() => useNoteListStore.getState().show('30 Projects'))
+    expect(filterButtons().map(button => button.textContent)).toEqual(['進行中3', '有提案1', '已封存2'])
+    expect(filterButtons()[0].getAttribute('aria-pressed')).toBe('true')
+    expect(titles()).toEqual(['進行中', '暫停', '舊'])
+    expect(container.querySelector('[data-note-list] header span')?.textContent).toBe('3')
+    act(() => filterButtons()[1].click())
+    expect(titles()).toEqual(['暫停'])
+    act(() => filterButtons()[2].click())
+    expect(titles()).toEqual(['封存', '完成'])
+  })
+
+  it('分頁沒有符合的專案時顯示該分頁的空狀態', () => {
+    decisions.items = []
+    act(() => useNoteListStore.getState().show('30 Projects'))
+    act(() => filterButtons()[1].click())
+    expect(container.querySelector('[data-note-list] [data-slot="empty-state"]')?.textContent).toBe(zhTW.sidebarV3.noteList.projectFilter.empty.proposed)
+  })
+})

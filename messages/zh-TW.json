@@ -9732,7 +9732,18 @@
       "spread": "攤到檯面",
       "label": "「{folder}」的筆記清單",
       "empty": "這個資料夾還沒有筆記",
-      "close": "關閉筆記清單"
+      "close": "關閉筆記清單",
+      "projectFilter": {
+        "label": "篩選專案",
+        "active": "進行中",
+        "proposed": "有提案",
+        "archived": "已封存",
+        "empty": {
+          "active": "沒有進行中的專案",
+          "proposed": "沒有待審提案的專案",
+          "archived": "沒有已封存的專案"
+        }
+      }
     },
     "journal": {
       "close": "關閉日誌",

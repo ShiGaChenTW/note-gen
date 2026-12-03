@@ -8701,7 +8701,7 @@
     "statuses": {
       "ready": "已整理",
       "stale": "待更新",
-      "archived": "已归档",
+      "archived": "已封存",
       "pending": "待处理",
       "processing": "正在整理",
       "running": "正在整理",
@@ -9666,7 +9666,18 @@
       "spread": "摊到台面",
       "label": "「{folder}」的笔记列表",
       "empty": "这个文件夹还没有笔记",
-      "close": "关闭笔记列表"
+      "close": "关闭笔记列表",
+      "projectFilter": {
+        "label": "筛选项目",
+        "active": "进行中",
+        "proposed": "有提案",
+        "archived": "已封存",
+        "empty": {
+          "active": "没有进行中的项目",
+          "proposed": "没有待审提案的项目",
+          "archived": "没有已封存的项目"
+        }
+      }
     },
     "journal": {
       "close": "关闭日志",

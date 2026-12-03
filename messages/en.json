@@ -9666,7 +9666,18 @@
       "spread": "Spread to desk",
       "label": "Notes in {folder}",
       "empty": "No notes in this folder yet",
-      "close": "Close note list"
+      "close": "Close note list",
+      "projectFilter": {
+        "label": "Filter projects",
+        "active": "Active",
+        "proposed": "Has proposals",
+        "archived": "Archived",
+        "empty": {
+          "active": "No active projects",
+          "proposed": "No projects with pending proposals",
+          "archived": "No archived projects"
+        }
+      }
     },
     "journal": {
       "close": "Close journal",
