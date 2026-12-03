@@ -24,6 +24,9 @@ import useSettingStore from '@/stores/setting'
 import useVaultIndexStore from '@/stores/vault-index'
 import { SELECTED_RAISED, SIDEBAR_ROW } from '../sidebar-row'
 import { useDragWidth } from '@/hooks/use-drag-width'
+import { useDecisions } from '@/lib/decide/use-decisions'
+import { Segmented } from '@/components/v3/segmented'
+import { filterProjectNotes, isProjectsFolder, pendingProposalNotePaths, PROJECT_FILTERS, type ProjectFilter } from '@/lib/note-list/project-filter'
 
 const NOTE_LIST_MIN_WIDTH = 220
 const NOTE_LIST_MAX_WIDTH = 480
@@ -114,11 +117,21 @@ function NoteList() {
   const pinned = useNoteMarksStore(state => selectWorkspaceMarks(state, 'pinned', workspaceKey))
   useEffect(() => { void useNoteMarksStore.getState().load() }, [])
   const snapshotRef = useRef<NoteListSnapshot | null>(null)
-  const items = useMemo(() => {
+  const allItems = useMemo(() => {
     const snapshot = nextNoteList(snapshotRef.current, { notes, revision, changeLog, folder, pinned })
     snapshotRef.current = snapshot
     return snapshot.items
   }, [notes, revision, changeLog, folder, pinned])
+  // ALMNC-120.9：專案資料夾（30 Projects 等）上方有「進行中 · 有提案 · 已封存」篩選分頁，依專案筆記的 frontmatter 分類。
+  const projectsFolder = isProjectsFolder(folder)
+  const [projectFilter, setProjectFilter] = useState<ProjectFilter>('active')
+  const decisions = useDecisions()
+  const pendingPaths = useMemo(() => projectsFolder ? pendingProposalNotePaths(decisions) : null, [projectsFolder, decisions])
+  const projectGroups = useMemo(
+    () => pendingPaths ? filterProjectNotes(allItems, path => notes.get(path)?.frontmatter, pendingPaths) : null,
+    [allItems, notes, pendingPaths],
+  )
+  const items = projectGroups ? projectGroups.lists[projectFilter] : allItems
   // ALMNC-43.12：根目錄標題與根目錄筆記的位置都用筆記庫名稱（和側欄檔案樹標題同一個）。
   const vaultName = useVaultName()
   const title = folder ? folderName(folder) : vaultName
@@ -187,6 +200,19 @@ function NoteList() {
           <X className="size-4" aria-hidden />
         </button>
       </header>
+      {projectGroups && (
+        <div className="flex shrink-0 items-center border-b border-line-soft px-4 py-2" data-testid="project-filter">
+          <Segmented
+            label={t('noteList.projectFilter.label')}
+            value={projectFilter}
+            onChange={setProjectFilter}
+            items={PROJECT_FILTERS.map(value => ({
+              value,
+              label: <>{t(`noteList.projectFilter.${value}`)}<span className="text-muted-ink">{projectGroups.counts[value]}</span></>,
+            }))}
+          />
+        </div>
+      )}
       {selectionMode && (
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-soft py-1 pr-3 pl-4">
           <span className="text-xs tabular-nums text-muted-ink" role="status">{t('noteList.selected', { count: selectedItems.length })}</span>
@@ -198,7 +224,7 @@ function NoteList() {
       )}
       {items.length === 0 ? (
         // Fork（almanac ALMNC-56.6，V12）：共用的 V3 空狀態（靠左、13 px）。
-        <EmptyState icon={FileText} text={t('noteList.empty')} className="px-4 py-4" />
+        <EmptyState icon={FileText} text={projectGroups ? t(`noteList.projectFilter.empty.${projectFilter}`) : t('noteList.empty')} className="px-4 py-4" />
       ) : (
         <VirtualNoteRows items={items} activeFilePath={activeFilePath} now={now} locale={locale} vaultName={vaultName}
           picked={selectionMode ? picked : undefined} togglePick={togglePick} />
