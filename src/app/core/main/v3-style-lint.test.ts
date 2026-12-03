@@ -82,7 +82,6 @@ const BRAND_ALLOWLIST: Array<{ file: string, contains: string, purpose: BrandPur
   // ALMNC-120：工具列按下／亮起的圖示按鈕（和側欄選中同一種樣式）
   { file: 'components/v3/toolbar.tsx', contains: "export const TOOLBAR_ICON_BUTTON_ACTIVE = 'bg-active text-ink v3:bg-sel v3:text-brand'", purpose: 'selected' },
   // ALMNC-120.3：側欄頂端整寬的「＋ 新增資料源」主要按鈕
-  { file: 'app/core/main/sidebar-v3/sidebar-v3-header.tsx', contains: "const ADD_SOURCE = ", purpose: 'primary-button' },
   // ALMNC-120.4：側欄夥伴列——選中的夥伴方塊（--sel 底＋brand 字），以及執行中圓點（原型 layout-2col.html 的 .ag.run::after 用 brand，歸在夥伴方塊的標示）
   { file: 'app/core/main/sidebar-v3/sidebar-v3.tsx', contains: "const COMPANION_SELECTED = 'bg-sel font-semibold text-brand", purpose: 'agent-selected' },
   { file: 'app/core/main/sidebar-v3/sidebar-v3.tsx', contains: "const RUNNING_DOT = ", purpose: 'agent-selected' },

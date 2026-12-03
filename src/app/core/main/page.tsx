@@ -16,7 +16,7 @@ import dynamic from 'next/dynamic'
 import { useSidebarStore } from "@/stores/sidebar"
 import { useShallow } from "zustand/react/shallow"
 import useThreadsStore from "@/stores/threads"
-import { memo, useCallback, useEffect, useState, useRef } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { Store } from '@tauri-apps/plugin-store'
 import { Layout, PanelImperativeHandle } from 'react-resizable-panels'
 import emitter from '@/lib/emitter'
@@ -25,6 +25,9 @@ import { MainStatusBar, WorkspaceCoveredContext } from './main-status-bar'
 import { RightSidebarCollapsedContext } from './right-sidebar-visibility'
 import { ForkServices } from './fork-services'
 import { measurePageBox, pageBoxStyle, samePageBox, type PageBox } from './page-box'
+
+/** V3 macOS 外框時疊在中、右面板底部的狀態列高度（h-7）。 */
+const V3_STATUS_BAR_PX = 28
 
 // Fork（almanac ALMNC-56.3 P02）：拖分隔線、縮放視窗時 ResizableWrapper 會更新尺寸 state；
 // 各面板內容不吃 props，用 memo 擋住，外層重繪時不連帶重繪整個 app。
@@ -129,7 +132,7 @@ function ResizableWrapper() {
     if (!container || !group) return
     const panels = [...group.querySelectorAll<HTMLElement>(':scope > [data-slot="resizable-panel"]')]
     const measure = () => {
-      const measured = measurePageBox(container, group, panels, isV3)
+      const measured = measurePageBox(container, group, panels, isV3, v3MacFrame ? V3_STATUS_BAR_PX : 0)
       // 尺寸沒變就不呼叫 setState（連一次「算完才發現一樣」的重繪都不要）
       if (samePageBox(pageBoxRef.current, measured)) return
       pageBoxRef.current = measured
@@ -141,7 +144,7 @@ function ResizableWrapper() {
     observer.observe(group)
     panels.forEach(panel => observer.observe(panel))
     return () => observer.disconnect()
-  }, [isV3, leftPanelWidth, leftSidebarVisible, centerPanelVisible, rightSidebarVisible, leftPanelCollapsed, rightPanelCollapsed])
+  }, [isV3, v3MacFrame, leftPanelWidth, leftSidebarVisible, centerPanelVisible, rightSidebarVisible, leftPanelCollapsed, rightPanelCollapsed])
 
   useEffect(() => {
     void restoreEditorWindows()
@@ -322,7 +325,7 @@ function ResizableWrapper() {
       <ResizablePanel
         key="center"
         id="center"
-        className={v3MacFrame ? 'pt-12' : undefined}
+        className={v3MacFrame ? 'pt-12 pb-7' : undefined}
         inert={workspaceCovered}
         panelRef={centerPanelRef}
         defaultSize={`${actualLayout[index++]}%`}
@@ -369,7 +372,7 @@ function ResizableWrapper() {
         key="right"
         data-focus-hide
         id="right"
-        className={v3MacFrame ? 'pt-12' : undefined}
+        className={v3MacFrame ? 'pt-12 pb-7' : undefined}
         // Fork（almanac ALMNC-24）：v3 全頁畫面只蓋中間，右側欄照常可用
         panelRef={rightPanelRef}
         defaultSize={`${actualLayout[index++]}%`}
@@ -384,6 +387,9 @@ function ResizableWrapper() {
 
     return panels
   }
+
+  const v3RightColumnLeft = leftSidebarVisible && !leftPanelCollapsed ? leftPanelWidth + 1 : 0
+  const v3StatusBarStyle = useMemo(() => ({ left: v3RightColumnLeft }), [v3RightColumnLeft])
 
   return (
     <div
@@ -401,11 +407,14 @@ function ResizableWrapper() {
       </ResizablePanelGroup>
       {v3MacFrame && (
         <V3TopBar
-          left={leftSidebarVisible && !leftPanelCollapsed ? leftPanelWidth + 1 : 0}
+          left={v3RightColumnLeft}
           reserveTrafficLights={!leftSidebarVisible || leftPanelCollapsed}
         />
       )}
-      <StatusBar workspaceCovered={workspaceCovered} />
+      {/* Fork（almanac ALMNC-120，2026-12-03 Scott）：V3 狀態列只在右欄底部，側欄一路延伸到視窗下緣；中、右面板用 pb-7 讓出高度。 */}
+      {v3MacFrame
+        ? <StatusBar workspaceCovered={workspaceCovered} className="absolute right-0 bottom-0 z-30" style={v3StatusBarStyle} />
+        : <StatusBar workspaceCovered={workspaceCovered} />}
       <RightSidebarCollapsedContext.Provider value={rightPanelCollapsed}>
         <Services />
       </RightSidebarCollapsedContext.Provider>

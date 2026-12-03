@@ -6,7 +6,8 @@ export interface PageBox { top: number, right: number, bottom: number, left: num
  * 首頁／Inbox 頁的外框：左緣接在左側欄之後，上下緣與圓角跟第一個看得到的工作區面板一樣。
  * Fork（almanac ALMNC-24）：v3 左右側欄固定，全頁畫面只蓋中間面板；中間收合時才退回蓋到右緣。
  */
-export function measurePageBox(container: HTMLElement, group: HTMLElement, panels: HTMLElement[], confineToCenter = false): PageBox {
+// Fork（almanac ALMNC-120）：bottomInset 是疊在面板底部的狀態列高度（V3 macOS 外框時狀態列只在右欄底部），全頁畫面要讓出來。
+export function measurePageBox(container: HTMLElement, group: HTMLElement, panels: HTMLElement[], confineToCenter = false, bottomInset = 0): PageBox {
   const box = container.getBoundingClientRect()
   const groupBox = group.getBoundingClientRect()
   const groupStyle = getComputedStyle(group)
@@ -24,7 +25,7 @@ export function measurePageBox(container: HTMLElement, group: HTMLElement, panel
     left: Math.max(0, Math.round(left - box.left)),
     right: Math.max(0, Math.round(box.right - contentRight)),
     top: reference ? Math.max(0, Math.round(reference.top - box.top)) : 0,
-    bottom: reference ? Math.max(0, Math.round(box.bottom - reference.bottom)) : 28,
+    bottom: reference ? Math.max(0, Math.round(box.bottom - reference.bottom)) + bottomInset : 28,
     radius: work ? getComputedStyle(work).borderTopLeftRadius : '0px',
   }
 }
