@@ -20,6 +20,21 @@ export function storeWidth(key: string, value: number) {
   try { localStorage.setItem(key, String(Math.round(value))) } catch { /* 隱私模式等情況存不了就算了 */ }
 }
 
+export const KEYBOARD_WIDTH_STEP_PX = 16
+export const KEYBOARD_WIDTH_SHIFT_STEP_PX = 48
+
+/**
+ * 分隔線的鍵盤調寬（ALMNC-122.3，概念借自 Reflect 的 use-sidebar-resize）：
+ * 左右鍵每次 16px（按住 Shift 48px），Home／End 跳到最窄／最寬；結果一律夾在 min–max。
+ * 不是調寬用的鍵回傳 null，呼叫端就不要攔下這個事件。
+ */
+export function keyboardWidth(key: string, shiftKey: boolean, width: number, min: number, max: number): number | null {
+  const step = shiftKey ? KEYBOARD_WIDTH_SHIFT_STEP_PX : KEYBOARD_WIDTH_STEP_PX
+  const next = key === 'ArrowLeft' ? width - step : key === 'ArrowRight' ? width + step
+    : key === 'Home' ? min : key === 'End' ? max : null
+  return next === null ? null : clampWidth(next, min, max)
+}
+
 /** 回傳目前寬度與分隔線要掛的事件。分隔線在欄的右緣，往右拖變寬。 */
 export function useDragWidth(key: string, fallback: number, min: number, max: number) {
   const [width, setWidth] = useState(() => readStoredWidth(key, fallback, min, max))
@@ -47,12 +62,9 @@ export function useDragWidth(key: string, fallback: number, min: number, max: nu
 
   // 鍵盤：焦點在分隔線上時左右鍵每次 16px，Home／End 到最窄／最寬
   const onKeyDown = useCallback((event: ReactKeyboardEvent<HTMLElement>) => {
-    const step = event.shiftKey ? 48 : 16
-    const next = event.key === 'ArrowLeft' ? width - step : event.key === 'ArrowRight' ? width + step
-      : event.key === 'Home' ? min : event.key === 'End' ? max : null
-    if (next === null) return
+    const value = keyboardWidth(event.key, event.shiftKey, width, min, max)
+    if (value === null) return
     event.preventDefault()
-    const value = clampWidth(next, min, max)
     setWidth(value)
     storeWidth(key, value)
   }, [key, width, min, max])

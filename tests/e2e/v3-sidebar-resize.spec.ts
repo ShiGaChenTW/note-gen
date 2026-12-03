@@ -1,0 +1,82 @@
+import { expect, test, type Page } from '@playwright/test'
+import { setupTauriMock, waitForMainBoot, type TauriMockController } from './tauri-mock'
+
+// Fork（almanac ALMNC-122.3）：V3 側欄與右欄之間的分隔線可用鍵盤調寬，aria 值以 px 表示，右欄保底 480px。
+
+let mock: TauriMockController
+let pageErrors: Error[] = []
+
+test.beforeEach(async ({ page }) => {
+  pageErrors = []
+  page.on('pageerror', error => pageErrors.push(error))
+  mock = await setupTauriMock(page)
+  await page.goto('/core/main')
+  await waitForMainBoot(page)
+})
+
+test.afterEach(() => {
+  mock?.dispose()
+  expect(pageErrors, `Uncaught page errors: ${pageErrors.map(e => e.message).join('; ')}`).toHaveLength(0)
+})
+
+function sidebarSeparator(page: Page) {
+  return page.getByRole('separator', { name: '調整側欄寬度' })
+}
+
+const storedWidth = (page: Page) => page.evaluate(() => localStorage.getItem('almanac:left-sidebar-width'))
+
+test('分隔線可用鍵盤調寬，Home／End 到 200／400px，寬度存起來', async ({ page }) => {
+  const separator = sidebarSeparator(page)
+  await expect(separator).toBeVisible()
+  await expect(separator).toHaveAttribute('aria-orientation', 'vertical')
+  await expect(separator).toHaveAttribute('aria-valuemin', '200')
+  await expect(separator).toHaveAttribute('aria-valuemax', '400')
+  await expect(separator).toHaveAttribute('aria-valuenow', '240')
+
+  // 鍵盤聚焦時有 2px 焦點外框
+  await page.keyboard.press('Shift')
+  await separator.focus()
+  await expect(separator).toBeFocused()
+  expect(await separator.evaluate(el => getComputedStyle(el).outlineWidth)).toBe('2px')
+
+  await page.keyboard.press('ArrowRight')
+  await expect(separator).toHaveAttribute('aria-valuenow', '256')
+  await expect.poll(() => storedWidth(page)).toBe('256')
+
+  await page.keyboard.press('End')
+  await expect(separator).toHaveAttribute('aria-valuenow', '400')
+  await expect.poll(() => storedWidth(page)).toBe('400')
+  await page.keyboard.press('ArrowRight')
+  await expect(separator).toHaveAttribute('aria-valuenow', '400')
+
+  await page.keyboard.press('Home')
+  await expect(separator).toHaveAttribute('aria-valuenow', '200')
+  await expect.poll(() => storedWidth(page)).toBe('200')
+  await page.keyboard.press('ArrowLeft')
+  await expect(separator).toHaveAttribute('aria-valuenow', '200')
+
+  // 分隔線真的跟著移動（側欄寬 200px）
+  const box = await separator.boundingBox()
+  expect(Math.round(box!.x)).toBeGreaterThanOrEqual(199)
+  expect(Math.round(box!.x)).toBeLessThanOrEqual(201)
+})
+
+test('窄視窗時側欄上限往下壓，右欄至少留 480px', async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 860 })
+  const separator = sidebarSeparator(page)
+  await expect(separator).toHaveAttribute('aria-valuemax', '280')
+
+  await separator.focus()
+  await page.keyboard.press('End')
+  await expect(separator).toHaveAttribute('aria-valuenow', '280')
+  const box = await separator.boundingBox()
+  expect(760 - (box!.x + box!.width)).toBeGreaterThanOrEqual(479)
+
+  // 拖曳也受同一個上限限制
+  await page.mouse.move(box!.x + box!.width / 2, 400)
+  await page.mouse.down()
+  await page.mouse.move(box!.x + 200, 400, { steps: 5 })
+  await page.mouse.up()
+  const after = await separator.boundingBox()
+  expect(760 - (after!.x + after!.width)).toBeGreaterThanOrEqual(479)
+})

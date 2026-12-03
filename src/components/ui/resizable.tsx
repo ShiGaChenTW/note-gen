@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { useUiV3 } from "@/lib/fork-ui"
+import { keyboardWidth } from "@/hooks/use-drag-width"
 
 const COLLAPSED_HANDLE_HIDE_DELAY = 1_000
 
@@ -51,6 +52,69 @@ export function collapsedPillClassName(expandDirection: "left" | "right" | undef
   return cn(base, position)
 }
 
+/**
+ * 以像素調寬的分隔線（ALMNC-122.3）。react-resizable-panels v4 內建 role="separator"、tabIndex、方向鍵與 Home／End，
+ * 但每次 5%、aria-value* 是百分比，可收合的面板按 Home 會直接收起。給了 pxResize 就改成：
+ * 左右鍵 16px（Shift 48px）、Home／End 到 min／max，aria-valuenow／min／max 以 px 表示。Enter（收合／展開）等其他鍵仍交給函式庫。
+ */
+export type SeparatorPxResize = {
+  /** 分隔線左（上）側面板目前的寬度，px */
+  valueNow: number
+  min: number
+  max: number
+  onResize: (px: number) => void
+}
+
+const PX_ARIA_ATTRIBUTES = ["aria-valuenow", "aria-valuemin", "aria-valuemax"] as const
+
+/** 處理分隔線上的一個 keydown；攔下時回傳 true（已 preventDefault，函式庫看到 defaultPrevented 就不再處理）。 */
+export function handleSeparatorPxKeyDown(event: KeyboardEvent, pxResize: SeparatorPxResize): boolean {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return false
+  const next = keyboardWidth(event.key, event.shiftKey, pxResize.valueNow, pxResize.min, pxResize.max)
+  if (next === null) return false
+  event.preventDefault()
+  if (next !== Math.round(pxResize.valueNow)) pxResize.onResize(next)
+  return true
+}
+
+function usePxSeparator(element: HTMLDivElement | null, pxResize: SeparatorPxResize | undefined) {
+  const latest = React.useRef(pxResize)
+  React.useLayoutEffect(() => { latest.current = pxResize })
+
+  // 函式庫的 keydown 是直接掛在分隔線元素上（非 capture）；同一元素上 capture 的監聽先執行，先攔下就好。
+  const enabled = pxResize !== undefined
+  React.useEffect(() => {
+    if (!element || !enabled) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (latest.current) handleSeparatorPxKeyDown(event, latest.current)
+    }
+    element.addEventListener("keydown", onKeyDown, { capture: true })
+    return () => element.removeEventListener("keydown", onKeyDown, { capture: true })
+  }, [element, enabled])
+
+  // 函式庫在 props 之後才寫 aria-value*（百分比），用 props 蓋不掉；寫回 px，函式庫重寫時再寫一次。
+  const valueNow = pxResize ? String(Math.round(pxResize.valueNow)) : undefined
+  const valueMin = pxResize ? String(Math.round(pxResize.min)) : undefined
+  const valueMax = pxResize ? String(Math.round(pxResize.max)) : undefined
+  React.useLayoutEffect(() => {
+    if (!element || valueNow === undefined || valueMin === undefined || valueMax === undefined) return
+    const wanted: Record<(typeof PX_ARIA_ATTRIBUTES)[number], string> = {
+      "aria-valuenow": valueNow,
+      "aria-valuemin": valueMin,
+      "aria-valuemax": valueMax,
+    }
+    const apply = () => {
+      for (const name of PX_ARIA_ATTRIBUTES) {
+        if (element.getAttribute(name) !== wanted[name]) element.setAttribute(name, wanted[name])
+      }
+    }
+    apply()
+    const observer = new MutationObserver(apply)
+    observer.observe(element, { attributes: true, attributeFilter: [...PX_ARIA_ATTRIBUTES] })
+    return () => observer.disconnect()
+  }, [element, valueNow, valueMin, valueMax])
+}
+
 function ResizablePanelGroup({
   className,
   ...props
@@ -76,6 +140,8 @@ function ResizableHandle({
   collapsed = false,
   expandDirection,
   collapsedTriggerClassName,
+  pxResize,
+  elementRef,
   className,
   onClick,
   onPointerDown,
@@ -88,7 +154,15 @@ function ResizableHandle({
   collapsed?: boolean
   expandDirection?: "left" | "right"
   collapsedTriggerClassName?: string
+  pxResize?: SeparatorPxResize
 }) {
+  const [separatorElement, setSeparatorElement] = React.useState<HTMLDivElement | null>(null)
+  const mergedElementRef = React.useCallback((node: HTMLDivElement | null) => {
+    setSeparatorElement(node)
+    if (typeof elementRef === "function") elementRef(node)
+    else if (elementRef) (elementRef as React.MutableRefObject<HTMLDivElement | null>).current = node
+  }, [elementRef])
+  usePxSeparator(separatorElement, pxResize)
   const pointerStartRef = React.useRef<{ x: number; y: number } | null>(null)
   const suppressClickRef = React.useRef(false)
   const hideTimerRef = React.useRef<number | null>(null)
@@ -126,6 +200,7 @@ function ResizableHandle({
   return (
     <ResizablePrimitive.Separator
       data-slot="resizable-handle"
+      elementRef={mergedElementRef}
       className={cn(
         "group/resize-handle relative z-10 flex w-px touch-none items-center justify-center bg-border ring-offset-background transition-colors after:absolute after:inset-y-0 after:left-1/2 after:w-2 after:-translate-x-1/2 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden aria-[orientation=horizontal]:h-px aria-[orientation=horizontal]:w-full aria-[orientation=horizontal]:after:left-0 aria-[orientation=horizontal]:after:h-1 aria-[orientation=horizontal]:after:w-full aria-[orientation=horizontal]:after:translate-x-0 aria-[orientation=horizontal]:after:-translate-y-1/2 [&[aria-orientation=horizontal]>div]:rotate-90",
         collapsed &&
