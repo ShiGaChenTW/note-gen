@@ -173,3 +173,121 @@ describe('V3 style lint (RPT-2026-009)', () => {
     expect(show(scan(new RegExp(`${VARIANTS}max-w-\\[\\d+px\\]`, 'g')))).toEqual([])
   })
 })
+
+// ALMNC-122.5：CSS token 命名禁則。Tailwind v4 的 @theme 用 --color-*、--shadow-*、--radius-*、--font-*、--text-*、--ease-*…
+// 這些命名空間產生 utility；自訂 token 若同名，容易在 @theme 裡寫成 --shadow-x: var(--shadow-x) 而循環失效，或悄悄蓋掉 Tailwind 預設。
+// - 規則 1：@theme 以外（:root、[data-ui] 等）定義的 token 不得用 Tailwind 命名空間；改用 fork 前綴（--sh-*、--r-*、--motion-*、--typeface-*、--hue-*）。
+// - 規則 2：任何 token 不得自我引用，也不得互相引用成環。
+// - 規則 3：@theme 區塊裡的 token 是刻意註冊給 Tailwind 用的（例如 --color-brand 讓 bg-brand 可用），不受規則 1 限制；
+//   但若和 Tailwind 預設同名（等於覆寫預設），要列進 THEME_OVERRIDE_ALLOWLIST 並寫明理由。
+const TOKEN_CSS = ['app/fork-theme.css', 'app/fork-tokens.css', 'app/globals.css']
+const TW_NAMESPACES = [
+  'color', 'font', 'font-weight', 'text', 'text-shadow', 'tracking', 'leading', 'breakpoint', 'container', 'spacing',
+  'radius', 'shadow', 'inset-shadow', 'drop-shadow', 'blur', 'perspective', 'aspect', 'ease', 'animate', 'default',
+]
+const TW_NAMESPACE = new RegExp(`^--(?:${TW_NAMESPACES.join('|')})(?:-|$)`)
+
+/** @theme 以外仍可使用命名空間的名稱（上游／shadcn 既有慣例）。每一筆寫明理由，且必須仍對得到定義。 */
+const ROOT_NAMESPACE_ALLOWLIST: Array<{ name: string, reason: string }> = [
+  { name: '--radius', reason: 'shadcn 基底圓角，@theme 的 --radius-sm／md／lg… 由它計算。Tailwind 的同名 --radius 只在 deprecated 的 @theme default inline reference，utility 寫死值、不讀 :root。' },
+  { name: '--shadow', reason: '上游 globals.css 的 HSL 色值三元組（image-editor.css 用 hsl(var(--shadow) / 12%)）。Tailwind 的同名 --shadow 同樣是 inline reference，不讀 :root。' },
+]
+
+/** @theme 裡刻意覆寫 Tailwind 預設的 token。新的覆寫要先確認是刻意的，再加進來。 */
+const THEME_OVERRIDE_ALLOWLIST: Array<{ pattern: RegExp, reason: string }> = [
+  { pattern: /^--radius-(?:sm|md|lg|xl|2xl|3xl|4xl)$/, reason: 'shadcn：rounded-* 依 --radius 縮放' },
+  { pattern: /^--font-(?:sans|mono)$/, reason: '介面字型與等寬字型（--notegen-app-font-family、--typeface-code）' },
+  { pattern: /^--ease-(?:out|in-out)$/, reason: '動態曲線（設計簡報 §3.5，--motion-ease-*）' },
+  { pattern: /^--color-(?:orange|amber|yellow|lime|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink)-\d+$/, reason: '單色原則：V3 下具名彩色改成暖灰（--hue-*）' },
+]
+
+interface TokenDecl { file: string, line: number, name: string, value: string, inTheme: boolean }
+
+/** 讀出 CSS 裡所有自訂屬性的宣告，並標記是否在 @theme 區塊內（含巢狀）。 */
+function parseTokens(file: string): TokenDecl[] {
+  const raw = readFileSync(join(SRC, file), 'utf8')
+  const text = raw.replace(/\/\*[\s\S]*?\*\//g, comment => comment.replace(/[^\n]/g, ' '))
+  const decls: TokenDecl[] = []
+  const stack: boolean[] = []
+  let start = 0
+  const statement = (end: number) => {
+    const chunk = text.slice(start, end)
+    const match = /^(\s*)(--[\w-]+)\s*:([\s\S]*)$/.exec(chunk)
+    if (!match) return
+    const offset = start + match[1].length
+    decls.push({ file, line: text.slice(0, offset).split('\n').length, name: match[2], value: match[3].trim(), inTheme: stack.at(-1) ?? false })
+  }
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]
+    if (char === ';') {
+      statement(i)
+      start = i + 1
+    } else if (char === '{') {
+      const prelude = text.slice(start, i).trim()
+      stack.push((stack.at(-1) ?? false) || prelude.startsWith('@theme'))
+      start = i + 1
+    } else if (char === '}') {
+      statement(i)
+      stack.pop()
+      start = i + 1
+    }
+  }
+  return decls
+}
+
+const TOKENS = TOKEN_CSS.flatMap(parseTokens)
+const where = (decl: TokenDecl) => `${decl.file}:${decl.line}  ${decl.name}`
+const references = (value: string) => [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map(match => match[1])
+
+describe('CSS token naming (ALMNC-122.5)', () => {
+  it('parses the token files (@theme and :root declarations)', () => {
+    expect(TOKENS.filter(decl => decl.inTheme).length).toBeGreaterThan(50)
+    expect(TOKENS.filter(decl => !decl.inTheme).length).toBeGreaterThan(100)
+    expect(TOKENS.find(decl => decl.name === '--shadow-dialog')?.inTheme).toBe(true)
+    expect(TOKENS.find(decl => decl.name === '--sh-dialog')?.inTheme).toBe(false)
+  })
+
+  it('rule 1: tokens outside @theme do not use Tailwind namespaces (--color-*, --shadow-*, --font-*…)', () => {
+    const allowed = new Set(ROOT_NAMESPACE_ALLOWLIST.map(entry => entry.name))
+    const hits = TOKENS.filter(decl => !decl.inTheme && TW_NAMESPACE.test(decl.name) && !allowed.has(decl.name))
+    expect(hits.map(where)).toEqual([])
+    for (const entry of ROOT_NAMESPACE_ALLOWLIST) {
+      expect(TOKENS.some(decl => !decl.inTheme && decl.name === entry.name), entry.name).toBe(true)
+    }
+  })
+
+  it('rule 2: no token references itself, directly or through a cycle', () => {
+    expect(TOKENS.filter(decl => references(decl.value).includes(decl.name)).map(where)).toEqual([])
+    const graph = new Map<string, Set<string>>()
+    for (const decl of TOKENS) {
+      const edges = graph.get(decl.name) ?? new Set<string>()
+      for (const ref of references(decl.value)) edges.add(ref)
+      graph.set(decl.name, edges)
+    }
+    const cycles: string[] = []
+    const state = new Map<string, 'visiting' | 'done'>()
+    const visit = (name: string, path: string[]) => {
+      if (state.get(name) === 'done') return
+      if (state.get(name) === 'visiting') {
+        cycles.push([...path.slice(path.indexOf(name)), name].join(' → '))
+        return
+      }
+      state.set(name, 'visiting')
+      for (const next of graph.get(name) ?? []) visit(next, [...path, name])
+      state.set(name, 'done')
+    }
+    for (const name of graph.keys()) visit(name, [])
+    expect(cycles).toEqual([])
+  })
+
+  it('rule 3: @theme tokens that override a Tailwind default are allow-listed', () => {
+    const defaults = readFileSync(join(SRC, '../node_modules/tailwindcss/theme.css'), 'utf8')
+    const defaultNames = new Set([...defaults.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map(match => match[1]))
+    expect(defaultNames.has('--shadow-sm')).toBe(true)
+    const overrides = TOKENS.filter(decl => decl.inTheme && defaultNames.has(decl.name))
+    expect(overrides.filter(decl => !THEME_OVERRIDE_ALLOWLIST.some(entry => entry.pattern.test(decl.name))).map(where)).toEqual([])
+    for (const entry of THEME_OVERRIDE_ALLOWLIST) {
+      expect(overrides.some(decl => entry.pattern.test(decl.name)), String(entry.pattern)).toBe(true)
+    }
+  })
+})
