@@ -9,8 +9,12 @@ export const V3_LEFT_MAX_PX = 400
 // 只在版面窄於 880px 時才把側欄上限往下壓（最低不低於 V3_LEFT_MIN_PX）。
 export const V3_MAIN_MIN_PX = 480
 
-/** 依版面寬度算出 V3 側欄實際可拉到的最寬值：保留右欄最小寬度，結果夾在 200–400px。 */
-export function v3LeftMaxPx(groupWidth: number): number {
+/**
+ * 依版面寬度算出 V3 側欄實際可拉到的最寬值：保留右欄最小寬度，結果夾在 200–400px。
+ * othersMinPx 是中、右面板依百分比 minSize 換算的最小總寬；比 V3_MAIN_MIN_PX 大時以它為準（函式庫不會讓側欄擠掉它們）。
+ */
+export function v3LeftMaxPx(groupWidth: number, othersMinPx = 0): number {
   if (!Number.isFinite(groupWidth) || groupWidth <= 0) return V3_LEFT_MAX_PX
-  return Math.round(Math.min(V3_LEFT_MAX_PX, Math.max(V3_LEFT_MIN_PX, groupWidth - V3_MAIN_MIN_PX)))
+  const reserved = Math.max(V3_MAIN_MIN_PX, Number.isFinite(othersMinPx) ? othersMinPx : 0)
+  return Math.round(Math.min(V3_LEFT_MAX_PX, Math.max(V3_LEFT_MIN_PX, groupWidth - reserved)))
 }

@@ -81,6 +81,13 @@ describe('handleSeparatorPxKeyDown', () => {
 })
 
 describe('v3LeftMaxPx：右欄主內容保底寬度', () => {
+  it('中、右面板的百分比最小寬度比 480px 大時以它為準（760px 時 552px → 208px）', () => {
+    expect(v3LeftMaxPx(760, 552)).toBe(208)
+    expect(v3LeftMaxPx(760, 300)).toBe(280)
+    expect(v3LeftMaxPx(1360, 680)).toBe(V3_LEFT_MAX_PX)
+    expect(v3LeftMaxPx(600, 552)).toBe(V3_LEFT_MIN_PX)
+  })
+
   it('寬視窗時上限是 400px', () => {
     expect(v3LeftMaxPx(1360)).toBe(V3_LEFT_MAX_PX)
     expect(v3LeftMaxPx(V3_LEFT_MAX_PX + V3_MAIN_MIN_PX)).toBe(V3_LEFT_MAX_PX)

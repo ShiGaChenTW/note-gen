@@ -71,13 +71,16 @@ test('窄視窗時側欄上限往下壓，右欄至少留 480px；視窗造成�
 
   // 視窗縮窄：側欄被壓窄（不超過 760 - 480 = 280px），但存的寬度仍是使用者選的 400px
   await page.setViewportSize({ width: 760, height: 860 })
-  await expect(separator).toHaveAttribute('aria-valuemax', '280')
-  await expect.poll(async () => Number(await separator.getAttribute('aria-valuenow'))).toBeLessThanOrEqual(280)
+  // 上限＝視窗寬扣掉右欄保底（480px）與中、右面板百分比最小寬度中較大者；760px 時約 208px，不會超過 280px
+  await expect.poll(async () => Number(await separator.getAttribute('aria-valuemax'))).toBeLessThanOrEqual(280)
+  const max = await separator.getAttribute('aria-valuemax')
+  expect(Number(max)).toBeGreaterThanOrEqual(200)
+  await expect.poll(async () => Number(await separator.getAttribute('aria-valuenow'))).toBeLessThanOrEqual(Number(max))
   expect(await storedWidth(page)).toBe('400')
-  // 窄視窗下 End 只到 280px
+  // 窄視窗下 End 到得了 aria-valuemax，而且就停在那裡
   await page.keyboard.press('End')
-  await expect(separator).toHaveAttribute('aria-valuenow', '280')
-  await expect.poll(() => storedWidth(page)).toBe('280')
+  await expect(separator).toHaveAttribute('aria-valuenow', max!)
+  await expect.poll(() => storedWidth(page)).toBe(max)
   const box = await separator.boundingBox()
   expect(760 - (box!.x + box!.width)).toBeGreaterThanOrEqual(479)
 
@@ -94,6 +97,6 @@ test('窄視窗時側欄上限往下壓，右欄至少留 480px；視窗造成�
   await page.mouse.down()
   await page.mouse.move(after!.x - 40, 400, { steps: 5 })
   await page.mouse.up()
-  await expect.poll(async () => Number(await storedWidth(page))).toBeLessThan(260)
+  await expect.poll(async () => Number(await storedWidth(page))).toBeLessThanOrEqual(Number(max))
   await expect.poll(async () => Number(await storedWidth(page))).toBeGreaterThanOrEqual(200)
 })

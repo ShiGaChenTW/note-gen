@@ -165,7 +165,6 @@ function ResizableWrapper() {
   
   const calculateMinSizes = () => {
     const windowWidth = window.innerWidth
-    setV3LeftMax(v3LeftMaxPx(containerRef.current?.clientWidth || windowWidth))
     const preferredSizes = {
       left: Math.min(Math.max(12, (MIN_LEFT_SIDEBAR_WIDTH_PX / windowWidth) * 100), 40),
       center: Math.min(Math.max(25, (MIN_EDITOR_WIDTH_PX / windowWidth) * 100), 50),
@@ -181,6 +180,10 @@ function ResizableWrapper() {
     setMinLeftSidebarSize(preferredSizes.left * (leftSidebarVisible ? scale : 1))
     setMinEditorSize(preferredSizes.center * (centerPanelVisible ? scale : 1))
     setMinRightSidebarSize(preferredSizes.right * (rightSidebarVisible ? scale : 1))
+    // ALMNC-122.3：中、右面板的最小寬度是百分比，函式庫不讓側欄擠掉它們；上限要一起算進去，aria-valuemax 與 End 才是真的到得了的寬度。
+    const groupWidth = containerRef.current?.clientWidth || windowWidth
+    const othersMinPercent = (centerPanelVisible ? preferredSizes.center * scale : 0) + (rightSidebarVisible ? preferredSizes.right * scale : 0)
+    setV3LeftMax(v3LeftMaxPx(groupWidth, Math.ceil(groupWidth * othersMinPercent / 100)))
   }
 
   // 初始化侧边栏状态
