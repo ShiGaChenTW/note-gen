@@ -306,6 +306,8 @@ export const ALWAYS_SYNC_EXCLUDED_FIELDS: string[] = [
   'einkReadLater',
   // Fork（almanac ALMNC-47）：今日簡報的回顧卡出現紀錄與知識報告送出紀錄
   'einkBriefingLog',
+  // Fork（almanac ALMNC-121）：Artifact Server 位址指向這台電腦上的服務，各台分開（API 金鑰在鑰匙圈，本來就不進 store.json）。
+  'artifactServerSettings',
   // Fork（almanac ALMNC-85.2）：V3 同步開關、首次同步狀態、主力裝置的本機請求與快取都是裝置層級（設計 M9、M10、1.8）。
   'almanacV3Sync',
   'almanacV3SyncFirstCompletedAt',

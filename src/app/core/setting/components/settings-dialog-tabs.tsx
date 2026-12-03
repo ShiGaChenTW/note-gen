@@ -24,6 +24,7 @@ import SyncPage from '../sync/page'
 import DailySettingPage from '../daily/page'
 import TrashSettingPage from '../trash/page'
 import EinkSettingPage from '../eink/page'
+import ArtifactServerSettingPage from '../artifact-server/page'
 import BackupPage from '../backup/page'
 import TemplatePage from '../template/page'
 import WebSearchSettingPage from '../webSearch/page'
@@ -43,6 +44,7 @@ const settingPages: Record<BuiltinSettingSection, ComponentType> = {
   daily: DailySettingPage,
   trash: TrashSettingPage,
   eink: EinkSettingPage,
+  artifactServer: ArtifactServerSettingPage,
   imageHosting: ImageHostingPage,
   ai: AiPage,
   webSearch: WebSearchSettingPage,

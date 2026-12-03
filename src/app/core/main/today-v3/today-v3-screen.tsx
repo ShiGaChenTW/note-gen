@@ -33,6 +33,7 @@ import { useTodayActions } from '../today/use-today-actions'
 import { TodayComposer } from './composer'
 import { useDigestLabels } from './journal-digest-service'
 import { useOverviewData, type OverviewData } from './use-overview-data'
+import { ArtifactReviewSection } from './artifact-review-section'
 
 const LINK = 'inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-(--r-kbd) text-ui-compact font-normal text-muted-ink outline-none hover:text-ink focus-visible:ring-1 focus-visible:ring-ring/65'
 const BOX = 'rounded-(--r-md) border border-line bg-bg'
@@ -384,6 +385,8 @@ export function TodayV3Screen() {
           <Digest data={data} openNote={openNote} />
           <Tasks data={data} busy={busy} toggleTask={toggleTask} />
           <Status data={data} />
+          {/* Fork（almanac ALMNC-121）：Artifact Server 的審閱清單；沒設定時不畫。 */}
+          <ArtifactReviewSection />
           {/* Fork（almanac ALMNC-110.1）：可自訂區塊，實驗旗標關閉時不畫。 */}
           <UiSlot id="overview-below-status" labelClassName="px-1" />
         </div>

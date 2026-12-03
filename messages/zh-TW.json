@@ -4776,6 +4776,48 @@
         "keptToast": "已保留「{title}」",
         "agentBadge": "夥伴"
       }
+    },
+    "artifactServer": {
+      "title": "Artifact Server",
+      "desc": "連到這台電腦上已在執行的 Artifact Server，在總覽列出有未解決留言串或最近 7 天有新版本的 Artifact，點一下用獨立視窗開審閱頁。Almanac 不會啟動、停止或修改 Artifact Server；這些設定只存在這台電腦。",
+      "sections": {
+        "connection": "連線",
+        "status": "狀態"
+      },
+      "address": {
+        "title": "位址",
+        "desc": "Artifact Server 的網址，本機預設是 http://127.0.0.1:8792。",
+        "invalid": "請輸入 http:// 或 https:// 開頭的網址，不要帶帳密、? 或 #。"
+      },
+      "apiKey": {
+        "title": "API 金鑰",
+        "howTo": "在 Artifact Server 的「設定 › API 金鑰」建立一把金鑰，權限只勾「讀取 Artifact」，再貼到這裡。金鑰存在系統鑰匙圈，不會寫進設定檔，也不會跟著設定同步。",
+        "saved": "已存在系統鑰匙圈。要換新的就貼上後按儲存。",
+        "missing": "還沒設定。",
+        "placeholder": "貼上 API 金鑰",
+        "replacePlaceholder": "貼上新的金鑰以取代",
+        "invalid": "金鑰格式不對：只能有英數字與 . _ ~ -。",
+        "storageError": "讀不到系統鑰匙圈，請允許 Almanac 存取鑰匙圈後重新打開設定。",
+        "remove": "移除金鑰",
+        "removed": "已從系統鑰匙圈移除 API 金鑰"
+      },
+      "save": "儲存",
+      "saved": "已儲存 Artifact Server 設定",
+      "saveFailed": "沒有儲存",
+      "saveFailedReason": {
+        "invalidUrl": "位址格式不對。",
+        "invalidKey": "API 金鑰格式不對。",
+        "storage": "寫不進系統鑰匙圈或設定檔。"
+      },
+      "status": {
+        "title": "連線狀態",
+        "test": "測試連線",
+        "notConfigured": "填好位址與 API 金鑰並儲存後，總覽才會出現「Artifact 審閱」。",
+        "idle": "還沒測試。",
+        "checking": "連線中…",
+        "ok": "連線正常：{count, plural, =0 {目前沒有要審閱的 Artifact} other {# 個 Artifact 有未解決留言串或新版本}}。",
+        "error": "{title}：{hint}"
+      }
     }
   },
   "bases": {
@@ -11174,6 +11216,55 @@
       "title": "入門指南",
       "description": "練習記錄和整理筆記，或調整工作區、對話模型、知識庫和同步方式。",
       "action": "開啟指南"
+    }
+  },
+  "artifactServer": {
+    "openSettings": "開啟 Artifact Server 設定",
+    "review": {
+      "label": "Artifact 審閱",
+      "refresh": "重新整理",
+      "loading": "讀取中…",
+      "empty": "沒有未解決的留言串，最近 7 天也沒有新版本。",
+      "total": "共 {count} 則未解決",
+      "openThreads": "{count} 則未解決留言串",
+      "newVersion": "新版本 v{number}（{when}）",
+      "openLabel": "開啟「{name}」的審閱頁",
+      "windowTitle": "審閱：{name}",
+      "openFailed": "打不開審閱頁：{reason}"
+    },
+    "errors": {
+      "unreachable": {
+        "title": "連不上 Artifact Server",
+        "hint": "確認服務有在執行、位址正確（目前是 {url}）。"
+      },
+      "timeout": {
+        "title": "Artifact Server 回應逾時",
+        "hint": "服務可能正在忙，稍後按「重新整理」再試。"
+      },
+      "unauthorized": {
+        "title": "API 金鑰無效",
+        "hint": "金鑰可能過期、被撤銷或貼錯了，到設定貼上新的金鑰。"
+      },
+      "forbidden": {
+        "title": "API 金鑰權限不足",
+        "hint": "這把金鑰需要「讀取 Artifact」權限，到 Artifact Server 重新建立一把。"
+      },
+      "server": {
+        "title": "Artifact Server 回傳錯誤",
+        "hint": "回應狀態 {status}。稍後再試，或查看 Artifact Server 的紀錄。"
+      },
+      "invalidResponse": {
+        "title": "Artifact Server 的回應看不懂",
+        "hint": "確認位址指向 Artifact Server（目前是 {url}），或更新 Artifact Server。"
+      },
+      "storage": {
+        "title": "讀不到系統鑰匙圈",
+        "hint": "允許 Almanac 存取鑰匙圈後再試一次。"
+      },
+      "window": {
+        "title": "審閱視窗開不起來",
+        "hint": "稍後再試一次。"
+      }
     }
   }
 }

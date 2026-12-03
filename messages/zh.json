@@ -4710,6 +4710,48 @@
         "keptToast": "已保留“{title}”",
         "agentBadge": "伙伴"
       }
+    },
+    "artifactServer": {
+      "title": "Artifact Server",
+      "desc": "连接到这台电脑上已在运行的 Artifact Server，在总览列出有未解决留言串或最近 7 天有新版本的 Artifact，点一下用独立窗口打开审阅页。Almanac 不会启动、停止或修改 Artifact Server；这些设置只保存在这台电脑。",
+      "sections": {
+        "connection": "连接",
+        "status": "状态"
+      },
+      "address": {
+        "title": "地址",
+        "desc": "Artifact Server 的网址，本机默认是 http://127.0.0.1:8792。",
+        "invalid": "请输入 http:// 或 https:// 开头的网址，不要带账号密码、? 或 #。"
+      },
+      "apiKey": {
+        "title": "API 密钥",
+        "howTo": "在 Artifact Server 的“设置 › API 密钥”创建一把密钥，权限只勾“读取 Artifact”，再粘贴到这里。密钥保存在系统钥匙串，不会写进设置文件，也不会随设置同步。",
+        "saved": "已保存在系统钥匙串。要换新的就粘贴后点保存。",
+        "missing": "还没设置。",
+        "placeholder": "粘贴 API 密钥",
+        "replacePlaceholder": "粘贴新的密钥以替换",
+        "invalid": "密钥格式不对：只能有英文数字与 . _ ~ -。",
+        "storageError": "读不到系统钥匙串，请允许 Almanac 访问钥匙串后重新打开设置。",
+        "remove": "移除密钥",
+        "removed": "已从系统钥匙串移除 API 密钥"
+      },
+      "save": "保存",
+      "saved": "已保存 Artifact Server 设置",
+      "saveFailed": "没有保存",
+      "saveFailedReason": {
+        "invalidUrl": "地址格式不对。",
+        "invalidKey": "API 密钥格式不对。",
+        "storage": "写不进系统钥匙串或设置文件。"
+      },
+      "status": {
+        "title": "连接状态",
+        "test": "测试连接",
+        "notConfigured": "填好地址与 API 密钥并保存后，总览才会出现“Artifact 审阅”。",
+        "idle": "还没测试。",
+        "checking": "连接中…",
+        "ok": "连接正常：{count, plural, =0 {目前没有要审阅的 Artifact} other {# 个 Artifact 有未解决留言串或新版本}}。",
+        "error": "{title}：{hint}"
+      }
     }
   },
   "bases": {
@@ -11108,6 +11150,55 @@
       "title": "入门指南",
       "description": "练习记录和整理笔记，或调整工作区、对话模型、知识库和同步方式。",
       "action": "打开指南"
+    }
+  },
+  "artifactServer": {
+    "openSettings": "打开 Artifact Server 设置",
+    "review": {
+      "label": "Artifact 审阅",
+      "refresh": "刷新",
+      "loading": "读取中…",
+      "empty": "没有未解决的留言串，最近 7 天也没有新版本。",
+      "total": "共 {count} 条未解决",
+      "openThreads": "{count} 条未解决留言串",
+      "newVersion": "新版本 v{number}（{when}）",
+      "openLabel": "打开“{name}”的审阅页",
+      "windowTitle": "审阅：{name}",
+      "openFailed": "打不开审阅页：{reason}"
+    },
+    "errors": {
+      "unreachable": {
+        "title": "连不上 Artifact Server",
+        "hint": "确认服务正在运行、地址正确（目前是 {url}）。"
+      },
+      "timeout": {
+        "title": "Artifact Server 响应超时",
+        "hint": "服务可能正忙，稍后点“刷新”再试。"
+      },
+      "unauthorized": {
+        "title": "API 密钥无效",
+        "hint": "密钥可能过期、被撤销或粘贴错了，到设置粘贴新的密钥。"
+      },
+      "forbidden": {
+        "title": "API 密钥权限不足",
+        "hint": "这把密钥需要“读取 Artifact”权限，到 Artifact Server 重新创建一把。"
+      },
+      "server": {
+        "title": "Artifact Server 返回错误",
+        "hint": "响应状态 {status}。稍后再试，或查看 Artifact Server 的日志。"
+      },
+      "invalidResponse": {
+        "title": "Artifact Server 的响应看不懂",
+        "hint": "确认地址指向 Artifact Server（目前是 {url}），或更新 Artifact Server。"
+      },
+      "storage": {
+        "title": "读不到系统钥匙串",
+        "hint": "允许 Almanac 访问钥匙串后再试一次。"
+      },
+      "window": {
+        "title": "审阅窗口打不开",
+        "hint": "稍后再试一次。"
+      }
     }
   }
 }
