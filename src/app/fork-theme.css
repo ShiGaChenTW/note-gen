@@ -313,7 +313,7 @@
 
 /* ALMNC-120 S1：設計規範 v1.1 的共用 token（亮暗共用，排在淺色區塊之後、蓋過上面的舊圓角）。
    圓角三級：浮層 12、控制項 6、小元件 4。舊名先做成別名，元件之後再逐片改用新名：
-   --r-kbd → --r-sm、--r／--r-row → --r-ctl、--r-md → --r-panel。 */
+   --r-kbd → --r-sm、--r／--r-row → --r-ctl、--r-md → --r-ctl（舊卡片維持 6px，浮層改用 --r-panel 由 S6／S7 處理）。 */
 :root:where([data-ui="v3"]) {
   --r-sm: 4px;      /* 核取框、分段控制內的選項、App 標記、kbd */
   --r-ctl: 6px;     /* 按鈕、列、輸入框、月曆日、夥伴方塊 */
@@ -321,7 +321,7 @@
   --r-kbd: var(--r-sm);
   --r: var(--r-ctl);
   --r-row: var(--r-ctl);
-  --r-md: var(--r-panel);
+  --r-md: var(--r-ctl);  /* PM：舊卡片類先維持 6px，避免範圍外畫面一次變 12；浮層由後續切片改用 --r-panel */
 
   /* 間距：4／8 基準格 */
   --s1: 4px;

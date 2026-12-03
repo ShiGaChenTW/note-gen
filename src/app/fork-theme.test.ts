@@ -154,7 +154,7 @@ describe('fork-theme v5 tokens', () => {
     expect(effective('r-kbd')).toBe('var(--r-sm)')
     expect(effective('r')).toBe('var(--r-ctl)')
     expect(effective('r-row')).toBe('var(--r-ctl)')
-    expect(effective('r-md')).toBe('var(--r-panel)')
+    expect(effective('r-md')).toBe('var(--r-ctl)')
     expect(['s1', 's2', 's3', 's4', 's5', 's6', 's7'].map(effective)).toEqual(['4px', '8px', '12px', '16px', '24px', '32px', '48px'])
     // 深色區塊不另定圓角，亮暗共用
     expect(block('.dark')).not.toMatch(/--r(?:-[a-z]+)?:/)
