@@ -85,8 +85,7 @@ test('窄視窗時側欄上限往下壓，右欄至少留 480px；視窗造成�
   expect(760 - (box!.x + box!.width)).toBeGreaterThanOrEqual(479)
 
   // 拖曳也受同一個上限限制
-  // 從分隔線左側（側欄那邊）按下：首頁覆蓋層（z-30）蓋在分隔線右側的感應區上，函式庫會擋掉從那邊開始的拖曳
-  await page.mouse.move(box!.x - 2, 400)
+  await page.mouse.move(box!.x + box!.width / 2, 400)
   await page.mouse.down()
   await page.mouse.move(box!.x + 200, 400, { steps: 5 })
   await page.mouse.up()
@@ -94,10 +93,38 @@ test('窄視窗時側欄上限往下壓，右欄至少留 480px；視窗造成�
   expect(760 - (after!.x + after!.width)).toBeGreaterThanOrEqual(479)
 
   // 往左拖是使用者操作，寬度要存
-  await page.mouse.move(after!.x - 2, 400)
+  await page.mouse.move(after!.x + after!.width / 2, 400)
   await page.mouse.down()
   await page.mouse.move(after!.x - 40, 400, { steps: 5 })
   await page.mouse.up()
   await expect.poll(async () => Number(await storedWidth(page))).toBeLessThanOrEqual(Number(max))
   await expect.poll(async () => Number(await storedWidth(page))).toBeGreaterThanOrEqual(200)
 })
+
+// Fork（almanac ALMNC-122.13）：首頁覆蓋層（z-30）不擋分隔線；從分隔線右側（覆蓋層那邊）按下也能拖。
+for (const width of [1360, 760]) {
+  test(`首頁時從分隔線右側開始拖曳也能調寬（${width}px）`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 860 })
+    await expect(page.getByTestId('overview')).toBeVisible()
+    const separator = sidebarSeparator(page)
+    await expect(separator).toBeVisible()
+    await separator.focus()
+    await page.keyboard.press('End')
+    const max = Number(await separator.getAttribute('aria-valuemax'))
+    await expect(separator).toHaveAttribute('aria-valuenow', String(max))
+    const box = (await separator.boundingBox())!
+    // 分隔線本身就在最上層，點得到的是它而不是覆蓋層
+    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.getAttribute('aria-label') ?? null, [box.x + box.width / 2, 400])
+    expect(hit).toBe('調整側欄寬度')
+
+    await page.mouse.move(box.x + box.width + 1, 400)
+    await page.mouse.down()
+    await page.mouse.move(box.x - 40, 400, { steps: 5 })
+    await page.mouse.up()
+    // 往左拖 40px 以上：寬度變窄，但不低於 200px（760px 時上限 208px，只能拖到 200px）
+    const expected = Math.max(200, max - 40)
+    await expect.poll(async () => Number(await separator.getAttribute('aria-valuenow'))).toBeLessThanOrEqual(expected + 1)
+    await expect.poll(async () => Number(await storedWidth(page))).toBeLessThanOrEqual(expected + 1)
+    expect(Number(await storedWidth(page))).toBeGreaterThanOrEqual(200)
+  })
+}

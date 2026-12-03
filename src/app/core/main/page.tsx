@@ -332,7 +332,9 @@ function ResizableWrapper() {
         collapsed={isLeftHandleCollapsed}
         expandDirection="right"
         // Fork（almanac ALMNC-120.3）：V3 側欄與右欄之間只有一條 1px 分隔線，拖曳範圍是透明的 4px。
-        className={cn(isV3 && 'bg-line after:w-1', !shouldShowLeftHandle && 'hidden')}
+        // Fork（almanac ALMNC-122.13）：疊在全頁覆蓋層（z-30）之上；react-resizable-panels 依疊層判斷，
+        // 游標下有更高層的元素就不開始拖曳，原本分隔線右側的感應區被首頁覆蓋層擋住。低於 z-40 的浮動視窗。
+        className={cn(isV3 && 'z-[31] bg-line after:w-1', !shouldShowLeftHandle && 'hidden')}
         onClick={isLeftHandleCollapsed ? revealLeftPanel : undefined}
         // Fork（almanac ALMNC-122.3）：V3 分隔線可用鍵盤調寬（左右鍵 16px、Shift 48px、Home／End 到最窄／最寬），aria 值以 px 表示。
         aria-label={isV3 ? (isLeftHandleCollapsed ? '展開側欄' : '調整側欄寬度') : undefined}
