@@ -54,6 +54,8 @@ describe('backlinks panel', () => {
       expect(Object.keys(locale.backlinks)).toEqual([
         'title', 'linked', 'outgoing', 'empty', 'indexing', 'notMarkdown', 'unresolved',
         'unlinked', 'scan', 'scanning', 'linkOne', 'linkAll', 'unlinkedEmpty', 'linkDone', 'linkFailed',
+        // ALMNC-122.1：讀取失敗與重試
+        'loadFailed', 'retry', 'scanFailed',
       ])
       expect(Object.values(locale.backlinks).every(value => value.trim().length > 0)).toBe(true)
       const namespaces = Object.keys(locale)
@@ -88,6 +90,38 @@ describe('backlinks panel', () => {
     expect(details.open).toBe(true)
     details.open = false
     expect(details.open).toBe(false)
+  })
+
+  it('ALMNC-122.1 空資料：連結到這篇與本篇連出整段不渲染，只留一句說明', async () => {
+    ready([['Target.md', ''], ['Other.md', '']])
+    await render()
+    expect(container.querySelector('section')).toBeNull()
+    expect(container.querySelector('h2')).toBeNull()
+    expect([...container.querySelectorAll('summary')].map(item => item.textContent?.trim())).toEqual([messages.backlinks.unlinked])
+    expect(container.textContent).toContain(messages.backlinks.empty)
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('ALMNC-122.1 只有一側有資料時，只渲染有資料的那一段，不出現整頁空狀態', async () => {
+    ready([['Target.md', '[[Other]]'], ['Other.md', '']])
+    await render()
+    expect(container.querySelector('section')).toBeNull()
+    expect(container.querySelector('summary')?.textContent).toBe(`${messages.backlinks.outgoing} 1`)
+    expect(container.textContent).not.toContain(messages.backlinks.empty)
+  })
+
+  it('ALMNC-122.1 讀取失敗：顯示錯誤與重試，和「沒有連結」區分', async () => {
+    const rescan = vi.fn(async () => {})
+    useVaultIndexStore.getState().setRescan(rescan)
+    useVaultIndexStore.getState().setStatus('error', 'boom')
+    await render()
+    const alert = container.querySelector('[role="alert"]')
+    expect(alert?.textContent).toContain(messages.backlinks.loadFailed)
+    expect(container.textContent).not.toContain(messages.backlinks.empty)
+    expect(container.textContent).not.toContain(messages.backlinks.indexing)
+    const retry = [...alert!.querySelectorAll('button')].find(button => button.textContent === messages.backlinks.retry)!
+    await act(async () => retry.click())
+    expect(rescan).toHaveBeenCalledTimes(1)
   })
 
   it('reveals the source before activating it and reacts to index and active-file changes', async () => {

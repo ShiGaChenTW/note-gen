@@ -416,7 +416,7 @@
     "title": "Backlinks",
     "linked": "Links to this note",
     "outgoing": "Outgoing links",
-    "empty": "No notes link to this note yet",
+    "empty": "This note has no links yet",
     "indexing": "Indexing…",
     "notMarkdown": "Open a Markdown note to view links",
     "unresolved": "Not created yet",
@@ -427,7 +427,10 @@
     "linkAll": "Link all",
     "unlinkedEmpty": "No unlinked mentions",
     "linkDone": "Converted to a link",
-    "linkFailed": "Linking failed, the file was restored"
+    "linkFailed": "Linking failed, the file was restored",
+    "loadFailed": "Failed to load links",
+    "retry": "Retry",
+    "scanFailed": "Failed to scan unlinked mentions"
   },
   "properties": {
     "edit": "Edit",
@@ -481,7 +484,9 @@
     "indexing": "Indexing…",
     "notMarkdown": "Open a Markdown note to view its local graph",
     "unresolved": "Not created yet",
-    "truncated": "Too many nodes; showing the first {count}. Switch back to 1 level"
+    "truncated": "Too many nodes; showing the first {count}. Switch back to 1 level",
+    "loadFailed": "Failed to load links",
+    "retry": "Retry"
   },
   "settings": {
     "defaultModels": {

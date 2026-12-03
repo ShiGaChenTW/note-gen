@@ -416,7 +416,7 @@
     "title": "反向链接",
     "linked": "链接到这篇",
     "outgoing": "本篇连出",
-    "empty": "还没有笔记链接到这篇",
+    "empty": "这篇笔记还没有链接",
     "indexing": "索引中…",
     "notMarkdown": "请打开 Markdown 笔记以查看链接",
     "unresolved": "尚未创建",
@@ -427,7 +427,10 @@
     "linkAll": "全部链接",
     "unlinkedEmpty": "没有未链接的提及",
     "linkDone": "已转成链接",
-    "linkFailed": "转成链接失败，文件已还原"
+    "linkFailed": "转成链接失败，文件已还原",
+    "loadFailed": "读取链接失败",
+    "retry": "重试",
+    "scanFailed": "扫描未链接提及失败"
   },
   "properties": {
     "edit": "编辑",
@@ -481,7 +484,9 @@
     "indexing": "索引中…",
     "notMarkdown": "打开 Markdown 笔记以查看关联图",
     "unresolved": "尚未创建",
-    "truncated": "节点太多，只显示前 {count} 个；请切回 1 层"
+    "truncated": "节点太多，只显示前 {count} 个；请切回 1 层",
+    "loadFailed": "读取链接失败",
+    "retry": "重试"
   },
   "settings": {
     "defaultModels": {

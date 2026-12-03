@@ -10,6 +10,7 @@ import { rewriteNote } from '@/lib/note-rewrite'
 import type { IndexedLink } from '@/lib/vault-index/index-note'
 import type { BacklinkRef } from '@/lib/vault-index/links'
 import { isAbortError, mentionNamesFor, scanUnlinkedMentions, type UnlinkedMentionGroup } from '@/lib/vault-index/unlinked-mentions-scan'
+import { PanelError } from '@/components/v3/panel-error'
 import useArticleStore from '@/stores/article'
 import useVaultIndexStore, { selectBacklinks, selectOutgoingLinks } from '@/stores/vault-index'
 
@@ -52,6 +53,7 @@ function UnlinkedMentions({ path }: { path: string }) {
   const [scanning, setScanning] = useState(false)
   const [scan, setScan] = useState<ScanState | null>(null)
   const [scanRequest, setScanRequest] = useState(0)
+  const [scanError, setScanError] = useState(false)
   const current = scan?.path === path ? scan : null
   const stale = current === null || current.revision !== revision
 
@@ -61,9 +63,14 @@ function UnlinkedMentions({ path }: { path: string }) {
     const state = useVaultIndexStore.getState()
     const controller = new AbortController()
     setScanning(true)
+    setScanError(false)
     scanUnlinkedMentions(path, { notes: state.notes, revision: state.revision, readNote, signal: controller.signal })
       .then(groups => { if (!controller.signal.aborted) setScan({ path, revision: state.revision, groups }) })
-      .catch(error => { if (!isAbortError(error)) console.error('[unlinked-mentions] 掃描失敗：', error) })
+      .catch(error => {
+        if (isAbortError(error)) return
+        console.error('[unlinked-mentions] 掃描失敗：', error)
+        if (!controller.signal.aborted) setScanError(true)
+      })
       .finally(() => { if (!controller.signal.aborted) setScanning(false) })
     return () => controller.abort()
   }, [open, path, scanRequest])
@@ -102,10 +109,11 @@ function UnlinkedMentions({ path }: { path: string }) {
       {open && (
         <div className="mt-2">
           {scanning && <p role="status" className="py-2 text-muted-foreground">{t('scanning')}</p>}
-          {!scanning && current && stale && (
+          {!scanning && scanError && <PanelError message={t('scanFailed')} retryLabel={t('retry')} onRetry={() => setScanRequest(n => n + 1)} />}
+          {!scanning && !scanError && current && stale && (
             <button type="button" onClick={() => setScanRequest(n => n + 1)} className={`mb-2 ${linkButton}`}>{t('scan')}</button>
           )}
-          {!scanning && current && current.groups.length === 0 && <p className="py-2 text-muted-foreground">{t('unlinkedEmpty')}</p>}
+          {!scanning && !scanError && current && current.groups.length === 0 && <p className="py-2 text-muted-foreground">{t('unlinkedEmpty')}</p>}
           {current?.groups.map(group => {
             const folder = folderOf(group.sourcePath)
             return (
@@ -144,6 +152,7 @@ export default function BacklinksPanel() {
   const status = useVaultIndexStore(state => state.status)
   const backlinks = useVaultIndexStore(state => selectBacklinks(state, path))
   const outgoing = useVaultIndexStore(state => selectOutgoingLinks(state, path))
+  const rescan = useVaultIndexStore(state => state.rescan)
   const groups = new Map<string, BacklinkRef[]>()
   for (const link of backlinks) {
     const group = groups.get(link.sourcePath) ?? []
@@ -154,11 +163,12 @@ export default function BacklinksPanel() {
   return (
     <aside aria-label={t('title')} className="h-full overflow-y-auto p-3 text-sm">
       {!/\.md$/i.test(path) ? <p className="py-4 text-muted-foreground">{t('notMarkdown')}</p>
+        : status === 'error' ? <PanelError message={t('loadFailed')} retryLabel={t('retry')} onRetry={rescan ? () => void rescan() : undefined} />
         : status !== 'ready' ? <p role="status" className="py-4 text-muted-foreground">{t('indexing')}</p>
           : <>
-            <section aria-label={t('linked')}>
+            {backlinks.length === 0 && outgoing.length === 0 && <p className="py-4 text-muted-foreground">{t('empty')}</p>}
+            {backlinks.length > 0 && <section aria-label={t('linked')}>
               <h2 className="mb-3 font-semibold">{t('linked')} <span className="text-ink font-medium">{backlinks.length}</span></h2>
-              {backlinks.length === 0 && <p className="py-4 text-muted-foreground">{t('empty')}</p>}
               {[...groups].map(([sourcePath, links]) => {
                 const folder = folderOf(sourcePath)
                 return (
@@ -177,8 +187,8 @@ export default function BacklinksPanel() {
                   </div>
                 )
               })}
-            </section>
-            <details open className="mt-4 border-t pt-3">
+            </section>}
+            {outgoing.length > 0 && <details open className={backlinks.length > 0 ? 'mt-4 border-t pt-3' : ''}>
               <summary className="cursor-pointer font-semibold">{t('outgoing')} <span className="text-ink font-medium">{outgoing.length}</span></summary>
               <ul className="mt-2 grid gap-1">
                 {outgoing.map((link, index) => (
@@ -189,7 +199,7 @@ export default function BacklinksPanel() {
                   </li>
                 ))}
               </ul>
-            </details>
+            </details>}
             <UnlinkedMentions path={path} />
           </>}
     </aside>

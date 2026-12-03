@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import useArticleStore from '@/stores/article'
 import useVaultIndexStore from '@/stores/vault-index'
 import { revealInFileTree } from '@/lib/daily/note-io'
+import { PanelError } from '@/components/v3/panel-error'
 import { buildLocalGraph, layoutLocalGraph, graphFolder, type GraphNode } from '@/lib/vault-index/graph'
 
 export function graphNodeClass(node: GraphNode, centerPath: string): string {
@@ -37,6 +38,7 @@ export default function LocalGraphPanel() {
   const status = useVaultIndexStore(state => state.status)
   const notes = useVaultIndexStore(state => state.notes)
   const revision = useVaultIndexStore(state => state.revision)
+  const rescan = useVaultIndexStore(state => state.rescan)
   const [depth, setDepth] = useState<1 | 2>(1)
   const graph = useMemo(() => buildLocalGraph(path, notes.values(), { depth }), [path, notes, revision, depth])
   const [positioned, setPositioned] = useState<{ graph: typeof graph; positions: Map<string, { x: number; y: number }> } | null>(null)
@@ -56,9 +58,12 @@ export default function LocalGraphPanel() {
     data: { label: node.label, title: node.path ?? node.label + ' — ' + t('unresolved'), className: graphNodeClass(node, path) } })) : []
   const edges = graph.edges.map((edge, i) => ({ ...edge, id: String(i), markerEnd: { type: MarkerType.ArrowClosed } }))
   const truncation = graphTruncationKey(graph.truncated)
+  // ALMNC-122.1：沒有連結時 1 層、2 層都是空圖，深度切換沒有意義，整條工具列不渲染。
+  const hasGraph = /\.md$/i.test(path) && status === 'ready' && graph.edges.length > 0
   return <aside aria-label={t('title')} className="flex h-full min-h-0 flex-col text-sm">
-    <div className="flex gap-1 border-b p-2">{([1, 2] as const).map(value => <Button key={value} size="sm" variant={depth === value ? 'secondary' : 'ghost'} aria-pressed={depth === value} onClick={() => setDepth(value)}>{t(value === 1 ? 'depth1' : 'depth2')}</Button>)}</div>
+    {hasGraph && <div className="flex gap-1 border-b p-2">{([1, 2] as const).map(value => <Button key={value} size="sm" variant={depth === value ? 'secondary' : 'ghost'} aria-pressed={depth === value} onClick={() => setDepth(value)}>{t(value === 1 ? 'depth1' : 'depth2')}</Button>)}</div>}
     {!/\.md$/i.test(path) ? <p className="p-3 text-muted-foreground">{t('notMarkdown')}</p>
+      : status === 'error' ? <div className="px-3"><PanelError message={t('loadFailed')} retryLabel={t('retry')} onRetry={rescan ? () => void rescan() : undefined} /></div>
       : status !== 'ready' ? <p role="status" className="p-3 text-muted-foreground">{t('indexing')}</p>
         : graph.edges.length === 0 ? <p className="p-3 text-muted-foreground">{t('empty')}</p>
           : <>{truncation && <p role="status" className="p-3 text-muted-foreground">{t(truncation, { count: graph.nodes.length })}</p>}

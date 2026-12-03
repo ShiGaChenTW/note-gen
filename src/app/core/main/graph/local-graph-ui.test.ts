@@ -40,6 +40,20 @@ describe('關聯圖面板', () => {
     expect(container.textContent).toContain('notMarkdown')
     await act(async () => { article.setState({ activeFilePath: 'a.md' }); useVaultIndexStore.getState().setStatus('ready') })
     expect(container.textContent).toContain('empty')
+    // ALMNC-122.1：空圖不渲染深度切換
+    expect(container.querySelectorAll('button')).toHaveLength(0)
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+  })
+  it('ALMNC-122.1 索引失敗：顯示錯誤與重試，不顯示索引中或空圖', async () => {
+    const rescan = vi.fn(async () => {})
+    useVaultIndexStore.getState().setRescan(rescan)
+    useVaultIndexStore.getState().setStatus('error', 'boom')
+    await render()
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('loadFailed')
+    expect(container.textContent).not.toContain('indexing')
+    expect(container.textContent).not.toContain('empty')
+    await act(async () => [...container.querySelectorAll('button')].find(button => button.textContent === 'retry')!.click())
+    expect(rescan).toHaveBeenCalledTimes(1)
   })
   it('深度切換、索引更新、唯讀設定與開啟節點', async () => {
     useVaultIndexStore.getState().replaceAll(new Map([note('a.md', '[[b]] [[missing]]'), note('b.md', '[[c]]'), note('c.md')].map(n => [n.path, n])))

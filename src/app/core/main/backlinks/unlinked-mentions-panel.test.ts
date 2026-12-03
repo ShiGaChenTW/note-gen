@@ -59,7 +59,8 @@ async function render() {
   await act(async () => root.render(React.createElement(BacklinksPanel)))
 }
 function details(): HTMLDetailsElement {
-  return container.querySelectorAll('details')[1] as HTMLDetailsElement
+  // ALMNC-122.1：本篇連出為空時不渲染，未連結提及永遠是最後一個 details
+  return [...container.querySelectorAll('details')].at(-1) as HTMLDetailsElement
 }
 async function expand() {
   await act(async () => {
@@ -87,6 +88,22 @@ describe('unlinked mentions section', () => {
     expect(buttons(t.linkOne)).toHaveLength(3)
     expect(buttons(t.linkAll)).toHaveLength(2)
     expect(container.querySelector('h2')?.textContent).toBe(`${t.linked} 1`)
+  })
+
+  it('ALMNC-122.1 掃描失敗：顯示錯誤與重試，不顯示「沒有未連結的提及」；重試成功後顯示結果', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    readNote.mockRejectedValueOnce(new Error('disk'))
+    await render()
+    await expand()
+    await act(async () => { await Promise.resolve() })
+    const alert = details().querySelector('[role="alert"]')
+    expect(alert?.textContent).toContain(t.scanFailed)
+    expect(details().textContent).not.toContain(t.unlinkedEmpty)
+    await act(async () => buttons(t.retry)[0].click())
+    await act(async () => { await Promise.resolve() })
+    expect(details().querySelector('[role="alert"]')).toBeNull()
+    expect(details().querySelector('summary')?.textContent).toBe(`${t.unlinked} 3`)
+    error.mockRestore()
   })
 
   it('點上下文開啟來源筆記', async () => {
