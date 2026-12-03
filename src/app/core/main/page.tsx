@@ -19,7 +19,7 @@ import { useShallow } from "zustand/react/shallow"
 import useThreadsStore from "@/stores/threads"
 import { memo, useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { Store } from '@tauri-apps/plugin-store'
-import { Layout, PanelImperativeHandle } from 'react-resizable-panels'
+import { Layout, LayoutChangedMeta, PanelImperativeHandle } from 'react-resizable-panels'
 import emitter from '@/lib/emitter'
 import { restoreEditorWindows } from '@/lib/editor-windows'
 import { MainStatusBar, WorkspaceCoveredContext } from './main-status-bar'
@@ -81,6 +81,11 @@ function getDefaultLayout(layoutKey: string) {
 }
 
 const V3_LEFT_WIDTH_KEY = 'almanac:left-sidebar-width'
+
+function storeV3LeftWidth(px: number | undefined) {
+  // 收起（0px）或量不到時不存
+  if (px !== undefined && px >= V3_LEFT_MIN_PX - 1) storeWidth(V3_LEFT_WIDTH_KEY, px)
+}
 
 function ResizableWrapper() {
   // Fork（almanac ALMNC-56.3 P02）：只取用到的欄位；取整個 store 時，側欄任何欄位一變（分頁、搜尋字…）整個 app 都重繪。
@@ -263,6 +268,8 @@ function ResizableWrapper() {
 
   const resizeV3LeftPanel = useCallback((px: number) => {
     leftPanelRef.current?.resize(`${px}px`)
+    // 程式呼叫 resize() 不算使用者操作（onLayoutChanged 的 isUserInteraction 為 false），鍵盤調寬在這裡自己存。
+    storeV3LeftWidth(px)
   }, [])
 
   const revealRightPanel = useCallback(async () => {
@@ -271,7 +278,10 @@ function ResizableWrapper() {
     rightPanelRef.current?.expand()
   }, [])
   
-  const onLayout = (layout: Layout) => {
+  const onLayout = (layout: Layout, meta?: LayoutChangedMeta) => {
+    // Fork（almanac ALMNC-122.3）：V3 側欄寬度只存使用者拖曳（或函式庫內建按鍵）造成的變動；
+    // 視窗縮小把側欄壓窄、收合展開等程式造成的變動不存，下次開 App 仍是使用者選的寬度。
+    if (isV3 && meta?.isUserInteraction) storeV3LeftWidth(leftPanelRef.current?.getSize().inPixels)
     // 對話頁暫時借用中間面板時，版面不是使用者選的，不存；其他時候（含對話頁期間拖曳分隔線）照常存
     if (temporaryCenterPanel) return
     // 保存当前面板布局
@@ -301,7 +311,6 @@ function ResizableWrapper() {
         onResize={(size) => {
           setLeftPanelCollapsed(size.asPercentage < 0.1)
           setLeftPanelWidth(Math.round(size.inPixels))
-          if (isV3 && size.inPixels >= V3_LEFT_MIN_PX - 1) storeWidth(V3_LEFT_WIDTH_KEY, size.inPixels)
         }}
       >
         <LeftSidebarPanel />

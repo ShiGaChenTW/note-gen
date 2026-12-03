@@ -31,23 +31,14 @@ test('分隔線可用鍵盤調寬，Home／End 到 200／400px，寬度存起來
   await expect(separator).toHaveAttribute('aria-orientation', 'vertical')
   await expect(separator).toHaveAttribute('aria-valuemin', '200')
   await expect(separator).toHaveAttribute('aria-valuemax', '400')
-  await expect(separator).toHaveAttribute('aria-valuenow', '240')
+  // 初始寬度依版面而定（約 240px），只檢查是 px 而不是函式庫的百分比
+  await expect.poll(async () => Number(await separator.getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(200)
 
   // 鍵盤聚焦時有 2px 焦點外框
   await page.keyboard.press('Shift')
   await separator.focus()
   await expect(separator).toBeFocused()
   expect(await separator.evaluate(el => getComputedStyle(el).outlineWidth)).toBe('2px')
-
-  await page.keyboard.press('ArrowRight')
-  await expect(separator).toHaveAttribute('aria-valuenow', '256')
-  await expect.poll(() => storedWidth(page)).toBe('256')
-
-  await page.keyboard.press('End')
-  await expect(separator).toHaveAttribute('aria-valuenow', '400')
-  await expect.poll(() => storedWidth(page)).toBe('400')
-  await page.keyboard.press('ArrowRight')
-  await expect(separator).toHaveAttribute('aria-valuenow', '400')
 
   await page.keyboard.press('Home')
   await expect(separator).toHaveAttribute('aria-valuenow', '200')
@@ -59,16 +50,34 @@ test('分隔線可用鍵盤調寬，Home／End 到 200／400px，寬度存起來
   const box = await separator.boundingBox()
   expect(Math.round(box!.x)).toBeGreaterThanOrEqual(199)
   expect(Math.round(box!.x)).toBeLessThanOrEqual(201)
+
+  await page.keyboard.press('ArrowRight')
+  await expect(separator).toHaveAttribute('aria-valuenow', '216')
+  await expect.poll(() => storedWidth(page)).toBe('216')
+
+  await page.keyboard.press('End')
+  await expect(separator).toHaveAttribute('aria-valuenow', '400')
+  await expect.poll(() => storedWidth(page)).toBe('400')
+  await page.keyboard.press('ArrowRight')
+  await expect(separator).toHaveAttribute('aria-valuenow', '400')
 })
 
-test('窄視窗時側欄上限往下壓，右欄至少留 480px', async ({ page }) => {
-  await page.setViewportSize({ width: 760, height: 860 })
+test('窄視窗時側欄上限往下壓，右欄至少留 480px；視窗造成的變窄不存，拖曳才存', async ({ page }) => {
   const separator = sidebarSeparator(page)
-  await expect(separator).toHaveAttribute('aria-valuemax', '280')
-
   await separator.focus()
   await page.keyboard.press('End')
+  await expect(separator).toHaveAttribute('aria-valuenow', '400')
+  await expect.poll(() => storedWidth(page)).toBe('400')
+
+  // 視窗縮窄：側欄被壓窄（不超過 760 - 480 = 280px），但存的寬度仍是使用者選的 400px
+  await page.setViewportSize({ width: 760, height: 860 })
+  await expect(separator).toHaveAttribute('aria-valuemax', '280')
+  await expect.poll(async () => Number(await separator.getAttribute('aria-valuenow'))).toBeLessThanOrEqual(280)
+  expect(await storedWidth(page)).toBe('400')
+  // 窄視窗下 End 只到 280px
+  await page.keyboard.press('End')
   await expect(separator).toHaveAttribute('aria-valuenow', '280')
+  await expect.poll(() => storedWidth(page)).toBe('280')
   const box = await separator.boundingBox()
   expect(760 - (box!.x + box!.width)).toBeGreaterThanOrEqual(479)
 
@@ -79,4 +88,12 @@ test('窄視窗時側欄上限往下壓，右欄至少留 480px', async ({ page 
   await page.mouse.up()
   const after = await separator.boundingBox()
   expect(760 - (after!.x + after!.width)).toBeGreaterThanOrEqual(479)
+
+  // 往左拖是使用者操作，寬度要存
+  await page.mouse.move(after!.x + after!.width / 2, 400)
+  await page.mouse.down()
+  await page.mouse.move(after!.x - 40, 400, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(async () => Number(await storedWidth(page))).toBeLessThan(260)
+  await expect.poll(async () => Number(await storedWidth(page))).toBeGreaterThanOrEqual(200)
 })
