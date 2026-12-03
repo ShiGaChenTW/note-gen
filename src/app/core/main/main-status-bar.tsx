@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import useSettingStore, { useSettingsHydrationStore } from '@/stores/setting'
 import { ChatFooter } from './chat/chat-footer'
@@ -11,12 +11,14 @@ import { StatusBarItem, StatusBarSpacer, useStatusBarOrder } from './status-bar-
 import { TodayStatusItem } from './today/today-status-item'
 import { DailyNavStatusItem } from './daily/daily-calendar'
 import { useUiV3 } from '@/lib/fork-ui'
+import { cn } from '@/lib/utils'
 
 const EDITOR_STATUS_SLOT_ID = 'main-editor-status-slot'
 
 export const WorkspaceCoveredContext = createContext(false)
 
-export function MainStatusBar({ workspaceCovered = false }: { workspaceCovered?: boolean }) {
+// Fork（almanac ALMNC-120，2026-12-03 Scott）：V3 macOS 外框時狀態列只在右欄底部，由 page.tsx 傳入絕對定位與左緣。
+export function MainStatusBar({ workspaceCovered = false, className, style }: { workspaceCovered?: boolean, className?: string, style?: CSSProperties }) {
   const settingsReady = useSettingsHydrationStore(state => state.status === 'ready')
   const primaryBackupMethod = useSettingStore(state => state.primaryBackupMethod)
   const loadOrder = useStatusBarOrder(state => state.load)
@@ -24,7 +26,7 @@ export function MainStatusBar({ workspaceCovered = false }: { workspaceCovered?:
   const isV3 = useUiV3()
   useEffect(() => { void loadOrder() }, [loadOrder])
   return (
-    <footer data-focus-hide className="scrollbar-hide flex h-7 min-h-7 shrink-0 items-center gap-2 overflow-x-auto overflow-y-hidden border-t border-line-soft bg-statusbar px-2 text-xs text-muted-foreground v3:text-muted-ink">
+    <footer data-focus-hide style={style} className={cn("scrollbar-hide flex h-7 min-h-7 shrink-0 items-center gap-2 overflow-x-auto overflow-y-hidden border-t border-line-soft bg-statusbar px-2 text-xs text-muted-foreground v3:text-muted-ink", className)}>
       {settingsReady && primaryBackupMethod !== 'local' && (
         <StatusBarItem id="system:sync" rank={0}><UnifiedSyncStatus /></StatusBarItem>
       )}

@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-// Fork（almanac ALMNC-120.3）：側欄頂端——紅綠燈列是拖曳區、按鈕排除在外；macOS 留 76px 給紅綠燈；「＋ 新增資料源」從標題列搬來。
+// Fork（almanac ALMNC-120.3）：側欄頂端——紅綠燈列是拖曳區、按鈕排除在外；macOS 留 76px 給紅綠燈；第二列只有字標。
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import zhTWBase from '../../../../../messages/zh-TW.json'
 import commonZhTW from '../../../../../messages/common/zh-TW.json'
-import emitter from '@/lib/emitter'
 import { useUiModeStore } from '@/lib/fork-ui'
 import { useSidebarStore } from '@/stores/sidebar'
 import { SidebarV3Header } from './sidebar-v3-header'
@@ -51,14 +50,11 @@ it('reserves the traffic-light space in a 48px drag row and keeps its buttons ou
   expect([...host.querySelectorAll('button')].map(b => b.getAttribute('aria-label'))).toContain(zhTW.navigation.hideLeftSidebar)
 })
 
-it('opens 新增資料源 from the full-width button at the top of the sidebar', async () => {
+it('shows only the wordmark under the traffic-light row: no vault switcher, no 新增資料源 button', async () => {
   await render()
-  const add = host.querySelector<HTMLButtonElement>('#onboarding-target-record-toolbar button')!
-  expect(add.getAttribute('aria-label')).toBe(zhTW.workbench.quick.addSource)
-  expect(add.textContent).toContain('新增資料源')
-  const opened = vi.fn()
-  emitter.on('unified-record-open', opened)
-  await act(async () => add.click())
-  emitter.off('unified-record-open', opened)
-  expect(opened).toHaveBeenCalledWith({ target: 'source' })
+  const wordmark = host.querySelector<HTMLElement>('[data-sidebar-wordmark]')!
+  expect(wordmark.hasAttribute('data-tauri-drag-region')).toBe(true)
+  expect(wordmark.querySelector('button')).toBeNull()
+  expect(host.querySelector('#onboarding-target-record-toolbar')).toBeNull()
+  expect(host.querySelectorAll('button')).toHaveLength(2)
 })
