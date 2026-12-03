@@ -15,9 +15,12 @@
 // ALMNC-90：紀錄筆記（type: log／record）在第二組多一顆「送給指揮官萃取」（record-extract-button.tsx）。
 // ALMNC-69.3（Q9）：從新增資料源對話框「新增文件」打開的那篇，這顆換成「完成」——存檔不送，按「完成」才交給指揮官（勾了日誌就帶日誌標籤），
 // 之後這篇回到一般筆記的「送給指揮官」。
+// ALMNC-120.6（V3 S5）：工具列併進筆記標題列（高 48，標題左、工具右）。常駐五顆：返回、前進、尋找、大綱、送給指揮官（帶字的次要按鈕），
+// 其餘（標籤、置頂、收藏、編輯區寬度、專注模式、版本歷史、筆記資訊、命令面板、復原、重做）一律收進「⋯」。
+// 標題下一行是中繼資料（資料夾 · 編號 · 標籤）。大綱由 md-editor-wrapper 掛在標題列下方，不再和工具列重疊。
 import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
-  ArrowLeft, ArrowRight, ArrowUpToLine, Check, Ellipsis, FileText, Focus, Hash, Heart, History, ListTree, MoveHorizontal, Redo2, Send, SquareSlash,
+  ArrowLeft, ArrowRight, ArrowUpToLine, Check, Ellipsis, FileText, Focus, Hash, Heart, History, ListTree, Redo2, Send, SquareSlash,
   TextSearch, Undo2, X,
 } from 'lucide-react'
 import { platform } from '@tauri-apps/plugin-os'
@@ -29,7 +32,7 @@ import {
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
-import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { ToolbarDivider, ToolbarIconButton, useRovingToolbar } from '@/components/v3/toolbar'
 import { useAnywhereStore } from '@/lib/anywhere/store'
@@ -41,7 +44,7 @@ import { noteFolder } from '@/lib/note-list/note-list'
 import { hasMarkedPath, noteMarksWorkspaceKey } from '@/lib/note-toolbar/note-marks'
 import { usePendingDoneStore } from '@/lib/new-doc/pending-done'
 import { addTag, planTagsWrite, readFrontmatterTags, removeTagAt } from '@/lib/note-toolbar/note-tags'
-import { isCompactToolbar, noteToolbarScope } from '@/lib/note-toolbar/toolbar-layout'
+import { noteToolbarScope } from '@/lib/note-toolbar/toolbar-layout'
 import { loadObsidianPropertyTypes } from '@/lib/obsidian-types'
 import { cn } from '@/lib/utils'
 import { getFilePathOptions } from '@/lib/workspace'
@@ -51,6 +54,7 @@ import useNoteMarksStore, { selectWorkspaceMarks, type NoteMarkKind } from '@/st
 import useSettingStore from '@/stores/setting'
 import { useEditorFocusStore } from '@/stores/editor-focus'
 import { focusModeShortcutLabel } from './markdown/editor-focus-mode'
+import { DocTitleField, focusEditorBodyStart } from './markdown/doc-title-field'
 import { formatShortcutLabel } from './markdown/bottom-format-toolbar-items'
 import { WIKI_METADATA_NODE_NAME } from './markdown/wiki-metadata-tokenizer'
 import { useEditorUndoRedo } from './editor-undo-redo'
@@ -65,21 +69,6 @@ function useIsMac() {
     try { setMac(platform() === 'macos') } catch { setMac(false) }
   }, [])
   return mac
-}
-
-/** 量工具列所在編輯區（父元素）的寬度，決定要不要收成「⋯」。 */
-function useContainerWidth(ref: React.RefObject<HTMLElement | null>, enabled: boolean) {
-  const [width, setWidth] = useState(0)
-  useEffect(() => {
-    const container = ref.current?.parentElement
-    if (!enabled || !container) return
-    setWidth(container.clientWidth)
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(entries => setWidth(entries[0]?.contentRect.width ?? container.clientWidth))
-    observer.observe(container)
-    return () => observer.disconnect()
-  }, [enabled, ref])
-  return width
 }
 
 function withShortcut(label: string, shortcut: string) {
@@ -135,29 +124,26 @@ function WidthRadioItems() {
   )
 }
 
-function WidthButton({ label }: { label: string }) {
-  return (
-    <DropdownMenu>
-      <ToolbarButton
-        label={label}
-        icon={<MoveHorizontal />}
-        wrap={button => <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>}
-      />
-      <DropdownMenuContent align="end" collisionPadding={8} className="min-w-36">
-        <DropdownMenuLabel>{label}</DropdownMenuLabel>
-        <WidthRadioItems />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-/** 「完成」：帶字的按鈕（比圖示鈕顯眼，這篇寫完就按它）；仍是工具列的一員（roving tabindex）。 */
-function DoneButton({ label, hint, disabled, onClick }: { label: string, hint: string, disabled?: boolean, onClick: () => void }) {
+/** 帶字的次要按鈕（「送給指揮官」「完成」）；仍是工具列的一員（roving tabindex）。 */
+function TextToolbarButton({ label, hint, icon, disabled, onClick, testId }: {
+  label: string
+  hint: string
+  icon: ReactNode
+  disabled?: boolean
+  onClick: () => void
+  testId?: string
+}) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <ToolbarIconButton aria-label={label} disabled={disabled} onClick={onClick} data-testid="editor-done" className="flex w-auto items-center gap-1 px-2 text-ink">
-          <Check />
+        <ToolbarIconButton
+          aria-label={label}
+          disabled={disabled}
+          onClick={onClick}
+          data-testid={testId}
+          className="flex w-auto items-center gap-1 px-2 text-ink shadow-[inset_0_0_0_1px_var(--line-strong)]"
+        >
+          {icon}
           <span className="text-ui-compact font-medium">{label}</span>
         </ToolbarIconButton>
       </TooltipTrigger>
@@ -174,6 +160,9 @@ interface EditorNoteToolbarProps {
   onNavigate: (direction: 'back' | 'forward') => void
 }
 
+/** 從「⋯」打開、錨在「⋯」上的浮層。 */
+type MorePanel = 'info' | 'tags'
+
 export function EditorNoteToolbar({ activeTab, isActiveGroup, canGoBack, canGoForward, onNavigate }: EditorNoteToolbarProps) {
   const t = useTranslations('editor.noteToolbar')
   const tTab = useTranslations('tabContext')
@@ -186,19 +175,31 @@ export function EditorNoteToolbar({ activeTab, isActiveGroup, canGoBack, canGoFo
   const outlineShortcut = useEditorShortcutStore(state => state.shortcuts.find(item => item.id === 'toggleOutline')?.value ?? '')
   const mac = useIsMac()
   const rootRef = useRef<HTMLDivElement>(null)
-  const openInfoAfterMenuRef = useRef(false)
-  const [infoOpen, setInfoOpen] = useState(false)
+  const panelAfterMenuRef = useRef<MorePanel | null>(null)
+  const [panel, setPanel] = useState<MorePanel | null>(null)
   const roving = useRovingToolbar(rootRef)
 
+  // 工具列只給作用中的窗格；標題列（標題欄位、中繼資料）每個筆記窗格都有，並排時各窗格各自一個標題（ALMNC-120.6）。
   const scope = noteToolbarScope(activeTab, isActiveGroup)
-  const isNote = scope === 'note'
+  const showTitleBar = noteToolbarScope(activeTab, true) === 'note'
+  const isNote = showTitleBar
   const notePath = isNote && activeTab ? activeTab.path : ''
-  const compact = isCompactToolbar(useContainerWidth(rootRef, scope !== 'hidden'))
   const { canUndo, canRedo, run: runUndoRedo } = useEditorUndoRedo(activeTab, isActiveGroup)
 
   // 使用中編輯器登記的實例；換篇時路徑對不上就先當作還沒準備好。
   const activeEditor = useActiveNoteEditorStore(state => state.active)
   const noteEditor = activeEditor && notePath && activeEditor.path === notePath ? activeEditor : null
+  const editor = noteEditor?.editor ?? null
+
+  // 標題按 Enter／↓ 把游標移到內文開頭；改名會換一個編輯器實例，換好之前先記著，等新的登記進來再移。
+  const pendingBodyFocusRef = useRef(false)
+  useEffect(() => {
+    if (pendingBodyFocusRef.current && focusEditorBodyStart(editor)) pendingBodyFocusRef.current = false
+  }, [editor])
+  const editorRef = useRef(editor)
+  editorRef.current = editor
+  const focusBody = () => { pendingBodyFocusRef.current = !focusEditorBodyStart(editorRef.current) }
+  const editable = useEditorState({ editor, selector: ctx => Boolean(ctx.editor?.isEditable) })
 
   const workspaceKey = noteMarksWorkspaceKey(workspacePath)
   const pinnedList = useNoteMarksStore(state => selectWorkspaceMarks(state, 'pinned', workspaceKey))
@@ -207,11 +208,11 @@ export function EditorNoteToolbar({ activeTab, isActiveGroup, canGoBack, canGoFo
   const pinned = Boolean(notePath) && hasMarkedPath(pinnedList, notePath)
   const favorite = Boolean(notePath) && hasMarkedPath(favoriteList, notePath)
 
-  useEffect(() => { setInfoOpen(false) }, [notePath])
+  useEffect(() => { setPanel(null) }, [notePath])
   const [sending, setSending] = useState(false)
   const pendingDone = usePendingDoneStore(state => (notePath ? state.pending[notePath] : undefined))
 
-  if (scope === 'hidden') return null
+  if (scope === 'hidden' && !showTitleBar) return null
 
   const mod = mac ? '⌘' : 'Ctrl+'
   const paletteShortcut = mac ? '⌘⇧P' : 'Ctrl+Shift+P'
@@ -219,15 +220,9 @@ export function EditorNoteToolbar({ activeTab, isActiveGroup, canGoBack, canGoFo
     back: withShortcut(t('back'), mac ? '⌘[' : 'Alt+←'),
     forward: withShortcut(t('forward'), mac ? '⌘]' : 'Alt+→'),
     find: withShortcut(t('find'), `${mod}F`),
-    pin: pinned ? t('unpin') : t('pin'),
-    favorite: favorite ? t('unfavorite') : t('favorite'),
     outline: withShortcut(noteEditor?.outlineOpen ? tOutline('close') : tOutline('open'), formatShortcutLabel(outlineShortcut, mac)),
     history: tHistory('title'),
-    focus: withShortcut(tViewModes('focus'), focusModeShortcutLabel(mac)),
     info: t('info'),
-    command: withShortcut(t('command'), paletteShortcut),
-    undo: `${tTab('undo')} (${mod}Z)`,
-    redo: `${tTab('redo')} (${mod}Shift+Z)`,
   }
 
   const toggleMark = (kind: NoteMarkKind) => {
@@ -261,112 +256,151 @@ export function EditorNoteToolbar({ activeTab, isActiveGroup, canGoBack, canGoFo
     }
   }
 
-  return (
-    <TooltipProvider>
-      <Popover open={infoOpen} onOpenChange={setInfoOpen}>
-        <div
-          data-focus-hide
-          ref={rootRef}
-          role="toolbar"
-          aria-label={t('label')}
-          aria-orientation="horizontal"
-          className={cn(
-            'z-20 flex items-center gap-0.5 text-muted-ink',
-            isNote ? 'shrink-0 flex-wrap justify-end px-3 pt-2 pb-1' : 'absolute top-2 right-3',
-          )}
-          data-testid="editor-note-toolbar"
-          {...roving}
-        >
-          <ToolbarButton label={labels.back} icon={<ArrowLeft />} disabled={!canGoBack} onClick={() => onNavigate('back')} />
-          <ToolbarButton label={labels.forward} icon={<ArrowRight />} disabled={!canGoForward} onClick={() => onNavigate('forward')} />
+  const toolbar = (
+    <div
+      data-focus-hide
+      ref={rootRef}
+      role="toolbar"
+      aria-label={t('label')}
+      aria-orientation="horizontal"
+      className={cn(
+        'z-20 flex items-center gap-1 text-muted-ink',
+        isNote ? 'shrink-0' : 'absolute top-2 right-3',
+      )}
+      data-testid="editor-note-toolbar"
+      {...roving}
+    >
+      <ToolbarButton label={labels.back} icon={<ArrowLeft />} disabled={!canGoBack} onClick={() => onNavigate('back')} />
+      <ToolbarButton label={labels.forward} icon={<ArrowRight />} disabled={!canGoForward} onClick={() => onNavigate('forward')} />
 
+      {isNote ? (
+        <>
+          <ToolbarDivider />
+          <ToolbarButton label={labels.find} icon={<TextSearch />} onClick={() => emitter.emit('editor-search-trigger')} />
+          <ToolbarButton label={labels.outline} icon={<ListTree />} pressed={Boolean(noteEditor?.outlineOpen)} disabled={!noteEditor} onClick={toggleOutline} />
+          <ToolbarDivider />
+          <ProjectArchiveItem key={editorKey(editor)} editor={editor} notePath={notePath} />
+          <RecordExtractItem key={`extract-${editorKey(editor)}`} editor={editor} notePath={notePath} />
+          {pendingDone ? (
+            <TextToolbarButton label={t('done')} hint={t('doneHint')} icon={<Check />} disabled={sending} onClick={() => void sendToCommander()} testId="editor-done" />
+          ) : (
+            <TextToolbarButton label={t('sendToCommander')} hint={t('sendToCommander')} icon={<Send />} disabled={sending} onClick={() => void sendToCommander()} />
+          )}
+        </>
+      ) : null}
+
+      <DropdownMenu>
+        <ToolbarButton
+          label={t('more')}
+          icon={<Ellipsis />}
+          wrap={button => <PopoverAnchor asChild><DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger></PopoverAnchor>}
+        />
+        <DropdownMenuContent
+          align="end"
+          collisionPadding={8}
+          onCloseAutoFocus={event => {
+            // 從選單開浮層：等選單收完、焦點歸位後再開，否則焦點回到「⋯」會把剛開的浮層關掉。
+            const next = panelAfterMenuRef.current
+            if (!next) return
+            panelAfterMenuRef.current = null
+            event.preventDefault()
+            setPanel(next)
+          }}
+        >
           {isNote ? (
             <>
-              <ToolbarDivider />
-              <ToolbarButton label={labels.find} icon={<TextSearch />} onClick={() => emitter.emit('editor-search-trigger')} />
-              <TagsButton editor={noteEditor?.editor ?? null} label={t('tags')} />
-              <ToolbarButton label={labels.pin} icon={<ArrowUpToLine />} pressed={pinned} onClick={() => toggleMark('pinned')} />
-              <ToolbarButton label={labels.favorite} icon={<Heart />} pressed={favorite} onClick={() => toggleMark('favorites')} />
-              <ProjectArchiveItem key={editorKey(noteEditor?.editor ?? null)} editor={noteEditor?.editor ?? null} notePath={notePath} />
-              <RecordExtractItem key={`extract-${editorKey(noteEditor?.editor ?? null)}`} editor={noteEditor?.editor ?? null} notePath={notePath} />
-              {pendingDone ? (
-                <DoneButton label={t('done')} hint={t('doneHint')} disabled={sending} onClick={() => void sendToCommander()} />
-              ) : (
-                <ToolbarButton label={t('sendToCommander')} icon={<Send />} disabled={sending} onClick={() => void sendToCommander()} />
-              )}
+              <DropdownMenuItem disabled={!editor} onSelect={() => { panelAfterMenuRef.current = 'tags' }}><Hash />{t('tags')}</DropdownMenuItem>
+              <DropdownMenuCheckboxItem checked={pinned} onSelect={() => toggleMark('pinned')}>
+                <ArrowUpToLine />{t('pin')}
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem checked={favorite} onSelect={() => toggleMark('favorites')}>
+                <Heart />{t('favorite')}
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>{t('width')}</DropdownMenuLabel>
+              <WidthRadioItems />
+              <DropdownMenuSeparator />
+              <DropdownMenuCheckboxItem checked={focusMode} onSelect={() => useEditorFocusStore.getState().toggleFocusMode()}>
+                <Focus />{tViewModes('focus')}<DropdownMenuShortcut>{focusModeShortcutLabel(mac)}</DropdownMenuShortcut>
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuItem onSelect={openHistory}><History />{labels.history}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => { panelAfterMenuRef.current = 'info' }}><FileText />{labels.info}</DropdownMenuItem>
             </>
           ) : null}
-
-          <ToolbarDivider />
-          {compact ? (
-            <DropdownMenu>
-              <ToolbarButton
-                label={t('more')}
-                icon={<Ellipsis />}
-                wrap={button => <PopoverAnchor asChild><DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger></PopoverAnchor>}
-              />
-              <DropdownMenuContent
-                align="end"
-                collisionPadding={8}
-                onCloseAutoFocus={event => {
-                  // 從選單開「筆記資訊」：等選單收完、焦點歸位後再開，否則焦點回到「⋯」會把剛開的資訊框關掉。
-                  if (!openInfoAfterMenuRef.current) return
-                  openInfoAfterMenuRef.current = false
-                  event.preventDefault()
-                  setInfoOpen(true)
-                }}
-              >
-                {isNote ? (
-                  <>
-                    <DropdownMenuLabel>{t('width')}</DropdownMenuLabel>
-                    <WidthRadioItems />
-                    <DropdownMenuSeparator />
-                    <DropdownMenuCheckboxItem checked={focusMode} onSelect={() => useEditorFocusStore.getState().toggleFocusMode()}>
-                      <Focus />{tViewModes('focus')}<DropdownMenuShortcut>{focusModeShortcutLabel(mac)}</DropdownMenuShortcut>
-                    </DropdownMenuCheckboxItem>
-                    <DropdownMenuCheckboxItem checked={Boolean(noteEditor?.outlineOpen)} disabled={!noteEditor} onSelect={toggleOutline}>
-                      <ListTree />{tOutline('title')}
-                      {formatShortcutLabel(outlineShortcut, mac) ? <DropdownMenuShortcut>{formatShortcutLabel(outlineShortcut, mac)}</DropdownMenuShortcut> : null}
-                    </DropdownMenuCheckboxItem>
-                    <DropdownMenuItem onSelect={openHistory}><History />{labels.history}</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => { openInfoAfterMenuRef.current = true }}><FileText />{labels.info}</DropdownMenuItem>
-                  </>
-                ) : null}
-                <DropdownMenuItem onSelect={openPalette}><SquareSlash />{t('command')}<DropdownMenuShortcut>{paletteShortcut}</DropdownMenuShortcut></DropdownMenuItem>
-                {showEditorUndoRedo ? (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem disabled={!canUndo} onSelect={() => runUndoRedo(false)}><Undo2 />{tTab('undo')}<DropdownMenuShortcut>{`${mod}Z`}</DropdownMenuShortcut></DropdownMenuItem>
-                    <DropdownMenuItem disabled={!canRedo} onSelect={() => runUndoRedo(true)}><Redo2 />{tTab('redo')}<DropdownMenuShortcut>{`${mod}Shift+Z`}</DropdownMenuShortcut></DropdownMenuItem>
-                  </>
-                ) : null}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
+          <DropdownMenuItem onSelect={openPalette}><SquareSlash />{t('command')}<DropdownMenuShortcut>{paletteShortcut}</DropdownMenuShortcut></DropdownMenuItem>
+          {showEditorUndoRedo ? (
             <>
-              {isNote ? (
-                <>
-                  <WidthButton label={t('width')} />
-                  <ToolbarButton label={labels.focus} icon={<Focus />} pressed={focusMode} onClick={() => useEditorFocusStore.getState().toggleFocusMode()} />
-                  <ToolbarButton label={labels.outline} icon={<ListTree />} pressed={Boolean(noteEditor?.outlineOpen)} disabled={!noteEditor} onClick={toggleOutline} />
-                  <ToolbarButton label={labels.history} icon={<History />} onClick={openHistory} />
-                  <ToolbarButton label={labels.info} icon={<FileText />} wrap={button => <PopoverTrigger asChild>{button}</PopoverTrigger>} />
-                </>
-              ) : null}
-              <ToolbarButton label={labels.command} icon={<SquareSlash />} onClick={openPalette} />
-              {showEditorUndoRedo ? (
-                <>
-                  <ToolbarDivider />
-                  <ToolbarButton label={labels.undo} icon={<Undo2 />} disabled={!canUndo} onClick={() => runUndoRedo(false)} />
-                  <ToolbarButton label={labels.redo} icon={<Redo2 />} disabled={!canRedo} onClick={() => runUndoRedo(true)} />
-                </>
-              ) : null}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled={!canUndo} onSelect={() => runUndoRedo(false)}><Undo2 />{tTab('undo')}<DropdownMenuShortcut>{`${mod}Z`}</DropdownMenuShortcut></DropdownMenuItem>
+              <DropdownMenuItem disabled={!canRedo} onSelect={() => runUndoRedo(true)}><Redo2 />{tTab('redo')}<DropdownMenuShortcut>{`${mod}Shift+Z`}</DropdownMenuShortcut></DropdownMenuItem>
             </>
-          )}
-        </div>
-        {isNote && infoOpen ? <NoteInfoContent path={notePath} editor={noteEditor?.editor ?? null} /> : null}
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+
+  return (
+    <TooltipProvider>
+      <Popover open={panel !== null} onOpenChange={open => { if (!open) setPanel(null) }}>
+        {isNote ? (
+          <header data-focus-hide data-testid="editor-title-bar" className="shrink-0 border-b border-line pr-4 pb-3 pl-8">
+            <div className="flex h-12 items-center gap-4">
+              <div className="min-w-0 flex-1">
+                <DocTitleField key={notePath} path={notePath} onFocusBody={focusBody} disabled={Boolean(editor) && !editable} />
+              </div>
+              {scope === 'hidden' ? null : toolbar}
+            </div>
+            <NoteMeta path={notePath} editor={editor} />
+          </header>
+        ) : toolbar}
+        {isNote && panel === 'info' ? <NoteInfoContent path={notePath} editor={editor} /> : null}
+        {isNote && panel === 'tags' ? <TagsContent editor={editor} label={t('tags')} /> : null}
       </Popover>
     </TooltipProvider>
+  )
+}
+
+/** frontmatter 裡單行的純量值（id、status）；沒有就回傳空字串。 */
+function frontmatterScalar(raw: string | null, key: string): string {
+  const match = raw?.match(new RegExp(`^${key}:[ \\t]*(.+)$`, 'm'))
+  return match ? match[1].trim().replace(/^(['"])(.*)\1$/, '$2') : ''
+}
+
+/** 標題下一行的中繼資料：資料夾 · 筆記編號前段（點了複製全文） · 標籤 · 狀態。 */
+function NoteMeta({ path, editor }: { path: string, editor: Editor | null }) {
+  const t = useTranslations('editor.noteToolbar')
+  const vaultName = useVaultName()
+  const raw = useEditorState({ editor, selector: ctx => frontmatterRawOf(ctx.editor) }) ?? null
+  const { tags } = useMemo(() => readFrontmatterTags(raw, {}), [raw])
+  const id = frontmatterScalar(raw, 'id')
+  const status = frontmatterScalar(raw, 'status')
+  const parts: ReactNode[] = [<span key="folder" className="truncate">{noteFolder(path) || vaultName}</span>]
+  if (id) {
+    parts.push(
+      <button
+        key="id"
+        type="button"
+        title={id}
+        aria-label={t('copyId', { id })}
+        className="shrink-0 cursor-pointer rounded-(--r-sm) text-muted-ink underline decoration-line-strong underline-offset-3 outline-none hover:text-ink focus-visible:ring-1 focus-visible:ring-ink/60"
+        onClick={() => {
+          void navigator.clipboard?.writeText(id).then(() => toast(t('idCopied')), () => undefined)
+        }}
+      >{id.split('-').slice(0, 2).join('-')}</button>,
+    )
+  }
+  if (tags.length) parts.push(<span key="tags" className="truncate">{tags.map(tag => `#${tag}`).join(' ')}</span>)
+  if (status) parts.push(<span key="status" className="truncate">{status}</span>)
+  return (
+    <div data-testid="editor-note-meta" className="flex min-w-0 items-center gap-1.5 text-xs leading-4 text-muted-ink tabular-nums">
+      {parts.map((part, index) => (
+        <span key={index} className="flex min-w-0 items-center gap-1.5">
+          {index > 0 ? <span aria-hidden>·</span> : null}
+          {part}
+        </span>
+      ))}
+    </div>
   )
 }
 
@@ -424,10 +458,10 @@ function frontmatterRawOf(editor: Editor | null): string | null {
   return first?.type.name === 'frontmatter' ? String(first.attrs.raw ?? '') : null
 }
 
-function TagsButton({ editor, label }: { editor: Editor | null, label: string }) {
+/** 「⋯ → 標籤」打開的浮層（錨在「⋯」上）：列出、移除、新增 frontmatter 的 tags。 */
+function TagsContent({ editor, label }: { editor: Editor | null, label: string }) {
   const t = useTranslations('editor.noteToolbar')
   const tProperties = useTranslations('properties')
-  const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const [types, setTypes] = useState<Record<string, PropertyType>>({})
   const inputRef = useRef<HTMLInputElement>(null)
@@ -445,12 +479,10 @@ function TagsButton({ editor, label }: { editor: Editor | null, label: string })
   const canEdit = Boolean(editor) && Boolean(state?.editable) && tagsEditable && !state?.wiki
 
   useEffect(() => {
-    if (!open) return
     let current = true
     void loadObsidianPropertyTypes().then(value => { if (current) setTypes(value) }).catch(() => undefined)
     return () => { current = false }
-  }, [open])
-  useEffect(() => { if (!open) setDraft('') }, [open])
+  }, [])
 
   const write = (next: string[]) => {
     if (!editor || editor.isDestroyed) return false
@@ -481,60 +513,52 @@ function TagsButton({ editor, label }: { editor: Editor | null, label: string })
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <ToolbarButton
-        label={label}
-        icon={<Hash />}
-        disabled={!editor}
-        wrap={button => <PopoverTrigger asChild>{button}</PopoverTrigger>}
-      />
-      <PopoverContent
-        align="end"
-        className="w-64 gap-2"
-        onOpenAutoFocus={event => {
-          event.preventDefault()
-          inputRef.current?.focus()
-        }}
-      >
-        <p className="text-xs font-medium text-muted-ink">{label}</p>
-        {tags.length ? (
-          <ul className="flex flex-wrap gap-1" aria-label={label}>
-            {tags.map((tag, index) => (
-              <li key={`${index}:${tag}`} className="inline-flex max-w-full items-center gap-1 rounded-(--r) bg-hover px-2 py-0.5 text-xs font-medium text-ink">
-                <span className="break-all">#{tag}</span>
-                {canEdit ? (
-                  <button
-                    type="button"
-                    aria-label={t('removeTag', { tag })}
-                    className="-my-0.5 -mr-1 grid size-5 shrink-0 cursor-pointer place-items-center rounded-(--r) text-muted-ink outline-none hover:text-ink focus-visible:ring-1 focus-visible:ring-ink/60"
-                    onClick={() => { write(removeTagAt(tags, index)) }}
-                  ><X className="size-3" aria-hidden /></button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-xs text-faint">{t('noTags')}</p>
-        )}
-        {canEdit ? (
-          <Input
-            ref={inputRef}
-            value={draft}
-            placeholder={t('addTag')}
-            aria-label={t('addTag')}
-            className="h-7 text-sm"
-            onChange={event => setDraft(event.target.value)}
-            onKeyDown={event => {
-              if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
-              event.preventDefault()
-              commitDraft()
-            }}
-          />
-        ) : editor && !tagsEditable ? (
-          <p className="text-xs text-muted-ink">{t('tagsReadOnly')}</p>
-        ) : null}
-      </PopoverContent>
-    </Popover>
+    <PopoverContent
+      align="end"
+      className="w-64 gap-2"
+      onOpenAutoFocus={event => {
+        event.preventDefault()
+        inputRef.current?.focus()
+      }}
+    >
+      <p className="text-xs font-medium text-muted-ink">{label}</p>
+      {tags.length ? (
+        <ul className="flex flex-wrap gap-1" aria-label={label}>
+          {tags.map((tag, index) => (
+            <li key={`${index}:${tag}`} className="inline-flex max-w-full items-center gap-1 rounded-(--r) bg-hover px-2 py-0.5 text-xs font-medium text-ink">
+              <span className="break-all">#{tag}</span>
+              {canEdit ? (
+                <button
+                  type="button"
+                  aria-label={t('removeTag', { tag })}
+                  className="-my-0.5 -mr-1 grid size-5 shrink-0 cursor-pointer place-items-center rounded-(--r) text-muted-ink outline-none hover:text-ink focus-visible:ring-1 focus-visible:ring-ink/60"
+                  onClick={() => { write(removeTagAt(tags, index)) }}
+                ><X className="size-3" aria-hidden /></button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-faint">{t('noTags')}</p>
+      )}
+      {canEdit ? (
+        <Input
+          ref={inputRef}
+          value={draft}
+          placeholder={t('addTag')}
+          aria-label={t('addTag')}
+          className="h-7 text-sm"
+          onChange={event => setDraft(event.target.value)}
+          onKeyDown={event => {
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+            event.preventDefault()
+            commitDraft()
+          }}
+        />
+      ) : editor && !tagsEditable ? (
+        <p className="text-xs text-muted-ink">{t('tagsReadOnly')}</p>
+      ) : null}
+    </PopoverContent>
   )
 }
 

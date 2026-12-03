@@ -205,6 +205,8 @@ function SortableOutlineItem({
   onCancelEdit: () => void
 }) {
   const t = useTranslations('editor')
+  // ALMNC-120.6（V3 S5）：大綱項目 12px、列高 28；選中用 --sel 底加 brand 字。
+  const isV3 = useUiV3()
   const {
     listeners,
     setNodeRef,
@@ -228,7 +230,8 @@ function SortableOutlineItem({
   const dragDescriptionId = `outline-drag-description-${heading.id}`
   const headingContentClass = cn(
     'flex min-w-0 flex-1 items-start gap-2 rounded py-1.5 pr-2 text-left outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:transition-colors',
-    isActive
+    isV3 && 'v3:rounded-(--r-ctl) text-xs leading-4 [&_svg]:mt-0',
+    isV3 && isActive ? '[&_svg]:text-brand' : isActive
       ? '[&_svg]:text-accent-foreground/80 group-hover:[&_svg]:text-accent-foreground'
       : '[&_svg]:text-muted-foreground group-hover:[&_svg]:text-foreground'
   )
@@ -247,9 +250,12 @@ function SortableOutlineItem({
       <div
         className={cn(
           'group flex min-w-0 items-start rounded transition-colors',
-          isActive
-            ? 'bg-accent text-accent-foreground'
-            : 'hover:bg-muted',
+          isV3 && 'min-h-7 items-center v3:rounded-(--r-ctl)',
+          isV3
+            ? isActive ? 'bg-sel font-medium text-ink' : 'text-ink hover:bg-hover'
+            : isActive
+              ? 'bg-accent text-accent-foreground'
+              : 'hover:bg-muted',
           heading.level === 1 ? 'font-semibold' : '',
           isSearchContext && !isActive ? 'text-muted-foreground' : ''
         )}
@@ -411,7 +417,7 @@ function OutlineItems({
         items={headings.map((heading) => heading.id)}
         strategy={verticalListSortingStrategy}
       >
-        <ul className={cn('flex flex-col gap-1 p-2', `text-${textSize}`)}>
+        <ul className={cn('flex flex-col', isV3 ? 'gap-0 p-0 text-xs' : ['gap-1 p-2', `text-${textSize}`])}>
           {headings.map((heading) => (
             <SortableOutlineItem
               key={heading.id}
@@ -459,6 +465,8 @@ export function Outline({
   const [editingHeadingText, setEditingHeadingText] = useState('')
   const [outlineOverflowing, setOutlineOverflowing] = useState(false)
   const t = useTranslations('editor')
+  // ALMNC-120.6（V3 S5）：面板左右留白 12，欄頭 48 寫「大綱」（11／500 muted），搜尋框 28。
+  const isV3Panel = useUiV3() && variant === 'panel'
   // Use ref to always get latest headings in event handlers
   const headingsRef = useRef<HeadingItem[]>([])
   const headingIndexRef = useRef<OutlineHeadingIndex | null>(null)
@@ -1122,7 +1130,12 @@ export function Outline({
 
   const outlineContent = (
     <>
-      <div className="shrink-0 bg-background p-2">
+      {isV3Panel ? (
+        <div className="flex h-12 shrink-0 items-center px-2">
+          <span className="text-ui-numeric font-medium text-muted-ink">{t('outline.title')}</span>
+        </div>
+      ) : null}
+      <div className={cn('shrink-0 bg-background', isV3Panel ? 'pb-2' : 'p-2')}>
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -1130,7 +1143,7 @@ export function Outline({
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder={t('outline.searchPlaceholder')}
             disabled={headings.length === 0}
-            className="h-8 pl-8 pr-8 text-sm"
+            className={isV3Panel ? 'h-7 rounded-(--r-ctl) pl-8 pr-8 text-xs' : 'h-8 pl-8 pr-8 text-sm'}
           />
           {searchQuery && (
             <Button
@@ -1226,7 +1239,8 @@ export function Outline({
       className={cn(
         getOutlinePanelClass(position, floating),
         !floating ? 'relative' : '',
-        'flex flex-col overflow-hidden'
+        'flex flex-col overflow-hidden',
+        isV3Panel && 'px-3'
       )}
       style={outlinePanelStyle}
     >

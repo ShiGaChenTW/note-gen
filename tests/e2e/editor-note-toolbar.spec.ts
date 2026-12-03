@@ -43,21 +43,43 @@ async function openNote(page: Page, { width, position, open, scheme }: {
   return {
     title,
     toolbar,
+    titleBar: page.getByTestId('editor-title-bar'),
+    heading: page.getByRole('heading', { name: /^觀察/ }),
+    outlineButton: toolbar.getByRole('button', { name: /^(開啟|關閉)大綱/ }),
     handle: page.getByRole('separator', { name: '拖曳調整大綱寬度' }),
     search: page.getByRole('textbox', { name: '搜尋標題', exact: true }),
     more: toolbar.getByRole('button', { name: '更多', exact: true }),
   }
 }
 
-async function expectAbove(toolbar: Locator, ...targets: Locator[]) {
+// ALMNC-120.6：工具列併進筆記標題列——標題在左、工具列在右，兩者垂直方向重疊（同一列）。
+async function expectSameRow(title: Locator, toolbar: Locator) {
+  await expect(title).toBeVisible()
+  await expect(toolbar).toBeVisible()
+  await expect.poll(async () => {
+    const a = (await title.boundingBox())!
+    const b = (await toolbar.boundingBox())!
+    const overlap = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)
+    return overlap > 0 && a.x + a.width <= b.x
+  }).toBe(true)
+}
+
+// 大綱（把手、搜尋框）從標題列下方開始，不和標題列重疊。
+async function expectBelow(titleBar: Locator, ...targets: Locator[]) {
   for (const target of targets) {
     await expect(target).toBeVisible()
     await expect.poll(async () => {
-      const row = (await toolbar.boundingBox())!
+      const bar = (await titleBar.boundingBox())!
       const box = (await target.boundingBox())!
-      return row.y + row.height - box.y
+      return bar.y + bar.height - box.y
     }).toBeLessThanOrEqual(0)
   }
+}
+
+async function expectInMoreMenu(page: Page, more: Locator, name: string) {
+  await more.click()
+  await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
 }
 
 async function capture(page: Page, testInfo: TestInfo, name: string) {
@@ -66,29 +88,30 @@ async function capture(page: Page, testInfo: TestInfo, name: string) {
   await page.screenshot({ path: testInfo.outputPath(name), animations: 'disabled' })
 }
 
-test('淺色寬窗的右側大綱與筆記標題位於工具列下方', async ({ page }, testInfo) => {
-  const { toolbar, handle, search, title } = await openNote(page, {
+test('淺色寬窗：標題與工具列同一列，右側大綱從標題列下方開始', async ({ page }, testInfo) => {
+  const { toolbar, titleBar, heading, handle, search, title, more } = await openNote(page, {
     width: 1800, position: 'right', open: true, scheme: 'light',
   })
-  await expect(toolbar.getByRole('button', { name: '版本歷史', exact: true })).toBeVisible()
+  await expectInMoreMenu(page, more, '版本歷史')
   await expect(search).toBeEnabled()
   await capture(page, testInfo, 'right-outline-light-1800.png')
-  await expectAbove(toolbar, handle, search, title)
-  expect((await search.boundingBox())!.x).toBeGreaterThan((await title.boundingBox())!.x)
+  await expectSameRow(title, toolbar)
+  await expectBelow(titleBar, handle, search, heading)
+  expect((await search.boundingBox())!.x).toBeGreaterThan((await heading.boundingBox())!.x)
 })
 
-test('深色窄窗透過「更多」開關右側大綱，拖曳後工具列仍可操作', async ({ page }, testInfo) => {
-  const { toolbar, handle, search, title, more } = await openNote(page, {
+test('深色窄窗透過工具列的「大綱」開關右側大綱，拖曳後工具列仍可操作', async ({ page }, testInfo) => {
+  const { toolbar, titleBar, outlineButton, handle, search, title } = await openNote(page, {
     width: 900, position: 'right', open: false, scheme: 'dark',
   })
-  const outlineItem = page.getByRole('menuitemcheckbox', { name: /^大綱/ })
 
-  await expectAbove(toolbar, title)
+  await expectSameRow(title, toolbar)
   await expect(handle).toBeHidden()
-  await more.click()
-  await expect(outlineItem).toHaveAttribute('aria-checked', 'false')
-  await outlineItem.click()
-  await expectAbove(toolbar, handle, search, title)
+  await expect(outlineButton).toHaveAttribute('aria-pressed', 'false')
+  await outlineButton.click()
+  await expect(outlineButton).toHaveAttribute('aria-pressed', 'true')
+  await expectSameRow(title, toolbar)
+  await expectBelow(titleBar, handle, search)
 
   const width = Number(await handle.getAttribute('aria-valuenow'))
   const box = (await handle.boundingBox())!
@@ -100,29 +123,30 @@ test('深色窄窗透過「更多」開關右側大綱，拖曳後工具列仍�
   await page.mouse.move(startX - 32, startY, { steps: 4 })
   await page.mouse.up()
   await expect(handle).toHaveAttribute('aria-valuenow', String(width + 32))
-  await expectAbove(toolbar, handle, search, title)
+  await expectSameRow(title, toolbar)
+  await expectBelow(titleBar, handle, search)
   await capture(page, testInfo, 'right-outline-dark-900.png')
 
-  await more.click()
-  await expect(outlineItem).toHaveAttribute('aria-checked', 'true')
-  await outlineItem.click()
+  await expect(outlineButton).toHaveAttribute('aria-pressed', 'true')
+  await outlineButton.click()
   await expect(search).toBeHidden()
-  await expectAbove(toolbar, title)
+  await expect(outlineButton).toHaveAttribute('aria-pressed', 'false')
+  await expectSameRow(title, toolbar)
 })
 
-test('左側大綱開啟時，工具列隨視窗縮小收起部分操作', async ({ page }) => {
-  const { toolbar, handle, search, title, more } = await openNote(page, {
+test('左側大綱開啟時，寬窗與窄窗的工具列都把次要操作放在「更多」', async ({ page }) => {
+  const { toolbar, titleBar, heading, handle, search, title, more } = await openNote(page, {
     width: 1800, position: 'left', open: true, scheme: 'light',
   })
-  await expect(toolbar.getByRole('button', { name: '版本歷史', exact: true })).toBeVisible()
-  await expectAbove(toolbar, handle, search, title)
-  expect((await search.boundingBox())!.x).toBeLessThan((await title.boundingBox())!.x)
+  await expectInMoreMenu(page, more, '版本歷史')
+  await expectSameRow(title, toolbar)
+  await expectBelow(titleBar, handle, search, heading)
+  expect((await search.boundingBox())!.x).toBeLessThan((await heading.boundingBox())!.x)
 
   await page.setViewportSize({ width: 900, height: 860 })
-  await more.click()
-  await expect(page.getByRole('menuitem', { name: '版本歷史', exact: true })).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expectAbove(toolbar, handle, search, title)
+  await expectInMoreMenu(page, more, '版本歷史')
+  await expectSameRow(title, toolbar)
+  await expectBelow(titleBar, handle, search)
 })
 
 for (const position of ['left', 'right'] as const) {

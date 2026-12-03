@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// almanac：V3 編輯區右上角筆記工具列——按鈕分組、各按鈕接到既有機制、標籤寫回 frontmatter、窄版收合。
+// almanac：V3 筆記標題列右側的工具列——常駐五顆、其餘在「⋯」、各按鈕接到既有機制、標籤寫回 frontmatter。
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
@@ -129,6 +129,22 @@ async function render(props: Partial<React.ComponentProps<typeof EditorNoteToolb
 const toolbarButtons = () => [...host.querySelectorAll<HTMLButtonElement>('[data-testid="editor-note-toolbar"] button')]
 const labels = () => toolbarButtons().map(button => button.getAttribute('aria-label'))
 const button = (label: string) => toolbarButtons().find(item => item.getAttribute('aria-label')?.startsWith(label))!
+const RESIDENT = ['返回 (⌘[)', '前進 (⌘])', '在筆記中尋找 (⌘F)', '開啟大綱 (⇧⌘O)', '送給指揮官', '更多']
+
+// ALMNC-120.6：常駐五顆以外的操作都在「⋯」選單裡。
+const menuEntries = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]')]
+const menuEntry = (text: string) => menuEntries().find(entry => entry.textContent?.startsWith(text))!
+async function openMore() {
+  await act(async () => {
+    button('更多').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }))
+  })
+}
+/** 打開「⋯」、點一個項目，再等選單收完（從選單開的浮層要等焦點歸位後才開）。 */
+async function chooseFromMore(text: string) {
+  await openMore()
+  await act(async () => menuEntry(text).click())
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
+}
 
 async function typeAndEnter(input: HTMLInputElement, value: string) {
   await act(async () => {
@@ -138,15 +154,17 @@ async function typeAndEnter(input: HTMLInputElement, value: string) {
   await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
 }
 
-it('shows the four groups for a markdown note, in order, with shortcuts in the labels', async () => {
+it('shows the five resident buttons in order and puts everything else in the more menu', async () => {
   await render()
-  expect(labels()).toEqual([
-    '返回 (⌘[)', '前進 (⌘])',
-    '在筆記中尋找 (⌘F)', '標籤', '置頂', '收藏', '送給指揮官',
-    '編輯區寬度', '專注模式 (⌘⇧D)', '開啟大綱 (⇧⌘O)', '版本歷史', '筆記資訊', '命令面板 (⌘⇧P)',
-    '復原 (⌘Z)', '重做 (⌘Shift+Z)',
+  expect(labels()).toEqual(RESIDENT)
+  expect(host.querySelectorAll('[data-testid="editor-note-toolbar"] > span[aria-hidden]')).toHaveLength(2)
+  // 工具列和標題同在標題列裡，標題在左。
+  const titleBar = host.querySelector('[data-testid="editor-title-bar"]')!
+  expect(titleBar.contains(host.querySelector('[data-testid="editor-note-toolbar"]'))).toBe(true)
+  await openMore()
+  expect(menuEntries().map(entry => entry.textContent)).toEqual([
+    '標籤', '置頂', '收藏', '窄', '較寬', '最寬', '專注模式⌘⇧D', '版本歷史', '筆記資訊', '命令面板⌘⇧P', '復原⌘Z', '重做⌘Shift+Z',
   ])
-  expect(host.querySelectorAll('[data-testid="editor-note-toolbar"] > span[aria-hidden]')).toHaveLength(3)
 })
 
 // ALMNC-56.2 A11、V07：整列只有一個 Tab 停靠點，左右鍵在列內移動（跳過停用的「前進」）；按鈕用共用元件，列本身不帶底色。
@@ -169,26 +187,18 @@ it('is a single tab stop with arrow-key movement, shared buttons and no panel ba
   expect(document.activeElement).toBe(button('在筆記中尋找'))
   expect(button('在筆記中尋找').tabIndex).toBe(0)
   expect(button('返回').tabIndex).toBe(-1)
-  // 沒有編輯器時復原／重做是停用的，End 停在最後一顆可用的按鈕
+  // End 停在最後一顆按鈕「⋯」
   await press('End')
-  expect(document.activeElement).toBe(button('命令面板'))
+  expect(document.activeElement).toBe(button('更多'))
   await press('ArrowRight')
   expect(document.activeElement).toBe(button('返回'))
 })
 
 // ALMNC-54.18（取代 56.2 A09）：⌘K 在編輯器裡是插入連結，提示只寫編輯器內外都能用的 ⌘⇧P；按鈕本身照樣打開命令面板。
-it('labels the command palette shortcut as ⌘⇧P only, also in the narrow more menu', async () => {
+it('labels the command palette shortcut as ⌘⇧P only in the more menu', async () => {
   await render()
-  expect(button('命令面板').getAttribute('aria-label')).toBe('命令面板 (⌘⇧P)')
-  observedWidth = 600
-  await act(async () => root.unmount())
-  root = createRoot(host)
-  await render()
-  const more = button('更多')
-  await act(async () => {
-    more.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }))
-  })
-  const item = [...document.querySelectorAll('[role="menuitem"]')].find(entry => entry.textContent?.startsWith('命令面板'))
+  await openMore()
+  const item = menuEntry('命令面板')
   expect(item?.textContent).toBe('命令面板⌘⇧P')
   await act(async () => (item as HTMLElement).click())
   expect(useAnywhereStore.getState().paletteOpen).toBe(true)
@@ -206,9 +216,9 @@ it('wires navigation, find, version history and the command palette to the exist
   expect(onNavigate).toHaveBeenCalledWith('back')
   await act(async () => button('在筆記中尋找').click())
   expect(search).toHaveBeenCalledTimes(1)
-  await act(async () => button('版本歷史').click())
+  await chooseFromMore('版本歷史')
   expect(history).toHaveBeenCalledTimes(1)
-  await act(async () => button('命令面板').click())
+  await chooseFromMore('命令面板')
   expect(useAnywhereStore.getState().paletteOpen).toBe(true)
   emitter.off('editor-search-trigger', search)
   emitter.off('editor-open-version-history', history)
@@ -216,17 +226,20 @@ it('wires navigation, find, version history and the command palette to the exist
 
 it('toggles pin and favorite per workspace and shows the pressed state', async () => {
   await render()
-  await act(async () => button('置頂').click())
+  await chooseFromMore('置頂')
   expect(useNoteMarksStore.getState().pinned).toEqual({ __default__: ['work/a.md'] })
-  expect(button('取消置頂').getAttribute('aria-pressed')).toBe('true')
-  expect(button('取消置頂').className).toContain('bg-active')
-  await act(async () => button('收藏').click())
+  await openMore()
+  expect(menuEntry('置頂').getAttribute('aria-checked')).toBe('true')
+  await act(async () => menuEntry('收藏').click())
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
   expect(useNoteMarksStore.getState().favorites).toEqual({ __default__: ['work/a.md'] })
   expect(persisted.get('note-marks.json')?.get('favorites')).toEqual({ __default__: ['work/a.md'] })
-  await act(async () => button('取消置頂').click())
+  await chooseFromMore('置頂')
   expect(useNoteMarksStore.getState().pinned).toEqual({ __default__: [] })
   expect(persisted.get('note-marks.json')?.get('pinned')).toEqual({ __default__: [] })
-  expect(button('置頂').getAttribute('aria-pressed')).toBe('false')
+  await openMore()
+  expect(menuEntry('置頂').getAttribute('aria-checked')).toBe('false')
+  expect(menuEntry('收藏').getAttribute('aria-checked')).toBe('true')
 })
 
 it('follows renamed and deleted notes in the current workspace', async () => {
@@ -256,7 +269,7 @@ it('adds and removes tags in the existing frontmatter', async () => {
   ] })
   useActiveNoteEditorStore.getState().register({ editor: editor as never, path: 'work/a.md', outlineOpen: false, toggleOutline: () => {} })
   await render()
-  await act(async () => button('標籤').click())
+  await chooseFromMore('標籤')
   const input = document.querySelector<HTMLInputElement>('input[aria-label="新增標籤，按 Enter"]')!
   expect(input).not.toBeNull()
   expect(document.body.textContent).toContain('#a')
@@ -273,7 +286,7 @@ it('creates a frontmatter block when the note has none', async () => {
   const editor = makeEditor({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'hello' }] }] })
   useActiveNoteEditorStore.getState().register({ editor: editor as never, path: 'work/a.md', outlineOpen: false, toggleOutline: () => {} })
   await render()
-  await act(async () => button('標籤').click())
+  await chooseFromMore('標籤')
   expect(document.body.textContent).toContain('還沒有標籤')
   await typeAndEnter(document.querySelector<HTMLInputElement>('input[aria-label="新增標籤，按 Enter"]')!, 'idea')
   expect(editor.state.doc.firstChild?.type.name).toBe('frontmatter')
@@ -285,7 +298,7 @@ it('shows file name, folder, times and length in the note info popover', async (
   const editor = makeEditor({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '你好世界' }] }] })
   useActiveNoteEditorStore.getState().register({ editor: editor as never, path: 'work/a.md', outlineOpen: false, toggleOutline: () => {} })
   await render()
-  await act(async () => button('筆記資訊').click())
+  await chooseFromMore('筆記資訊')
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
   const text = document.body.textContent ?? ''
   expect(text).toContain('a.md')
@@ -297,7 +310,9 @@ it('shows file name, folder, times and length in the note info popover', async (
 
 it('keeps only navigation, the command palette and undo/redo for canvas tabs', async () => {
   await render({ activeTab: { id: 'c', path: 'canvas://1', name: 'Board', isFolder: false, kind: 'canvas', canvasId: '1' } })
-  expect(labels()).toEqual(['返回 (⌘[)', '前進 (⌘])', '命令面板 (⌘⇧P)', '復原 (⌘Z)', '重做 (⌘Shift+Z)'])
+  expect(labels()).toEqual(['返回 (⌘[)', '前進 (⌘])', '更多'])
+  await openMore()
+  expect(menuEntries().map(entry => entry.textContent)).toEqual(['命令面板⌘⇧P', '復原⌘Z', '重做⌘Shift+Z'])
 })
 
 it('hides the toolbar for record tabs and outside the active group', async () => {
@@ -305,20 +320,25 @@ it('hides the toolbar for record tabs and outside the active group', async () =>
   expect(host.querySelector('[data-testid="editor-note-toolbar"]')).toBeNull()
   await render({ isActiveGroup: false })
   expect(host.querySelector('[data-testid="editor-note-toolbar"]')).toBeNull()
+  // ALMNC-120.6：並排的其他窗格沒有工具列，但仍有自己的標題列（標題欄位與中繼資料）。
+  expect(host.querySelector('[data-testid="editor-title-bar"]')).not.toBeNull()
+  expect(host.querySelector('[data-testid="editor-note-meta"]')).not.toBeNull()
 })
 
-it('collapses the third and fourth groups into a more menu on narrow editors', async () => {
+it('keeps the same resident buttons on narrow editors', async () => {
   observedWidth = 600
   await render()
-  // ALMNC-54.20：「送給指揮官」在第二組，不收進「⋯」，窄版也看得到。
-  expect(labels()).toEqual(['返回 (⌘[)', '前進 (⌘])', '在筆記中尋找 (⌘F)', '標籤', '置頂', '收藏', '送給指揮官', '更多'])
+  // ALMNC-54.20：「送給指揮官」常駐，不收進「⋯」，窄版也看得到。
+  expect(labels()).toEqual(RESIDENT)
 })
 
 it('hides only undo/redo when the undo/redo setting is off', async () => {
   useSettingStore.setState({ showEditorUndoRedo: false })
   await render()
-  expect(labels().at(-1)).toBe('命令面板 (⌘⇧P)')
-  expect(labels()).toHaveLength(13)
+  expect(labels()).toEqual(RESIDENT)
+  await openMore()
+  expect(menuEntries().at(-1)?.textContent).toBe('命令面板⌘⇧P')
+  expect(menuEntries()).toHaveLength(10)
 })
 
 // ALMNC-54.20 AC#2：右上筆記工具列的「送給指揮官」——送目前這篇筆記，結果用 toast 告訴 Scott。
@@ -384,10 +404,7 @@ it('does not offer 送給指揮官 for canvas tabs', async () => {
 it('switches the editor width between narrow, wider and widest from the toolbar', async () => {
   useSettingStore.setState({ editorContentWidth: 'full' })
   await render()
-  const trigger = toolbarButtons().find(button => button.getAttribute('aria-label') === '編輯區寬度')!
-  await act(async () => {
-    trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }))
-  })
+  await openMore()
   const items = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'))
   expect(items.map(item => item.textContent)).toEqual(['窄', '較寬', '最寬'])
   expect(items.find(item => item.getAttribute('aria-checked') === 'true')?.textContent).toBe('最寬')
@@ -395,7 +412,7 @@ it('switches the editor width between narrow, wider and widest from the toolbar'
   expect(useSettingStore.getState().editorContentWidth).toBe('wide')
 })
 
-// Fork（almanac ALMNC-89）：專案筆記才有「結束專案…」，放在第二組（收藏之後）。
+// Fork（almanac ALMNC-89）：專案筆記才有「結束專案…」，常駐列裡放在「送給指揮官」前面。
 it('shows the end-project action only for project notes', async () => {
   const { within } = await import('@testing-library/react')
   const project = makeEditor({ type: 'doc', content: [
@@ -407,7 +424,7 @@ it('shows the end-project action only for project notes', async () => {
   const toolbar = within(host).getByRole('toolbar')
   expect(within(toolbar).getByRole('button', { name: '結束專案…' })).toBeTruthy()
   const names = within(toolbar).getAllByRole('button').map(item => item.getAttribute('aria-label'))
-  expect(names.indexOf('結束專案…')).toBe(names.findIndex(name => name?.startsWith('收藏')) + 1)
+  expect(names.indexOf('結束專案…')).toBe(names.indexOf('送給指揮官') - 1)
 
   const knowledge = makeEditor({ type: 'doc', content: [
     { type: 'frontmatter', attrs: { raw: '---\ntype: knowledge\ntitle: 墨水屏\n---\n' } },

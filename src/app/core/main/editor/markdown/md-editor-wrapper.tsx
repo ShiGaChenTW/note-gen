@@ -20,7 +20,6 @@ import {
   workspaceRootsReferToSameLocation,
 } from '@/lib/editor-deactivation'
 import { writeSelfHostedWorkspaceText } from '@/lib/self-hosted-sync/files'
-import { DocTitleField, focusEditorBodyStart } from './doc-title-field'
 import { PROMPT_LIBRARY_ENABLED } from '@/lib/prompt-library/feature'
 import type { EditorTextSaveState } from '@/lib/editor-text-save'
 
@@ -367,16 +366,7 @@ export const MdEditor = memo(function MdEditor({ tabContentsRef, filePath, isAct
   }, [filePath])
 
   // Fork（almanac ALMNC-54.16）：標題欄位按 Enter／下方向鍵時把游標移到內文開頭。
-  // 改名會讓編輯器換一個實例，換好之前先記著，等新的編輯器好了再移。
-  const editorInstanceRef = useRef<any>(null)
-  const pendingBodyFocusRef = useRef(false)
-  useEffect(() => {
-    editorInstanceRef.current = editorInstance
-    if (pendingBodyFocusRef.current && focusEditorBodyStart(editorInstance)) pendingBodyFocusRef.current = false
-  }, [editorInstance])
-  const focusBody = useCallback(() => {
-    pendingBodyFocusRef.current = !focusEditorBodyStart(editorInstanceRef.current)
-  }, [])
+  // ALMNC-120.6：標題欄位搬到筆記標題列（editor-note-toolbar），游標移到內文開頭也在那裡處理。
 
   // Auto-create untitled.md file
   async function createUntitledFile(content: string) {
@@ -498,7 +488,6 @@ export const MdEditor = memo(function MdEditor({ tabContentsRef, filePath, isAct
       <div className="relative min-h-0 flex-1">
       <TipTapEditor
         initialContent={initialContent ?? ''}
-        header={filePath ? <DocTitleField path={filePath} onFocusBody={focusBody} disabled={disabled || isThisEditorPulling} /> : undefined}
         onChange={handleContentChange}
         placeholder={tEditor('placeholder')}
         activeFilePath={filePath}
