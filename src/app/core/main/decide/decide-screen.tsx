@@ -215,7 +215,7 @@ function WorkbenchPage() {
                   className={cn(V3_BUTTON_SHAPE, 'gap-2 text-ui-compact font-normal text-muted-ink hover:bg-hover hover:text-ink', showAside && 'bg-active text-ink')}
                 >
                   <Clock className="size-4" aria-hidden />
-                  <span>{t('putAside.count', { count: data.aside.length })}</span>
+                  <span className="tabular-nums">{t('putAside.count', { count: data.aside.length })}</span>
                 </Button>
               )}
             />

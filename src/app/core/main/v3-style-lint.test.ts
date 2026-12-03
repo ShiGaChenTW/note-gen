@@ -2,7 +2,7 @@
 // 掃 V3 元件的原始碼，擋下繞過 token 的寫法：
 // - V08：任意字級 text-[11px]、text-[12.5px]…（11／13／15 px 用 text-ui-numeric／text-ui-compact／text-ui-emphasis，12／14 px 用 text-xs／text-sm）
 // - V09：字重只用 500（font-medium）與 600（font-semibold）；font-normal 只用來把繼承來的粗體還原成內文字重。
-//   字距：標籤字距只有一種（tracking-[0.08em]，SectionLabel 的拉丁字標籤），大標題用 tracking-tight，其他不設。
+//   字距：不設（ALMNC-120 S7，設計規範 v1.1：區段標題 11px／500、無字距）；大標題可用 tracking-tight，tracking-normal 用來還原繼承的字距。
 // - V13：唯一彩色（text-brand、bg-brand…）只出現在白名單用途：連結、已勾選任務、caret、筆記內文的引用色條（ALMNC-79.1：介面元件不用引言色條）。
 //   2026-12-03 Scott 定案（ALMNC-120）：白名單放寬，另加選中狀態、主要按鈕、月曆選中日、選中的夥伴方塊。
 // - V14：圓角三級 --r-sm（4）、--r-ctl（6）、--r-panel（12）（ALMNC-120，設計規範 v1.1）；舊名 --r-kbd、--r、--r-row、--r-md 是過渡期別名。圓形用 rounded-full。
@@ -108,8 +108,8 @@ describe('V3 style lint (RPT-2026-009)', () => {
     expect(show(scan(/fontWeight\s*:/g))).toEqual([])
   })
 
-  it('V09: one label tracking (tracking-[0.08em]); headings may use tracking-tight', () => {
-    const allowed = new Set(['tracking-normal', 'tracking-tight', 'tracking-[0.08em]'])
+  it('V09: no label tracking (section labels are 11px／500, untracked); headings may use tracking-tight', () => {
+    const allowed = new Set(['tracking-normal', 'tracking-tight'])
     expect(show(scan(new RegExp(`${VARIANTS}tracking-(?:\\[[^\\]]+\\]|[a-z]+)`, 'g'), hit => allowed.has(hit.match.replace(/^.*:/, ''))))).toEqual([])
   })
 

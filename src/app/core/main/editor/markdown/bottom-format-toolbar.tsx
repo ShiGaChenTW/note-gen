@@ -30,6 +30,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { ToolbarDivider, ToolbarIconButton, useRovingToolbar } from '@/components/v3/toolbar'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
+import { SELECTED_RAISED } from '@/app/core/main/sidebar-row'
 import useArticleStore from '@/stores/article'
 import useEditorShortcutStore from '@/stores/editor-shortcut'
 import { useEditorFocusStore } from '@/stores/editor-focus'
@@ -250,7 +251,7 @@ export function BottomFormatToolbar({ editor, onInsertImage, onOpenLink }: {
     const Icon = ICONS[item.id]
     const shortcut = shortcutOf(item)
     return (
-      <DropdownMenuItem key={item.id} onSelect={() => run(item.id)} className={cn(active.has(item.id) && 'bg-active')}>
+      <DropdownMenuItem key={item.id} onSelect={() => run(item.id)} className={cn(active.has(item.id) && SELECTED_RAISED)}>
         {Icon && <Icon />}
         {nameOf(item)}
         {shortcut && <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>}

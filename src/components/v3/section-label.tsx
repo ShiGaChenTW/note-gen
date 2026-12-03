@@ -12,8 +12,9 @@ export function SectionLabel({
   className?: string
 }) {
   return (
-    <Tag className={cn('flex min-w-0 items-center justify-between gap-2 text-ui-compact leading-4 font-semibold text-muted-ink', underline && 'border-b border-line pb-1.5', className)}>
-      <span className={cn('min-w-0', latin ? 'tracking-[0.08em] uppercase' : 'tracking-normal')}>{children}</span>
+    // ALMNC-120 S7（設計規範 v1.1）：區段標題 11px／16 行高／500，不設字距；latin 只轉大寫
+    <Tag className={cn('flex min-w-0 items-center justify-between gap-2 text-ui-numeric font-medium text-muted-ink', underline && 'border-b border-line pb-1.5', className)}>
+      <span className={cn('min-w-0 tracking-normal', latin && 'uppercase')}>{children}</span>
       {trailing}
     </Tag>
   )

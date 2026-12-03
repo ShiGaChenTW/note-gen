@@ -189,7 +189,7 @@ function NoteList() {
       </header>
       {selectionMode && (
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-soft py-1 pr-3 pl-4">
-          <span className="text-xs text-muted-ink" role="status">{t('noteList.selected', { count: selectedItems.length })}</span>
+          <span className="text-xs tabular-nums text-muted-ink" role="status">{t('noteList.selected', { count: selectedItems.length })}</span>
           <button type="button" data-testid="note-list-spread" onClick={spread} disabled={!selectedItems.length}
             className={cn(SIDEBAR_ROW, 'px-2 text-xs text-ink disabled:opacity-50')}>
             {t('noteList.spread')}

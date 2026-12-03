@@ -75,7 +75,8 @@ export function UnifiedRecordButton({ compact = false, target, block = false, bu
       <Button
         type="button"
         size={compact ? 'icon' : 'sm'}
-        variant={compact ? 'ghost' : 'outline'}
+        // ALMNC-120：呼叫端自帶樣式（V3 側欄主要按鈕）時用 default，outline 的 dark:bg-input/30 會蓋掉 bg-brand
+        variant={compact ? 'ghost' : buttonClassName ? 'default' : 'outline'}
         className={buttonClassName}
         aria-label={label}
         title={label}

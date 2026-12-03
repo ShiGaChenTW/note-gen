@@ -46,14 +46,15 @@ const BRIEF = {
     'brand-accent': '#167a6e', 'brand-accent-ink': '#ffffff',
   },
   // ALMNC-120 S1：V3 深色改成 G2 炭黑（設計規範 v1.1，2026-12-03 Scott 定案）。
-  // faint、note-ink、statusbar、line-soft 規範沒有對應或會跌破 ALMNC-33 的 3.5:1，維持原值。
+  // faint、note-ink、line-soft 規範沒有對應或會跌破 ALMNC-33 的 3.5:1，維持原值。
+  // ALMNC-120 S7：statusbar 改成 G2 中性色（對齊 --chrome）；danger 調亮到在 --bg 上 ≥ 4.5:1。
   '.dark': {
-    chrome: '#111113', bg: '#1d1d1f', list: '#171719', panel: '#111113', sunken: '#0b0b0c', statusbar: '#1a1c20', menu: '#1d1d1f',
+    chrome: '#111113', bg: '#1d1d1f', list: '#171719', panel: '#111113', sunken: '#0b0b0c', statusbar: 'var(--chrome)', menu: '#1d1d1f',
     ink: '#ececee', 'note-ink': '#cbd0d2', 'muted-ink': '#9d9da3', faint: '#7a7a74',
     line: '#2d2d31', 'line-strong': '#48484d', 'line-soft': '#202020',
     hover: '#262629', active: 'rgba(236, 236, 238, 0.1)', sel: '#1e3836',
     invert: '#ececee', 'invert-ink': '#131313',
-    danger: '#e5484d', 'success-ink': '#72b588',
+    danger: '#ec5d5e', 'success-ink': '#72b588',
     'brand-accent': '#4cc3b0', 'brand-accent-ink': '#0f201d',
   },
 } as const
@@ -74,6 +75,16 @@ describe('fork-theme v5 tokens', () => {
       expect(contrast(token(selector, 'invert-ink'), token(selector, 'invert'))).toBeGreaterThanOrEqual(4.5)
     })
 
+    // ALMNC-120 S7：danger 文字在編輯區底色上要 ≥ 4.5:1，而且仍是紅色（不能為了對比調成別的色相）
+    it(`${selector} danger keeps >= 4.5:1 on --bg and stays red`, () => {
+      const danger = token(selector, 'danger')
+      expect(contrast(danger, token(selector, 'bg'))).toBeGreaterThanOrEqual(4.5)
+      const [r, g, b] = [1, 3, 5].map(i => parseInt(danger.slice(i, i + 2), 16))
+      expect(r).toBeGreaterThan(g * 1.5)
+      expect(r).toBeGreaterThan(b * 1.5)
+      expect(Math.abs(g - b)).toBeLessThan(24)
+    })
+
     it(`${selector} faint keeps >= 3.5:1 on both surfaces and stays softer than muted ink`, () => {
       for (const surface of ['bg', 'panel']) {
         const background = token(selector, surface)
@@ -83,10 +94,18 @@ describe('fork-theme v5 tokens', () => {
       }
     })
 
-    it(`${selector} focus ring stays ink`, () => {
-      expect(token(selector, 'ring')).toBe(token(selector, 'foreground'))
-    })
   }
+
+  // ALMNC-120 S7：V3 深色的 shadcn ring（輸入框 focus 邊）改成 brand，和全站焦點外框同色；淺色待定，維持 ink
+  it(':root focus ring stays ink; .dark focus ring is the brand', () => {
+    expect(token(':root', 'ring')).toBe(token(':root', 'foreground'))
+    expect(token('.dark', 'ring')).toBe(token('.dark', 'primary'))
+    expect(token('.dark', 'sidebar-ring')).toBe(token('.dark', 'primary'))
+  })
+
+  it('.dark danger and shadcn destructive are the same colour', () => {
+    expect(token('.dark', 'destructive')).toBe('359.6 79% 64.5%') // #ec5d5e
+  })
 
   it(':root shadcn primary is the monochrome invert, not a hue', () => {
     // HSL 三元組的飽和度要很低（反白）；V3 淺色待定，維持反白
@@ -123,8 +142,33 @@ describe('fork-theme v5 tokens', () => {
     expect(tokensCss).not.toMatch(/--color-green-/)
   })
 
-  it('keeps the global focus ring overridable by Tailwind utilities', () => {
-    expect(css).toMatch(/@layer base \{\s*:where\(\[data-ui="v3"\]\) :where\(button, a, input, textarea, select, \[tabindex\]\):focus-visible/)
+  it('keeps the text-field focus outline overridable by Tailwind utilities', () => {
+    expect(css).toMatch(/@layer base \{\s*:where\(\[data-ui="v3"\]\) :where\(input, textarea\):focus-visible \{\s*outline: 2px solid var\(--brand-accent\);\s*outline-offset: 2px;/)
+  })
+
+  // ALMNC-120 S7（設計規範 v1.1）：全站焦點 2px brand、外推 2px；未分層，元件上的 outline-none／ring 蓋不掉；主要按鈕改用 ink
+  it('draws one unlayered brand focus outline for every V3 control', () => {
+    const start = css.indexOf(':where([data-ui="v3"]) :where(button, a[href]')
+    expect(start).toBeGreaterThan(0)
+    // 不在任何 @layer 區塊內：前面最後一個 @layer 區塊已經結束
+    const before = css.slice(0, start)
+    const lastLayer = before.lastIndexOf('@layer')
+    expect(before.slice(lastLayer).match(/\{/g)?.length).toBe(before.slice(lastLayer).match(/\}/g)?.length)
+    const rule = css.slice(start, css.indexOf('}', start))
+    expect(rule).toContain('[tabindex]:not([tabindex="-1"])):focus-visible')
+    expect(rule).toContain('outline: 2px solid var(--brand-accent);')
+    expect(rule).toContain('outline-offset: 2px;')
+    expect(rule).toContain('--tw-ring-shadow: 0 0 #0000;')
+    expect(css).toMatch(/:is\(\[data-slot="button"\]\[data-variant="default"\], \.bg-primary, \.bg-brand\):focus-visible \{\s*outline-color: var\(--ink\);/)
+  })
+
+  it('rounds V3 floating surfaces with --r-panel per component', () => {
+    const start = css.indexOf('[data-slot="dropdown-menu-content"]')
+    const rule = css.slice(start, css.indexOf('}', start))
+    for (const slot of ['dropdown-menu-content', 'context-menu-content', 'popover-content', 'select-content', 'dialog-content', 'alert-dialog-content']) {
+      expect(rule).toContain(`[data-slot="${slot}"]`)
+    }
+    expect(rule).toContain('border-radius: var(--r-panel);')
   })
 
   it('keeps the classic palette when the new interface is off', () => {
@@ -142,7 +186,8 @@ describe('fork-theme v5 tokens', () => {
   // ALMNC-120 S1（設計規範 v1.1）：圓角三級 4／6／12，舊名做成別名；classic 維持 0.5rem。
   // 共用 token 區塊排在淺色區塊之後，同一個選擇器、後寫的生效，所以讀「最後一次定義」。
   it('uses the three-step v3 radius scale with legacy aliases', () => {
-    for (const selector of [':root', '.dark'] as const) expect(token(selector, 'radius')).toBe('0.25rem')
+    // ALMNC-120 S7：shadcn --radius 和 --r-ctl 一致（6px＝0.375rem），上游元件只靠 token 生效
+    for (const selector of [':root', '.dark'] as const) expect(token(selector, 'radius')).toBe('0.375rem')
     const effective = (name: string) => {
       const values = [...css.matchAll(/\n:root:where\(\[data-ui="v3"\]\) \{([^}]*)\n\}/g)]
         .flatMap(match => [...match[1].matchAll(new RegExp(`^\\s*--${name}:\\s*([^;]+);`, 'gm'))].map(hit => hit[1].trim()))
