@@ -9652,6 +9652,9 @@
     "vault": "我的笔记",
     "allNotes": "全部笔记",
     "settings": "设置",
+    "help": "说明",
+    "tags": "标签",
+    "tagCount": "{count} 个标签",
     "collapseSection": "收起{title}",
     "expandSection": "展开{title}",
     "noteList": {

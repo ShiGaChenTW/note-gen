@@ -83,6 +83,9 @@ const BRAND_ALLOWLIST: Array<{ file: string, contains: string, purpose: BrandPur
   { file: 'components/v3/toolbar.tsx', contains: "export const TOOLBAR_ICON_BUTTON_ACTIVE = 'bg-active text-ink v3:bg-sel v3:text-brand'", purpose: 'selected' },
   // ALMNC-120.3：側欄頂端整寬的「＋ 新增資料源」主要按鈕
   { file: 'app/core/main/sidebar-v3/sidebar-v3-header.tsx', contains: "const ADD_SOURCE = ", purpose: 'primary-button' },
+  // ALMNC-120.4：側欄夥伴列——選中的夥伴方塊（--sel 底＋brand 字），以及執行中圓點（原型 layout-2col.html 的 .ag.run::after 用 brand，歸在夥伴方塊的標示）
+  { file: 'app/core/main/sidebar-v3/sidebar-v3.tsx', contains: "const COMPANION_SELECTED = 'bg-sel font-semibold text-brand", purpose: 'agent-selected' },
+  { file: 'app/core/main/sidebar-v3/sidebar-v3.tsx', contains: "const RUNNING_DOT = ", purpose: 'agent-selected' },
   // ALMNC-120 S4：月曆日格（日誌月曆、側欄月曆、今天頁週列共用）選中＝brand 實心、今天＝brand 內框
   { file: 'components/v3/date-navigation.tsx', contains: "? 'bg-brand font-semibold text-brand-ink'", purpose: 'calendar-selected-day' },
   { file: 'components/v3/date-navigation.tsx', contains: "today ? 'font-semibold text-brand ring-1 ring-brand ring-inset'", purpose: 'calendar-selected-day' },

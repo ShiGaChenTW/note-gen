@@ -9718,6 +9718,9 @@
     "vault": "我的筆記",
     "allNotes": "全部筆記",
     "settings": "設定",
+    "help": "說明",
+    "tags": "標籤",
+    "tagCount": "{count} 個標籤",
     "collapseSection": "收合{title}",
     "expandSection": "展開{title}",
     "noteList": {

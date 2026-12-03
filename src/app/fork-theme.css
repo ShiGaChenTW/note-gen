@@ -480,9 +480,20 @@ code, kbd, pre, samp {
   font-size: inherit;
 }
 
-/* ALMNC-79.3：檔案樹階層——資料夾深色、較粗，檔案淡色；列圓角 5px。縮排（每層 16px）與箭頭位置在 file-tree-row.tsx。 */
+/* ALMNC-79.3：檔案樹階層——資料夾深色、較粗，檔案淡色。縮排（每層 16px）與箭頭位置在 file-tree-row.tsx。
+   ALMNC-120.4（設計規範 v1.1）：列高 28（--row-sm）、圓角 --r-ctl；hover 用 --hover，選中用 --sel 底＋brand 圖示（與側欄其他列一致）。 */
 :where([data-ui="v3"]) [data-sidebar-v3] .file-manager-item {
-  border-radius: var(--r-row);
+  height: calc(var(--s6) - var(--s1));
+  border-radius: var(--r-ctl);
+}
+:where([data-ui="v3"]) [data-sidebar-v3] .file-manager-item:hover {
+  background-color: var(--hover);
+}
+:where([data-ui="v3"]) [data-sidebar-v3] .file-manager-item.active {
+  background-color: var(--sel);
+}
+:where([data-ui="v3"]) [data-sidebar-v3] .file-manager-item.active svg {
+  color: var(--brand-accent);
 }
 :where([data-ui="v3"]) [data-sidebar-v3] .file-manager-item[data-file-manager-item-kind="folder"] {
   color: var(--ink);

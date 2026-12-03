@@ -181,7 +181,8 @@ it('ends with a settings row instead of the rules note', async () => {
   await render(React.createElement(LeftSidebar))
   const sidebar = host.querySelector<HTMLElement>('[data-sidebar-v3]')!
   expect(sidebar.textContent).not.toContain(zhTW.sidebarV3.rules.text)
-  expect(sidebar.lastElementChild!.textContent).toContain(zhTW.sidebarV3.settings)
+  // ALMNC-120.4：最底一列改成圖示鈕，設定入口以 aria-label 辨識
+  expect(sidebar.lastElementChild!.querySelector(`[aria-label="${zhTW.sidebarV3.settings}"]`)).not.toBeNull()
   expect(sidebar.querySelector('[data-sidebar-chrome]')!.className).toContain('h-12')
 })
 

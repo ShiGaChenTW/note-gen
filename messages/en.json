@@ -9652,6 +9652,9 @@
     "vault": "MyVault",
     "allNotes": "All notes",
     "settings": "Settings",
+    "help": "Help",
+    "tags": "Tags",
+    "tagCount": "{count} tags",
     "collapseSection": "Collapse {title}",
     "expandSection": "Expand {title}",
     "noteList": {
