@@ -121,7 +121,10 @@ for (const width of [1360, 760]) {
     await page.mouse.down()
     await page.mouse.move(box.x - 40, 400, { steps: 5 })
     await page.mouse.up()
-    await expect.poll(async () => Number(await separator.getAttribute('aria-valuenow'))).toBeLessThan(max - 20)
-    await expect.poll(async () => Number(await storedWidth(page))).toBeLessThan(max - 20)
+    // 往左拖 40px 以上：寬度變窄，但不低於 200px（760px 時上限 208px，只能拖到 200px）
+    const expected = Math.max(200, max - 40)
+    await expect.poll(async () => Number(await separator.getAttribute('aria-valuenow'))).toBeLessThanOrEqual(expected + 1)
+    await expect.poll(async () => Number(await storedWidth(page))).toBeLessThanOrEqual(expected + 1)
+    expect(Number(await storedWidth(page))).toBeGreaterThanOrEqual(200)
   })
 }
