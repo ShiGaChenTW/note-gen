@@ -9622,6 +9622,8 @@
     }
   },
   "sidebarV3": {
+    "switchVault": "切换笔记库（当前：{name}）",
+    "breadcrumb": "当前位置",
     "navLabel": "主导航",
     "search": "搜索或下指令",
     "mainSection": "主要",

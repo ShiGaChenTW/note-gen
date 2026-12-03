@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { editorShortcutDefinitions } from '@/config/editor-shortcuts'
 import {
-  BOTTOM_TOOLBAR_GROUPS, BOTTOM_TOOLBAR_MORE, activeToolbarItems, bottomToolbarState, formatShortcutLabel, sameBottomToolbarState,
+  BOTTOM_TOOLBAR_GROUPS, BOTTOM_TOOLBAR_MORE, activeToolbarItems, bottomToolbarState, bottomToolbarWidth, overflowToolbarItems, visibleToolbarGroupCount, formatShortcutLabel, sameBottomToolbarState,
 } from './bottom-format-toolbar-items'
 
 describe('bottom toolbar items', () => {
@@ -70,5 +70,29 @@ describe('formatShortcutLabel', () => {
     expect(formatShortcutLabel('Shift+Mod+8', false)).toBe('Ctrl+Shift+8')
     expect(formatShortcutLabel('Mod+Alt+-', false)).toBe('Ctrl+Alt+-')
     expect(formatShortcutLabel('', true)).toBe('')
+  })
+})
+
+// ALMNC-120 S6：放不下的組收進「⋯」
+describe('toolbar overflow', () => {
+  it('measures the full bar from fixed 28 px buttons, 2 px gaps and 9 px dividers', () => {
+    // 4 內距＋(148+99+99+99+39) 五組＋分隔線 9＋「⋯」28＋6 個間距
+    expect(bottomToolbarWidth(5)).toBe(8 + 148 + 99 + 99 + 99 + 39 + 9 + 28 + 12)
+    expect(bottomToolbarWidth(1)).toBe(8 + 148 + 9 + 28 + 4)
+  })
+
+  it('keeps as many leading groups as fit, at least the first', () => {
+    expect(visibleToolbarGroupCount(0)).toBe(5)
+    expect(visibleToolbarGroupCount(10_000)).toBe(5)
+    expect(visibleToolbarGroupCount(bottomToolbarWidth(5))).toBe(5)
+    expect(visibleToolbarGroupCount(bottomToolbarWidth(5) - 1)).toBe(4)
+    expect(visibleToolbarGroupCount(bottomToolbarWidth(3))).toBe(3)
+    expect(visibleToolbarGroupCount(50)).toBe(1)
+  })
+
+  it('moves the hidden groups into the more menu in order, skipping the colour pickers', () => {
+    expect(overflowToolbarItems(5)).toEqual([])
+    expect(overflowToolbarItems(4).map(item => item.id)).toEqual(['attachment'])
+    expect(overflowToolbarItems(2).map(item => item.id)).toEqual(['bulletList', 'table', 'image', 'link', 'attachment'])
   })
 })

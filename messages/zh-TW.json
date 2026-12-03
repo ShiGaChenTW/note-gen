@@ -9688,6 +9688,8 @@
     }
   },
   "sidebarV3": {
+    "switchVault": "切換筆記庫（目前：{name}）",
+    "breadcrumb": "目前位置",
     "navLabel": "主要導覽",
     "search": "搜尋或下指令",
     "mainSection": "主要",

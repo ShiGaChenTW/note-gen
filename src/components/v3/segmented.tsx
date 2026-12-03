@@ -60,13 +60,14 @@ export function Segmented<Value extends string>({
     if (!tabs && value !== next.value) onChange(next.value)
   }
 
+  // ALMNC-120 S4（設計規範 v1.1）：外框高 28、選項 24（外框 p-0.5），計數用 tabular-nums。compact 維持 22。
   return (
     <div
       ref={root}
       role={tabs ? 'tablist' : 'group'}
       aria-label={label}
       title={title}
-      className={cn('inline-flex w-max shrink-0 items-stretch gap-0.5 rounded-(--r) bg-sunken p-0.5', compact ? 'h-[22px]' : 'h-6', className)}
+      className={cn('inline-flex w-max shrink-0 items-stretch gap-0.5 rounded-(--r) bg-sunken p-0.5', compact ? 'h-[22px]' : 'h-7', className)}
     >
       {items.map(item => {
         const selected = item.value === value
@@ -81,7 +82,7 @@ export function Segmented<Value extends string>({
             disabled={disabled || item.disabled}
             tabIndex={item === tabStop ? 0 : -1}
             className={cn(
-              'inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-(--r-kbd) border border-transparent px-2 text-xs leading-none whitespace-nowrap outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+              'inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-(--r-kbd) border border-transparent px-2 text-xs leading-none whitespace-nowrap tabular-nums outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
               selected ? 'border-line bg-bg font-semibold text-ink' : 'text-muted-ink enabled:hover:text-ink',
             )}
             onClick={event => {
