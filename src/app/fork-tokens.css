@@ -57,7 +57,7 @@
   --color-brand: var(--brand-accent);
   --color-brand-ink: var(--brand-accent-ink);
 
-  --font-mono: var(--font-code);
+  --font-mono: var(--typeface-code);
 
   --shadow-dialog: var(--sh-dialog);
   --shadow-menu: var(--sh-menu);
