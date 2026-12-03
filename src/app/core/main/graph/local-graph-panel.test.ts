@@ -10,7 +10,7 @@ const node = { id: 'folder/a.md', label: 'a', path: 'folder/a.md', distance: 1, 
 describe('關聯圖顯示規則', () => {
   it('六語系的 key 齊全且位於屬性之後', () => {
     for (const locale of [en, zh, tw]) {
-      expect(Object.keys(locale.localGraph).sort()).toEqual(['title', 'depth1', 'depth2', 'empty', 'indexing', 'notMarkdown', 'unresolved', 'truncated'].sort())
+      expect(Object.keys(locale.localGraph).sort()).toEqual(['title', 'depth1', 'depth2', 'empty', 'indexing', 'notMarkdown', 'unresolved', 'truncated', 'loadFailed', 'retry'].sort())
       const keys = Object.keys(locale)
       expect(keys[keys.indexOf('properties') + 1]).toBe('localGraph')
       expect(keys[keys.indexOf('localGraph') + 1]).toBe('settings')

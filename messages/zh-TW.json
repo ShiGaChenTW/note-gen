@@ -416,7 +416,7 @@
     "title": "反向連結",
     "linked": "連結到這篇",
     "outgoing": "本篇連出",
-    "empty": "還沒有筆記連到這篇",
+    "empty": "這篇筆記還沒有連結",
     "indexing": "索引中…",
     "notMarkdown": "請開啟 Markdown 筆記以查看連結",
     "unresolved": "尚未建立",
@@ -427,7 +427,10 @@
     "linkAll": "全部連結",
     "unlinkedEmpty": "沒有未連結的提及",
     "linkDone": "已轉成連結",
-    "linkFailed": "轉成連結失敗，檔案已還原"
+    "linkFailed": "轉成連結失敗，檔案已還原",
+    "loadFailed": "讀取連結失敗",
+    "retry": "重試",
+    "scanFailed": "掃描未連結提及失敗"
   },
   "properties": {
     "edit": "編輯",
@@ -481,7 +484,9 @@
     "indexing": "索引中…",
     "notMarkdown": "開啟 Markdown 筆記以查看關聯圖",
     "unresolved": "尚未建立",
-    "truncated": "節點太多，只顯示前 {count} 個；請切回 1 層"
+    "truncated": "節點太多，只顯示前 {count} 個；請切回 1 層",
+    "loadFailed": "讀取連結失敗",
+    "retry": "重試"
   },
   "settings": {
     "defaultModels": {
