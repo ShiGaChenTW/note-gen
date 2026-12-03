@@ -154,6 +154,15 @@ describe('V3 entry inventory', () => {
     ])
   })
 
+  it('側欄版型（ALMNC-120.4）：導覽不加小標，舊入口都還在（搜尋在頂端、新增選單與最近刪除在最底一列）', () => {
+    renderV3(<SidebarV3 />)
+    expect(screen.queryByText('主要')).toBeNull()
+    expect(screen.getAllByRole('button', { name: '搜尋或下指令' })).toHaveLength(1)
+    for (const name of ['說明', '新增', '最近刪除', '設定', '標籤', '全部筆記']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
+  })
+
   it('夥伴列先放對話，再依角色排序；點對話後標示目前頁面', async () => {
     const { user } = renderV3(<SidebarV3 />)
     const row = within(screen.getByRole('region', { name: '夥伴' })).getByRole('list')
