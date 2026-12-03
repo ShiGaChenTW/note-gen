@@ -252,7 +252,7 @@ function SortableOutlineItem({
           'group flex min-w-0 items-start rounded transition-colors',
           isV3 && 'min-h-7 items-center v3:rounded-(--r-ctl)',
           isV3
-            ? isActive ? 'bg-sel font-medium text-brand' : 'text-ink hover:bg-hover'
+            ? isActive ? 'bg-sel font-medium text-ink' : 'text-ink hover:bg-hover'
             : isActive
               ? 'bg-accent text-accent-foreground'
               : 'hover:bg-muted',
