@@ -24,6 +24,7 @@ import {
   TabletSmartphone,
   Users,
   Trash2,
+  FileStack,
 } from "lucide-react"
 import type { ReactNode } from 'react'
 import type { BuiltinSettingSection } from '@/stores/settings-dialog'
@@ -155,6 +156,11 @@ const baseConfig: SettingNavigationItem[] = [
   {
     icon: <TabletSmartphone className="size-4" />,
     anchor: 'eink',
+    v3Only: true,
+  },
+  {
+    icon: <FileStack className="size-4" />,
+    anchor: 'artifactServer',
     v3Only: true,
   },
   {

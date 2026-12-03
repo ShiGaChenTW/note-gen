@@ -4715,6 +4715,97 @@
         "keptToast": "Kept \"{title}\"",
         "agentBadge": "Partner"
       }
+    },
+    "artifactServer": {
+      "title": "Artifact Server",
+      "desc": "Connect to the Artifact Server already running on this computer. The overview lists artifacts with unresolved comment threads or a new version in the last 7 days; click one to open its review page in a separate window. Almanac never starts, stops, or changes Artifact Server. These settings stay on this computer.",
+      "sections": {
+        "connection": "Connection",
+        "status": "Status"
+      },
+      "address": {
+        "title": "Address",
+        "desc": "The Artifact Server URL. The local default is http://127.0.0.1:8792.",
+        "invalid": "Enter a URL starting with http:// or https://, without credentials, ? or #."
+      },
+      "apiKey": {
+        "title": "API key",
+        "howTo": "In Artifact Server, open Settings › API keys, create a key with only the \"Read artifacts\" capability, and paste it here. The key is stored in the system secure storage, never in the settings file, and is not synced.",
+        "saved": "Stored in the system secure storage. Paste a new key and save to replace it.",
+        "missing": "Not set.",
+        "placeholder": "Paste the API key",
+        "replacePlaceholder": "Paste a new key to replace it",
+        "invalid": "Invalid key: only letters, digits and . _ ~ - are allowed.",
+        "storageError": "The system secure storage is unavailable. Allow Almanac to use secure storage, then reopen Settings.",
+        "remove": "Remove key",
+        "removed": "API key removed from the system secure storage"
+      },
+      "save": "Save",
+      "saved": "Artifact Server settings saved",
+      "saveFailed": "Not saved",
+      "saveFailedReason": {
+        "invalidUrl": "The address is invalid.",
+        "invalidKey": "The API key is invalid.",
+        "storage": "Could not write to the system secure storage."
+      },
+      "status": {
+        "title": "Connection status",
+        "test": "Test connection",
+        "notConfigured": "Save an address and API key to show \"Artifact review\" on the overview.",
+        "idle": "Not tested yet.",
+        "checking": "Connecting…",
+        "ok": "Connected: {count, plural, =0 {no artifacts need review} one {# artifact has unresolved threads or a new version} other {# artifacts have unresolved threads or a new version}}.",
+        "error": "{title}: {hint}"
+      }
+    }
+  },
+  "artifactServer": {
+    "openSettings": "Open Artifact Server settings",
+    "review": {
+      "label": "Artifact review",
+      "refresh": "Refresh",
+      "loading": "Loading…",
+      "empty": "No unresolved comment threads and no new versions in the last 7 days.",
+      "total": "{count} unresolved",
+      "openThreads": "{count, plural, one {# unresolved thread} other {# unresolved threads}}",
+      "newVersion": "New version v{number} ({when})",
+      "openLabel": "Open the review page for \"{name}\"",
+      "windowTitle": "Review: {name}",
+      "openFailed": "Could not open the review page: {reason}"
+    },
+    "errors": {
+      "unreachable": {
+        "title": "Cannot reach Artifact Server",
+        "hint": "Check that the service is running and the address is correct (currently {url})."
+      },
+      "timeout": {
+        "title": "Artifact Server timed out",
+        "hint": "The service may be busy. Try Refresh again shortly."
+      },
+      "unauthorized": {
+        "title": "API key rejected",
+        "hint": "The key may be expired, revoked, or mistyped. Paste a new key in Settings."
+      },
+      "forbidden": {
+        "title": "API key lacks permission",
+        "hint": "The key needs the \"Read artifacts\" capability. Create a new one in Artifact Server."
+      },
+      "server": {
+        "title": "Artifact Server returned an error",
+        "hint": "Response status {status}. Try again later or check the Artifact Server logs."
+      },
+      "invalidResponse": {
+        "title": "Unexpected response from Artifact Server",
+        "hint": "Check that the address points to Artifact Server (currently {url}), or update Artifact Server."
+      },
+      "storage": {
+        "title": "System secure storage unavailable",
+        "hint": "Allow Almanac to use secure storage, then try again."
+      },
+      "window": {
+        "title": "Could not open the review window",
+        "hint": "Try again shortly."
+      }
     }
   },
   "bases": {
