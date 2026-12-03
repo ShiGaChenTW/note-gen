@@ -6,11 +6,21 @@
 
 
 /* V3 字級：11px 等寬數字／時間，12px 輔助數字與快捷鍵，13px 緊湊內文，14px 內文，
-   15px 強調內文，20px 頁首，24px 大標。共用畫面使用 v3: 覆寫。 */
+   15px 強調內文，20px 頁首，24px 大標。共用畫面使用 v3: 覆寫。
+   ALMNC-120 S1（設計規範 v1.1）：六級 11／12／13／15／20／24，行高固定 16／16／20／24／28／32。 */
 @theme {
   --text-ui-numeric: 11px;
+  --text-ui-numeric--line-height: 16px;
+  --text-ui-meta: 12px;
+  --text-ui-meta--line-height: 16px;
   --text-ui-compact: 13px;
+  --text-ui-compact--line-height: 20px;
   --text-ui-emphasis: 15px;
+  --text-ui-emphasis--line-height: 24px;
+  --text-ui-title: 20px;
+  --text-ui-title--line-height: 28px;
+  --text-ui-display: 24px;
+  --text-ui-display--line-height: 32px;
   --container-ui-reading: 720px;
 }
 
@@ -34,6 +44,11 @@
   --color-faint: var(--faint);
   --color-line: var(--line);
   --color-line-soft: var(--line-soft);
+  --color-line-strong: var(--line-strong);
+  /* ALMNC-120 S1：G2 的面與選中（bg-chrome、bg-list、bg-sel） */
+  --color-chrome: var(--chrome);
+  --color-list: var(--list);
+  --color-sel: var(--sel);
   --color-hover: var(--hover);
   --color-active: var(--active);
   --color-invert: var(--invert);

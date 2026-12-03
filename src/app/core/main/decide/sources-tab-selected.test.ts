@@ -41,6 +41,6 @@ it('raises the selected source row and leaves the others flat', () => {
   act(() => root.render(h(NextIntlClientProvider, { locale: 'zh-TW', messages: zhTW, timeZone: 'Asia/Taipei', children: h(SourcesTab, { rows, commanderName: '指揮官', onDesk: vi.fn() }) })))
   const selected = container.querySelector<HTMLElement>('[data-row="src:a"]')!
   const other = container.querySelector<HTMLElement>('[data-row="src:b"]')!
-  expect(selected.className).toContain('v3:selected-raised')
-  expect(other.className).not.toContain('selected-raised')
+  expect(selected.className).toContain('v3:bg-sel')
+  expect(other.className).not.toContain('bg-sel')
 })

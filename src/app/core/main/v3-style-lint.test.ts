@@ -4,7 +4,8 @@
 // - V09：字重只用 500（font-medium）與 600（font-semibold）；font-normal 只用來把繼承來的粗體還原成內文字重。
 //   字距：標籤字距只有一種（tracking-[0.08em]，SectionLabel 的拉丁字標籤），大標題用 tracking-tight，其他不設。
 // - V13：唯一彩色（text-brand、bg-brand…）只出現在白名單用途：連結、已勾選任務、caret、筆記內文的引用色條（ALMNC-79.1：介面元件不用引言色條）。
-// - V14：圓角只用 --r-kbd、--r、--r-md（rounded-(--r-kbd) 等），圓形用 rounded-full。
+//   2026-12-03 Scott 定案（ALMNC-120）：白名單放寬，另加選中狀態、主要按鈕、月曆選中日、選中的夥伴方塊。
+// - V14：圓角三級 --r-sm（4）、--r-ctl（6）、--r-panel（12）（ALMNC-120，設計規範 v1.1）；舊名 --r-kbd、--r、--r-row、--r-md 是過渡期別名。圓形用 rounded-full。
 // - V15：鍵盤提示用 components/ui/kbd.tsx（不直接寫 <kbd>）；閱讀寬度用 max-w-ui-reading（不寫 max-w-[720px]）。
 // - 調色盤顏色：不寫 text-red-500 這類 Tailwind 調色盤色，用 token（danger、success-ink、ink⋯）。
 // - 原生 select：V3 用下拉選單（DropdownMenu），不用原生 <select>（白名單內的既有用法除外）。
@@ -45,8 +46,8 @@ const DUAL_MODE = new Set(['components/ui/kbd.tsx', 'app/core/main/sidebar-row.t
 
 interface Hit { file: string, line: number, match: string, text: string }
 
-/** 類別前面可以有任意變體（v3:、hover:、md:…）。 */
-const VARIANTS = String.raw`(?<![\w-])(?:[\w-]+(?:-\[[^\]]*\])?:)*`
+/** 類別前面可以有任意變體（v3:、hover:、md:、[&_svg]:…）。ALMNC-120：收進任意變體，v3:[&_svg]:text-brand 才會被當成 V3 類別檢查。 */
+const VARIANTS = String.raw`(?<![\w-])(?:(?:[\w-]+(?:-\[[^\]]*\])?|\[[^\]]*\]):)*`
 
 function scan(pattern: RegExp, allowed: (hit: Hit) => boolean = () => false): Hit[] {
   const hits: Hit[] = []
@@ -66,13 +67,20 @@ const show = (hits: Hit[]) => hits.map(hit => `${hit.file}:${hit.line}  ${hit.ma
 
 /**
  * V13 白名單：唯一彩色只給連結、已勾選任務、caret、筆記內文的引用色條（在 editor CSS，不在元件裡）。
- * 每一筆都寫明用途；新的用法要先確認屬於這四種，再加進來。
+ * 2026-12-03 Scott 定案（ALMNC-120）：放寬，另加選中狀態（--sel 底＋brand 圖示）、主要按鈕、月曆選中日、選中的夥伴方塊。
+ * 每一筆都寫明用途；新的用法要先確認屬於這八種，再加進來。
  */
-const BRAND_ALLOWLIST: Array<{ file: string, contains: string, purpose: 'link' | 'checked-task' | 'caret' | 'quote-bar' }> = [
+type BrandPurpose = 'link' | 'checked-task' | 'caret' | 'quote-bar' | 'selected' | 'primary-button' | 'calendar-selected-day' | 'agent-selected'
+const BRAND_ALLOWLIST: Array<{ file: string, contains: string, purpose: BrandPurpose }> = [
   // 今天頁：日誌「打開／建立」與「全部」是文字連結；待辦已勾選的勾選框
   { file: 'app/core/main/today-v3/today-v3-screen.tsx', contains: "item.done ? 'border-brand bg-brand text-brand-ink'", purpose: 'checked-task' },
   // 工作台需處理清單：「查看全部 N 件」文字連結
   { file: 'app/core/main/decide/decide-needs.tsx', contains: 'text-brand outline-none hover:underline', purpose: 'link' },
+  // ALMNC-120：側欄與清單共用的選中樣式（--sel 底、brand 圖示）
+  { file: 'app/core/main/sidebar-row.ts', contains: "export const SIDEBAR_ROW_ACTIVE = ", purpose: 'selected' },
+  { file: 'app/core/main/sidebar-row.ts', contains: "export const SELECTED_RAISED = 'v3:bg-sel v3:[&_svg]:text-brand'", purpose: 'selected' },
+  // ALMNC-120：工具列按下／亮起的圖示按鈕（和側欄選中同一種樣式）
+  { file: 'components/v3/toolbar.tsx', contains: "export const TOOLBAR_ICON_BUTTON_ACTIVE = 'bg-active text-ink v3:bg-sel v3:text-brand'", purpose: 'selected' },
 ]
 
 /** 原生 select 的既有用法：工作台檯面的連結／歸類選單（已用 token 圓角與邊框，RPT-2026-009 沒有列）。新的用法改用 DropdownMenu。 */
@@ -107,9 +115,9 @@ describe('V3 style lint (RPT-2026-009)', () => {
     }
   })
 
-  // ALMNC-79.1：列用 --r-row（5px）
-  it('V14: radii only use --r-kbd, --r, --r-row, --r-md (rounded-full for circles)', () => {
-    const ok = /^rounded(?:-[trblse]{1,2})?-(?:\((?:--r-kbd|--r|--r-row|--r-md)\)|full|none)$/
+  // ALMNC-120（設計規範 v1.1）：三級 --r-sm／--r-ctl／--r-panel；舊名是指過去的別名，過渡期仍可用，新程式用新名
+  it('V14: radii only use --r-sm, --r-ctl, --r-panel or their legacy aliases (rounded-full for circles)', () => {
+    const ok = /^rounded(?:-[trblse]{1,2})?-(?:\((?:--r-sm|--r-ctl|--r-panel|--r-kbd|--r|--r-row|--r-md)\)|full|none)$/
     const pattern = new RegExp(`${VARIANTS}rounded(?:-[trblse]{1,2})?(?:-\\[[^\\]]+\\]|-\\([^)]+\\)|-[a-z0-9]+)?(?![\\w-])`, 'g')
     expect(show(scan(pattern, hit => ok.test(hit.match.replace(/^.*:/, ''))))).toEqual([])
   })
@@ -134,7 +142,8 @@ describe('V3 style lint (RPT-2026-009)', () => {
 
   it('V06: primary buttons in 對話, 收集, 工作台 share V3_BUTTON_SHAPE and the Button colours (no manual bg-invert)', () => {
     const read = (file: string) => readFileSync(join(SRC, file), 'utf8')
-    expect(read('components/v3/button-shape.ts')).toContain("export const V3_BUTTON_SHAPE = 'h-8 rounded-(--r)'")
+    // ALMNC-120（設計規範 v1.1）：按鈕高 28、圓角 6
+    expect(read('components/v3/button-shape.ts')).toContain("export const V3_BUTTON_SHAPE = 'h-7 rounded-(--r-ctl)'")
     for (const file of [
       'app/core/main/threads/threads-screen.tsx',
       'app/core/main/collect/collect-screen.tsx',

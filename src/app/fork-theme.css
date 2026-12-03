@@ -8,10 +8,12 @@
 
    規則（P0-b／P0-c 照這裡做）：
    - 元件裡禁止寫死色碼；彩色只有 --brand-accent（text-brand），只用在連結、已勾選任務、caret、筆記內文的引用色條；介面上的引言（日誌、報告引文）改用淡底區塊，不用色條（ALMNC-79.1）。
-   - --primary 是「反白」（深底淺字），不是彩色；強調用途改用 text-brand。
+     2026-12-03 Scott 定案（ALMNC-120）：brand 另可用在選中狀態（--sel 底＋brand 圖示）、主要按鈕、月曆選中日、選中的夥伴方塊。
+   - --primary 是「反白」（深底淺字），不是彩色；強調用途改用 text-brand。V3 深色例外：--primary 是 brand（主要按鈕，ALMNC-120）。
    - hover／選取用 ink 疊透明（--hover、--active，shadcn 的 accent／third）。
    - 陰影只給浮層：--sh-dialog、--sh-menu、--sh-toast、--sh-float。
-     例外（ALMNC-79.2）：清單與導覽的「選中浮起」用 --raised-bg、--raised-line、--sh-raised（Tailwind：selected-raised）。 */
+     例外（ALMNC-79.2）：清單與導覽的「選中浮起」用 --raised-bg、--raised-line、--sh-raised（Tailwind：selected-raised）。
+     ALMNC-120 起共用的選中改成 --sel 底（bg-sel，sidebar-row.ts 的 SELECTED_RAISED），不再浮起；selected-raised 只留給還沒改的元件。 */
 
 /* 字型：Inter、Fira Code 只收拉丁字集；中文用同名 font-face 指到 PingFang TC，達成「中文先用繁體」。 */
 @font-face {
@@ -301,29 +303,62 @@
   --r: 4px;       /* 按鈕、輸入框等控制項 */
   --r-row: 5px;   /* 側欄與清單的列 */
   --r-md: 6px;    /* 卡片、浮層 */
+
+  /* ALMNC-120 S1：G2 新增的面 token。淺色待定，先指到淺色既有的 panel、bg、active、line 當暫時值 */
+  --chrome: var(--panel);
+  --list: var(--bg);
+  --sel: var(--active);
+  --line-strong: var(--line);
+}
+
+/* ALMNC-120 S1：設計規範 v1.1 的共用 token（亮暗共用，排在淺色區塊之後、蓋過上面的舊圓角）。
+   圓角三級：浮層 12、控制項 6、小元件 4。舊名先做成別名，元件之後再逐片改用新名：
+   --r-kbd → --r-sm、--r／--r-row → --r-ctl、--r-md → --r-ctl（舊卡片維持 6px，浮層改用 --r-panel 由 S6／S7 處理）。 */
+:root:where([data-ui="v3"]) {
+  --r-sm: 4px;      /* 核取框、分段控制內的選項、App 標記、kbd */
+  --r-ctl: 6px;     /* 按鈕、列、輸入框、月曆日、夥伴方塊 */
+  --r-panel: 12px;  /* 浮層：格式列、彈出層、總表卡片 */
+  --r-kbd: var(--r-sm);
+  --r: var(--r-ctl);
+  --r-row: var(--r-ctl);
+  --r-md: var(--r-ctl);  /* PM：舊卡片類先維持 6px，避免範圍外畫面一次變 12；浮層由後續切片改用 --r-panel */
+
+  /* 間距：4／8 基準格 */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
 }
 
 .dark:where([data-ui="v3"]) {
-  /* v5 原始 token（簡報 §3.1）。名稱和 shadcn 衝突的改名：muted → --muted-ink、accent → --brand-accent */
-  --bg: #121417;
-  --panel: #17191d;
-  --sunken: #0d0f11;
+  /* ALMNC-120 S1：G2 炭黑（設計規範 v1.1）。名稱和 shadcn 衝突的改名：muted → --muted-ink、accent → --brand-accent
+     2026-12-03 Scott 定案：brand 另可用在選中、主要按鈕、月曆選中日、選中的夥伴方塊。 */
+  --chrome: #111113;       /* 視窗底、側欄 */
+  --bg: #1d1d1f;           /* 右欄面板、編輯區 */
+  --list: #171719;         /* 清單欄 */
+  --panel: #111113;        /* 側欄、tab 列等 chrome，與 --chrome 同色 */
+  --sunken: #0b0b0c;
   --statusbar: #1a1c20;
-  --menu: #121417;
-  --ink: #ebebe8;
+  --menu: #1d1d1f;
+  --ink: #ececee;
   --note-ink: #cbd0d2;
-  --muted-ink: #8f8f8a;
+  --muted-ink: #9d9da3;
   --faint: #7a7a74;          /* placeholder、裝飾與停用狀態；不可當 focus 色 */
-  --line: #292927;
+  --line: #2d2d31;          /* 唯一的分隔線 */
+  --line-strong: #48484d;   /* 輸入框、核取框邊 */
   --line-soft: #202020;
-  --hover: rgba(235, 235, 232, 0.06);
-  --active: rgba(235, 235, 232, 0.1);
-  --invert: #ebebe8;
+  --hover: #262629;
+  --active: rgba(236, 236, 238, 0.1);
+  --sel: #1e3836;           /* 選中：brand 22% 混入面板；字用 ink、圖示用 brand */
+  --invert: #ececee;
   --invert-ink: #131313;
   --danger: #e5484d;
   --success-ink: #72b588;
-  --brand-accent: #4cc3b0;   /* 唯一彩色，只給白名單：連結、已勾選任務、caret、筆記內文的引用色條 */
-  --brand-accent-ink: #131313;
+  --brand-accent: #4cc3b0;   /* 唯一彩色，只給白名單：連結、已勾選任務、caret、筆記內文的引用色條、選中、主要按鈕、月曆選中日、選中的夥伴方塊 */
+  --brand-accent-ink: #0f201d;
   --caret: var(--brand-accent);
   --sh-dialog: 0 24px 64px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04);
   --sh-menu: 0 10px 30px -6px rgba(0, 0, 0, 0.4);
@@ -334,43 +369,43 @@
   --sh-raised: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 14px -8px rgba(0, 0, 0, 0.7);
 
   /* shadcn 語意 token（HSL 三元組，給上游元件與 theme-utils 用）對到 v5 */
-  --background: 220 11.5% 10.2%;  /* panel：側欄、tab 列等 chrome */
-  --foreground: 60 7% 91.6%;  /* ink */
-  --card: 216 12.2% 8%;  /* bg：主內容、編輯區 */
-  --card-foreground: 60 7% 91.6%;
-  --popover: 216 12.2% 8%;  /* menu：浮層共用 */
-  --popover-foreground: 60 7% 91.6%;
-  --primary: 60 7% 91.6%;  /* invert：主要按鈕、強選取，不是彩色 */
-  --primary-foreground: 0 0% 7.5%;
-  --secondary: 216 7.5% 13.1%;  /* ink 疊 bg 的實色版 hover */
-  --secondary-foreground: 60 7% 91.6%;
-  --third: 60 7% 91.6% / 0.1;  /* active：選中列 */
-  --third-foreground: 60 7% 91.6%;
-  --muted: 216 7.5% 13.1%;
-  --muted-foreground: 60 2.2% 55.1%;
-  --accent: 60 7% 91.6% / 0.06;  /* shadcn accent = hover 底，不是品牌色 */
-  --accent-foreground: 60 7% 91.6%;
+  --background: 240 5.6% 7.1%;  /* panel：側欄、tab 列等 chrome */
+  --foreground: 240 5.6% 92.9%;  /* ink */
+  --card: 240 3.3% 11.8%;  /* bg：主內容、編輯區 */
+  --card-foreground: 240 5.6% 92.9%;
+  --popover: 240 3.3% 11.8%;  /* menu：浮層共用 */
+  --popover-foreground: 240 5.6% 92.9%;
+  --primary: 170 49.8% 53.1%;  /* brand：主要按鈕（2026-12-03 Scott 定案，ALMNC-120） */
+  --primary-foreground: 169 36.2% 9.2%;  /* brand-ink */
+  --secondary: 240 3.8% 15.5%;  /* ink 疊 bg 的實色版 hover */
+  --secondary-foreground: 240 5.6% 92.9%;
+  --third: 240 5.6% 92.9% / 0.1;  /* active：按下 */
+  --third-foreground: 240 5.6% 92.9%;
+  --muted: 240 3.8% 15.5%;
+  --muted-foreground: 240 3.2% 62.7%;
+  --accent: 240 3.8% 15.5%;  /* shadcn accent = hover 底（#262629），不是品牌色 */
+  --accent-foreground: 240 5.6% 92.9%;
   --destructive: 358 75.1% 59%;
   --destructive-foreground: 0 0% 7.5%;
   --success: 140 31.2% 57.8%;
   --success-foreground: 0 0% 7.5%;
-  --warning: 60 2.2% 55.1%;  /* 單色原則：警告不另給彩色 */
+  --warning: 240 3.2% 62.7%;  /* 單色原則：警告不另給彩色 */
   --warning-foreground: 0 0% 7.5%;
-  --info: 60 2.2% 55.1%;
+  --info: 240 3.2% 62.7%;
   --info-foreground: 0 0% 7.5%;
-  --border: 60 2.5% 15.7%;
-  --input: 60 2.5% 15.7%;
-  --ring: 60 7% 91.6%;  /* focus 用 ink */
+  --border: 240 4.3% 18.4%;
+  --input: 240 3.4% 29.2%;  /* line-strong */
+  --ring: 240 5.6% 92.9%;  /* focus 用 ink */
   --radius: 0.25rem;  /* 4px 控制項圓角（ALMNC-79.1，原 6px）；rounded-xl 約 6px 給卡片 */
 
-  --sidebar-background: 220 11.5% 10.2%;
-  --sidebar-foreground: 60 7% 91.6%;
-  --sidebar-primary: 60 7% 91.6%;
-  --sidebar-primary-foreground: 0 0% 7.5%;
-  --sidebar-accent: 60 7% 91.6% / 0.06;
-  --sidebar-accent-foreground: 60 7% 91.6%;
-  --sidebar-border: 0 0% 12.5%;
-  --sidebar-ring: 60 7% 91.6%;
+  --sidebar-background: 240 5.6% 7.1%;
+  --sidebar-foreground: 240 5.6% 92.9%;
+  --sidebar-primary: 170 49.8% 53.1%;
+  --sidebar-primary-foreground: 169 36.2% 9.2%;
+  --sidebar-accent: 240 3.8% 15.5%;
+  --sidebar-accent-foreground: 240 5.6% 92.9%;
+  --sidebar-border: 240 4.3% 18.4%;
+  --sidebar-ring: 240 5.6% 92.9%;
 
   --scrollbar-thumb: rgba(235, 235, 232, 0.14);
   --scrollbar-thumb-hover: rgba(235, 235, 232, 0.26);

@@ -25,12 +25,24 @@ describe('recordRowTone', () => {
     expect(strip(recordRowTone(false, true))).toEqual([...classes(ROW), 'bg-hover', 'hover:bg-active'])
   })
 
+  // ALMNC-120 S1：G2 深色的 --hover 改成實色（#262629），改成「疊在 --bg 上之後」比較離 --bg 有多遠
   it('the V3 active tone is darker than the hover tone in both light and dark', () => {
     const theme = readFileSync(new URL('../../../fork-theme.css', import.meta.url), 'utf8')
+    const rgb = (value: string): [number, number, number, number] => {
+      const hex = /^#([0-9a-f]{6})$/i.exec(value)
+      if (hex) return [0, 2, 4].map(i => parseInt(hex[1].slice(i, i + 2), 16)).concat(1) as [number, number, number, number]
+      const [r, g, b, a] = /rgba\(([^)]*)\)/.exec(value)![1].split(',').map(Number)
+      return [r, g, b, a]
+    }
     for (const block of [':root:where([data-ui="v3"]) {', '.dark:where([data-ui="v3"]) {']) {
       const body = theme.slice(theme.indexOf(block), theme.indexOf('}', theme.indexOf(block)))
-      const alpha = (name: string) => Number(new RegExp(`--${name}: rgba\\([^)]*,\\s*([0-9.]+)\\)`).exec(body)![1])
-      expect(alpha('active')).toBeGreaterThan(alpha('hover'))
+      const token = (name: string) => new RegExp(`--${name}:\\s*([^;]+);`).exec(body)![1].trim()
+      const bg = rgb(token('bg'))
+      const distance = (name: string) => {
+        const [r, g, b, a] = rgb(token(name))
+        return Math.abs([r, g, b].reduce((sum, c, i) => sum + (c * a + bg[i] * (1 - a)) - bg[i], 0))
+      }
+      expect(distance('active')).toBeGreaterThan(distance('hover'))
     }
   })
 })

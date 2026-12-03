@@ -39,7 +39,7 @@ afterEach(() => {
 it('raises the active record row and keeps the classic left line only outside V3', () => {
   act(() => useMarkStore.setState({ activeMarkId: mark.id } as never))
   act(() => root.render(h(NextIntlClientProvider, { locale: 'zh-TW', messages: zhTW, timeZone: 'Asia/Taipei', children: h(MarkItem, { mark, variant: 'list' }) })))
-  const row = container.querySelector<HTMLElement>('.v3\\:selected-raised')
+  const row = container.querySelector<HTMLElement>('.v3\\:bg-sel')
   expect(row).not.toBeNull()
   // classic 仍有左側線條；V3 用 v3:border-l-transparent 蓋掉
   expect(row!.className).toContain('border-l-ink')

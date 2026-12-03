@@ -2306,7 +2306,8 @@
   --syntax-title: var(--ink);
   /* success-ink 在淺色程式碼底上不到 4.5:1；往 ink 混兩成，深淺色都更清楚 */
   --syntax-addition: color-mix(in srgb, var(--success-ink) 80%, var(--ink));
-  --syntax-deletion: var(--danger);
+  /* ALMNC-120：G2 深色底較亮，danger 只剩 4.3:1；和 addition 一樣往 ink 混兩成 */
+  --syntax-deletion: color-mix(in srgb, var(--danger) 80%, var(--ink));
 }
 
 :where([data-ui="v3"]) .tiptap-editor .ProseMirror pre code .hljs-comment,
