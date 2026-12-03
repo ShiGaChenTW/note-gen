@@ -27,6 +27,8 @@ await vi.hoisted(async () => {
   vi.stubGlobal('React', (await import('react')).default)
 })
 
+const { useEditorFocusStore } = await import('@/stores/editor-focus')
+const { TYPING_FADE_IDLE_MS, bottomToolbarWidth } = await import('./bottom-format-toolbar-items')
 const { BOTTOM_TOOLBAR_SCROLL_MARGIN, BOTTOM_TOOLBAR_SCROLL_THRESHOLD, BottomFormatToolbar } = await import('./bottom-format-toolbar')
 
 let host: HTMLDivElement
@@ -46,6 +48,8 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  vi.useRealTimers()
+  useEditorFocusStore.setState({ focusMode: false })
   await act(async () => root.unmount())
   host.remove()
   editor.destroy()
@@ -124,4 +128,69 @@ it('uses the shared toolbar buttons and the float shadow token', async () => {
     expect(item.className).toContain('enabled:hover:bg-hover')
     expect(item.className).toContain('focus-visible:ring-1')
   }
+})
+
+// ALMNC-120 S6：設計規範 v1.1——浮層圓角 12、圖示線寬 1.5、打字退淡、放不下收進「⋯」、專注模式隱藏。
+it('uses the panel radius and 1.5 px icon strokes', async () => {
+  await render()
+  expect(toolbar().className).toContain('rounded-(--r-panel)')
+  expect(toolbar().className).toContain('[&_svg]:[stroke-width:1.5]')
+  expect(toolbar().className).not.toContain('overflow-x-auto')
+})
+
+it('fades while typing and comes back after a pause or a mouse move', async () => {
+  vi.useFakeTimers()
+  await render()
+  const type = async () => {
+    await act(async () => { editor.view.dom.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: 'a', bubbles: true })) })
+  }
+  expect(toolbar().dataset.typing).toBeUndefined()
+  expect(toolbar().className).not.toContain('opacity-40')
+
+  // 按工具列按鈕下的指令不算打字
+  await act(async () => { button('粗體').click() })
+  expect(toolbar().dataset.typing).toBeUndefined()
+
+  await type()
+  expect(toolbar().dataset.typing).toBe('true')
+  expect(toolbar().className).toContain('opacity-40')
+  expect(toolbar().className).toContain('duration-150')
+  // 持續打字會延後恢復
+  await act(async () => { vi.advanceTimersByTime(TYPING_FADE_IDLE_MS - 100) })
+  await type()
+  await act(async () => { vi.advanceTimersByTime(TYPING_FADE_IDLE_MS - 100) })
+  expect(toolbar().dataset.typing).toBe('true')
+  await act(async () => { vi.advanceTimersByTime(100) })
+  expect(toolbar().dataset.typing).toBeUndefined()
+
+  await type()
+  expect(toolbar().dataset.typing).toBe('true')
+  await act(async () => { window.dispatchEvent(new MouseEvent('mousemove')) })
+  expect(toolbar().dataset.typing).toBeUndefined()
+})
+
+it('moves groups that do not fit into the more menu, last group first', async () => {
+  Object.defineProperty(host, 'clientWidth', { configurable: true, value: bottomToolbarWidth(3) + 24 })
+  await render()
+  const labels = buttons().map(item => item.getAttribute('aria-label') ?? '')
+  expect(labels.some(label => label.startsWith('粗體'))).toBe(true)
+  expect(labels).toContain('螢光筆')
+  expect(labels.some(label => label.startsWith('插入表格'))).toBe(false)
+  expect(labels.some(label => label.startsWith('連結'))).toBe(false)
+  expect(labels[labels.length - 1]).toBe('更多格式')
+})
+
+it('shows every group when the width is unknown', async () => {
+  await render()
+  const labels = buttons().map(item => item.getAttribute('aria-label') ?? '')
+  expect(labels.some(label => label.startsWith('插入表格'))).toBe(true)
+  expect(labels.some(label => label.startsWith('連結'))).toBe(true)
+})
+
+it('is hidden in focus mode', async () => {
+  useEditorFocusStore.setState({ focusMode: true })
+  await render()
+  expect(host.querySelector('[data-testid="bottom-format-toolbar"]')).toBeNull()
+  await act(async () => { useEditorFocusStore.setState({ focusMode: false }) })
+  expect(host.querySelector('[data-testid="bottom-format-toolbar"]')).not.toBeNull()
 })

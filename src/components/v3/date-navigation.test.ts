@@ -12,19 +12,31 @@ it('combines today, selection and content independently in a date cell', () => {
   try {
     act(() => root.render(createElement(DateCell, { day: '19', today: true, selected: true, hasContent: true })))
     const cell = host.querySelector('button')!
-    expect(cell.classList).toContain('bg-active')
-    expect(cell.classList).toContain('text-ink')
+    // ALMNC-120 S4：選中＝brand 實心＋brand-ink 字（選中蓋過今天的內框）
+    expect(cell.classList).toContain('bg-brand')
+    expect(cell.classList).toContain('text-brand-ink')
+    expect(cell.classList).not.toContain('ring-brand')
+    expect(cell.className).not.toContain('selected-raised')
     expect(cell.classList).toContain('tabular-nums')
     expect(cell.getAttribute('aria-current')).toBe('date')
     expect(cell.querySelector('[data-date-number]')?.classList).toContain('font-semibold')
     expect(cell.firstElementChild?.hasAttribute('data-date-today')).toBe(true)
     expect(cell.firstElementChild?.classList).toContain('size-1')
-    expect(cell.firstElementChild?.classList).toContain('bg-current')
+    expect(cell.firstElementChild?.classList).not.toContain('bg-current')
+    // 有內容＝4px 點
+    expect(cell.querySelector('[data-date-content]')?.classList).toContain('size-1')
     expect(cell.querySelector('[data-date-content]')?.classList).toContain('bg-current')
+    // 今天（沒選中）＝1px brand 內框＋brand 字
+    act(() => root.render(createElement(DateCell, { day: '19', today: true })))
+    expect(cell.classList).toContain('ring-brand')
+    expect(cell.classList).toContain('ring-inset')
+    expect(cell.classList).toContain('text-brand')
+    expect(cell.classList).not.toContain('bg-brand')
     act(() => root.render(createElement(DateCell, { day: '20' })))
-    expect(cell.classList).not.toContain('bg-active')
+    expect(cell.classList).not.toContain('bg-brand')
+    expect(cell.classList).not.toContain('ring-brand')
+    expect(cell.classList).toContain('text-muted-ink')
     expect(cell.getAttribute('aria-current')).toBeNull()
-    expect(cell.querySelector('[data-date-today]')?.classList).not.toContain('bg-current')
     expect(cell.querySelector('[data-date-content]')?.classList).not.toContain('bg-current')
   } finally {
     act(() => root.unmount())

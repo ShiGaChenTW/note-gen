@@ -62,7 +62,10 @@ it('draws timeline blocks as rounded fills with no side line, time on its own li
   expect(meeting.querySelector('.font-mono')!.className).toContain('block')
 })
 
-it('raises the selected day in the week strip', () => {
+// ALMNC-120 S4：選中日改成 brand 實心（不再用 selected-raised）
+it('fills the selected day in the week strip with the brand colour', () => {
   render(h(DateCell, { day: '24', weekday: '二', selected: true }))
-  expect(container.querySelector('button')!.className).toContain('v3:selected-raised')
+  const className = container.querySelector('button')!.className
+  expect(className).toContain('bg-brand')
+  expect(className).not.toContain('selected-raised')
 })
