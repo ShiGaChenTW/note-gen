@@ -320,6 +320,9 @@ it('hides the toolbar for record tabs and outside the active group', async () =>
   expect(host.querySelector('[data-testid="editor-note-toolbar"]')).toBeNull()
   await render({ isActiveGroup: false })
   expect(host.querySelector('[data-testid="editor-note-toolbar"]')).toBeNull()
+  // ALMNC-120.6：並排的其他窗格沒有工具列，但仍有自己的標題列（標題欄位與中繼資料）。
+  expect(host.querySelector('[data-testid="editor-title-bar"]')).not.toBeNull()
+  expect(host.querySelector('[data-testid="editor-note-meta"]')).not.toBeNull()
 })
 
 it('keeps the same resident buttons on narrow editors', async () => {

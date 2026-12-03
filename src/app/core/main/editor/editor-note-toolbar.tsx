@@ -179,8 +179,10 @@ export function EditorNoteToolbar({ activeTab, isActiveGroup, canGoBack, canGoFo
   const [panel, setPanel] = useState<MorePanel | null>(null)
   const roving = useRovingToolbar(rootRef)
 
+  // 工具列只給作用中的窗格；標題列（標題欄位、中繼資料）每個筆記窗格都有，並排時各窗格各自一個標題（ALMNC-120.6）。
   const scope = noteToolbarScope(activeTab, isActiveGroup)
-  const isNote = scope === 'note'
+  const showTitleBar = noteToolbarScope(activeTab, true) === 'note'
+  const isNote = showTitleBar
   const notePath = isNote && activeTab ? activeTab.path : ''
   const { canUndo, canRedo, run: runUndoRedo } = useEditorUndoRedo(activeTab, isActiveGroup)
 
@@ -210,7 +212,7 @@ export function EditorNoteToolbar({ activeTab, isActiveGroup, canGoBack, canGoFo
   const [sending, setSending] = useState(false)
   const pendingDone = usePendingDoneStore(state => (notePath ? state.pending[notePath] : undefined))
 
-  if (scope === 'hidden') return null
+  if (scope === 'hidden' && !showTitleBar) return null
 
   const mod = mac ? '⌘' : 'Ctrl+'
   const paletteShortcut = mac ? '⌘⇧P' : 'Ctrl+Shift+P'
@@ -347,7 +349,7 @@ export function EditorNoteToolbar({ activeTab, isActiveGroup, canGoBack, canGoFo
               <div className="min-w-0 flex-1">
                 <DocTitleField key={notePath} path={notePath} onFocusBody={focusBody} disabled={Boolean(editor) && !editable} />
               </div>
-              {toolbar}
+              {scope === 'hidden' ? null : toolbar}
             </div>
             <NoteMeta path={notePath} editor={editor} />
           </header>
