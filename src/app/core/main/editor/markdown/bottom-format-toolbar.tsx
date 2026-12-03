@@ -10,27 +10,34 @@
 // - P04：亮起狀態用 useEditorState 加比對函式取得，打字時狀態不變就不重繪整列。
 // - A11、V07：按鈕、分隔線與 roving tabindex 用 components/v3/toolbar（和右上筆記工具列同一套）。
 // - V10：列的陰影用 shadow-float token。
-import { useEffect, useMemo, useRef, useState, type ComponentType, type MouseEvent, type ReactNode } from 'react'
+// ALMNC-120 S6（設計規範 v1.1）：
+// - 浮層圓角 --r-panel（12）；圖示 16 px、線寬 1.5；「更多」改成橫向 ⋯。
+// - 放不下的組從最後一組開始收進「⋯」（寬度用固定尺寸算，見 visibleToolbarGroupCount），不再橫向捲動。
+// - 打字時退淡到 40%（150 ms），滑鼠移動或停止輸入 1 秒後恢復；滑過或鍵盤聚焦時不退淡。
+// - 專注模式時不顯示。
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
 import {
   Bold, CheckSquare, Code, Code2, Eraser, Heading1, Heading2, Heading3, ImagePlus, Italic, Link2, List, ListOrdered,
-  Minus, MoreVertical, Paperclip, Quote, Strikethrough, Table2, Underline,
+  Minus, MoreHorizontal, Paperclip, Quote, Strikethrough, Table2, Underline,
 } from 'lucide-react'
 import { platform } from '@tauri-apps/plugin-os'
 import { open } from '@tauri-apps/plugin-dialog'
 import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ToolbarDivider, ToolbarIconButton, useRovingToolbar } from '@/components/v3/toolbar'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import useArticleStore from '@/stores/article'
 import useEditorShortcutStore from '@/stores/editor-shortcut'
+import { useEditorFocusStore } from '@/stores/editor-focus'
 import { ColorMenu } from './color-menu'
 import { createMarkdownLinksForFilePaths } from './slash-command/suggestion'
 import {
-  BOTTOM_TOOLBAR_GROUPS, BOTTOM_TOOLBAR_MORE, bottomToolbarState, formatShortcutLabel, sameBottomToolbarState,
+  BOTTOM_TOOLBAR_GROUPS, BOTTOM_TOOLBAR_MORE, TYPING_FADE_IDLE_MS, bottomToolbarState, formatShortcutLabel, overflowToolbarItems,
+  sameBottomToolbarState, visibleToolbarGroupCount,
   type BottomToolbarItem, type BottomToolbarItemId,
 } from './bottom-format-toolbar-items'
 
@@ -78,6 +85,53 @@ function useToolbarScrollMargin(editor: Editor) {
   }, [editor])
 }
 
+/** 列外框左右各留 12 px（max-w-[calc(100%-1.5rem)]）。 */
+const TOOLBAR_SIDE_INSET = 24
+
+/** 依外層寬度算出能顯示幾組；外層寬度變了就重算（ResizeObserver）。 */
+function useVisibleGroupCount(ref: RefObject<HTMLElement | null>) {
+  const [count, setCount] = useState(BOTTOM_TOOLBAR_GROUPS.length)
+  useLayoutEffect(() => {
+    const container = ref.current?.parentElement
+    if (!container) return
+    const update = () => setCount(visibleToolbarGroupCount(container.clientWidth - TOOLBAR_SIDE_INSET))
+    update()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(update)
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [ref])
+  return count
+}
+
+/** 打字時回傳 true：編輯器收到使用者輸入就退淡，滑鼠移動或停止輸入 TYPING_FADE_IDLE_MS 後恢復。 */
+export function useTypingFade(editor: Editor) {
+  const [typing, setTyping] = useState(false)
+  useEffect(() => {
+    if (editor.isDestroyed) return
+    const dom = editor.view.dom
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const settle = () => {
+      if (timer) clearTimeout(timer)
+      timer = undefined
+      setTyping(false)
+    }
+    const onInput = () => {
+      setTyping(true)
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(settle, TYPING_FADE_IDLE_MS)
+    }
+    dom.addEventListener('beforeinput', onInput)
+    window.addEventListener('mousemove', settle)
+    return () => {
+      dom.removeEventListener('beforeinput', onInput)
+      window.removeEventListener('mousemove', settle)
+      if (timer) clearTimeout(timer)
+    }
+  }, [editor])
+  return typing
+}
+
 function ToolbarButton({ label, active, onClick, children }: { label: string, active?: boolean, onClick: () => void, children: ReactNode }) {
   return (
     <Tooltip>
@@ -113,6 +167,11 @@ export function BottomFormatToolbar({ editor, onInsertImage, onOpenLink }: {
   const tToolbar = useTranslations('editor.bottomToolbar')
   const shortcuts = useEditorShortcutStore(state => state.shortcuts)
   const mac = useIsMac()
+  const visibleCount = useVisibleGroupCount(rootRef)
+  const typing = useTypingFade(editor)
+  const focusMode = useEditorFocusStore(state => state.focusMode)
+  const visibleGroups = BOTTOM_TOOLBAR_GROUPS.slice(0, visibleCount)
+  const overflowItems = overflowToolbarItems(visibleCount)
 
   const shortcutOf = (item: BottomToolbarItem) => {
     if (!item.shortcut) return ''
@@ -185,6 +244,20 @@ export function BottomFormatToolbar({ editor, onInsertImage, onOpenLink }: {
     }
   }
 
+  if (focusMode) return null
+
+  const moreItem = (item: BottomToolbarItem) => {
+    const Icon = ICONS[item.id]
+    const shortcut = shortcutOf(item)
+    return (
+      <DropdownMenuItem key={item.id} onSelect={() => run(item.id)} className={cn(active.has(item.id) && 'bg-active')}>
+        {Icon && <Icon />}
+        {nameOf(item)}
+        {shortcut && <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>}
+      </DropdownMenuItem>
+    )
+  }
+
   return (
     <TooltipProvider delayDuration={300}>
       <div
@@ -194,11 +267,16 @@ export function BottomFormatToolbar({ editor, onInsertImage, onOpenLink }: {
         aria-orientation="horizontal"
         data-editor-bubble-menu-owner={OWNER}
         data-testid="bottom-format-toolbar"
+        data-typing={typing ? 'true' : undefined}
         onMouseDown={keepEditorFocus}
         {...roving}
-        className="pointer-events-auto absolute bottom-4 left-1/2 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-(--r-md) bg-panel p-1 shadow-float [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={cn(
+          'pointer-events-auto absolute bottom-4 left-1/2 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-0.5 rounded-(--r-panel) bg-panel p-1 shadow-float [&_svg]:[stroke-width:1.5]',
+          'transition-opacity duration-150 motion-reduce:transition-none',
+          typing && 'opacity-40 hover:opacity-100 focus-within:opacity-100',
+        )}
       >
-        {BOTTOM_TOOLBAR_GROUPS.map((group, index) => (
+        {visibleGroups.map((group, index) => (
           <div key={group[0].id} className="flex shrink-0 items-center gap-0.5">
             {index > 0 && <ToolbarDivider />}
             {group.map(item => {
@@ -220,7 +298,7 @@ export function BottomFormatToolbar({ editor, onInsertImage, onOpenLink }: {
             <TooltipTrigger asChild>
               <DropdownMenuTrigger asChild>
                 <ToolbarIconButton aria-label={tToolbar('more')} onMouseDown={keepEditorFocus}>
-                  <MoreVertical />
+                  <MoreHorizontal />
                 </ToolbarIconButton>
               </DropdownMenuTrigger>
             </TooltipTrigger>
@@ -236,17 +314,9 @@ export function BottomFormatToolbar({ editor, onInsertImage, onOpenLink }: {
               if (!editor.isDestroyed) editor.view.focus()
             }}
           >
-            {BOTTOM_TOOLBAR_MORE.map(item => {
-              const Icon = ICONS[item.id]
-              const shortcut = shortcutOf(item)
-              return (
-                <DropdownMenuItem key={item.id} onSelect={() => run(item.id)} className={cn(active.has(item.id) && 'bg-active')}>
-                  {Icon && <Icon />}
-                  {nameOf(item)}
-                  {shortcut && <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>}
-                </DropdownMenuItem>
-              )
-            })}
+            {overflowItems.map(moreItem)}
+            {overflowItems.length > 0 && <DropdownMenuSeparator />}
+            {BOTTOM_TOOLBAR_MORE.map(moreItem)}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

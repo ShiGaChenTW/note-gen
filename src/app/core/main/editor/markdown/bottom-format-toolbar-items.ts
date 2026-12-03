@@ -57,6 +57,54 @@ export const BOTTOM_TOOLBAR_MORE: BottomToolbarItem[] = [
   { id: 'clearFormatting' },
 ]
 
+/**
+ * Fork（almanac ALMNC-120 S6）：放不下的組收進「⋯ 更多」。
+ * 寬度用固定尺寸算（不量 DOM）：按鈕 28、按鈕間距 2、分隔線 1＋左右 4、列內距 4×2。
+ * 列的子元素依序是：各組（第二組起前面有分隔線）、分隔線、「⋯」。
+ */
+export const BOTTOM_TOOLBAR_METRICS = { button: 28, gap: 2, divider: 9, padding: 8 } as const
+
+function groupWidth(group: BottomToolbarItem[], index: number): number {
+  const { button, gap, divider } = BOTTOM_TOOLBAR_METRICS
+  const items = group.length * button + (group.length - 1) * gap
+  return index > 0 ? divider + gap + items : items
+}
+
+/** 顯示前 count 組時整列的寬度（含尾端分隔線與「⋯」）。 */
+export function bottomToolbarWidth(count: number, groups: BottomToolbarItem[][] = BOTTOM_TOOLBAR_GROUPS): number {
+  const { button, gap, divider, padding } = BOTTOM_TOOLBAR_METRICS
+  const shown = groups.slice(0, count).reduce((sum, group, index) => sum + groupWidth(group, index), 0)
+  // 子元素：count 組＋分隔線＋「⋯」，間距 count+1 個
+  return padding + shown + divider + button + (count + 1) * gap
+}
+
+/**
+ * 可用寬度下能完整顯示的組數；從最後一組開始收。至少留第一組。
+ * 寬度未知（0 或負數，例如還沒量到）時全部顯示。
+ */
+export function visibleToolbarGroupCount(available: number, groups: BottomToolbarItem[][] = BOTTOM_TOOLBAR_GROUPS): number {
+  if (!(available > 0)) return groups.length
+  for (let count = groups.length; count > 1; count -= 1) {
+    if (bottomToolbarWidth(count, groups) <= available) return count
+  }
+  return 1
+}
+
+/**
+ * 收進「⋯」的項目：被收起的組（依原順序）排在原本的更多項目前面。
+ * 顏色鈕是彈出式選單，放不進下拉選單，收起時略過（選取文字時泡泡選單仍有顏色）。
+ */
+export function overflowToolbarItems(visibleCount: number, groups: BottomToolbarItem[][] = BOTTOM_TOOLBAR_GROUPS): BottomToolbarItem[] {
+  return groups.slice(visibleCount).flat().filter(item => item.id !== 'highlight' && item.id !== 'textColor')
+}
+
+/**
+ * Fork（almanac ALMNC-120 S6）：打字時格式列退淡。
+ * - 觸發：編輯器收到使用者輸入（beforeinput：打字、刪除、換行、輸入法），按工具列按鈕下的指令不算。
+ * - 恢復：滑鼠移動，或停止輸入 TYPING_FADE_IDLE_MS 後。列被滑過或鍵盤聚焦時不退淡（CSS）。
+ */
+export const TYPING_FADE_IDLE_MS = 1000
+
 export type IsActive = (name: string, attrs?: Record<string, unknown>) => boolean
 
 /** 目前游標／選取範圍下亮起的項目（含「更多」裡的）。 */
