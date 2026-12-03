@@ -77,15 +77,16 @@ test('窄視窗時側欄上限往下壓，右欄至少留 480px；視窗造成�
   expect(Number(max)).toBeGreaterThanOrEqual(200)
   await expect.poll(async () => Number(await separator.getAttribute('aria-valuenow'))).toBeLessThanOrEqual(Number(max))
   expect(await storedWidth(page)).toBe('400')
-  // 窄視窗下 End 到得了 aria-valuemax，而且就停在那裡
+  // 窄視窗下 End 到得了 aria-valuemax，而且就停在那裡；側欄已被壓在上限時按 End 寬度沒變，不覆寫使用者存的 400px
   await page.keyboard.press('End')
   await expect(separator).toHaveAttribute('aria-valuenow', max!)
-  await expect.poll(() => storedWidth(page)).toBe(max)
+  expect(await storedWidth(page)).toBe('400')
   const box = await separator.boundingBox()
   expect(760 - (box!.x + box!.width)).toBeGreaterThanOrEqual(479)
 
   // 拖曳也受同一個上限限制
-  await page.mouse.move(box!.x + box!.width / 2, 400)
+  // 從分隔線左側（側欄那邊）按下：首頁覆蓋層（z-30）蓋在分隔線右側的感應區上，函式庫會擋掉從那邊開始的拖曳
+  await page.mouse.move(box!.x - 2, 400)
   await page.mouse.down()
   await page.mouse.move(box!.x + 200, 400, { steps: 5 })
   await page.mouse.up()
@@ -93,7 +94,7 @@ test('窄視窗時側欄上限往下壓，右欄至少留 480px；視窗造成�
   expect(760 - (after!.x + after!.width)).toBeGreaterThanOrEqual(479)
 
   // 往左拖是使用者操作，寬度要存
-  await page.mouse.move(after!.x + after!.width / 2, 400)
+  await page.mouse.move(after!.x - 2, 400)
   await page.mouse.down()
   await page.mouse.move(after!.x - 40, 400, { steps: 5 })
   await page.mouse.up()
