@@ -197,7 +197,7 @@ describe('審核 tab', () => {
   it('V06 and V15: the primary card button shares the V3 button height and radius; key hints use the shared Kbd', () => {
     act(() => (card('提案 a').firstElementChild as HTMLElement).click())
     const primary = card('提案 a').querySelector<HTMLButtonElement>('[data-testid="card-panel"] button[data-action]')!
-    expect([...primary.classList]).toEqual(expect.arrayContaining(['h-8', 'rounded-(--r)', 'bg-primary']))
+    expect([...primary.classList]).toEqual(expect.arrayContaining(['h-7', 'rounded-(--r-ctl)', 'bg-primary']))
     expect(primary.className).not.toContain('bg-invert')
     expect(primary.querySelector('kbd')!.dataset.slot).toBe('kbd')
     expect($$('[data-testid="review-keys"] kbd').every(key => key.dataset.slot === 'kbd')).toBe(true)

@@ -45,14 +45,16 @@ const BRIEF = {
     danger: '#b3261e', 'success-ink': '#4d8660',
     'brand-accent': '#167a6e', 'brand-accent-ink': '#ffffff',
   },
+  // ALMNC-120 S1：V3 深色改成 G2 炭黑（設計規範 v1.1，2026-12-03 Scott 定案）。
+  // faint、note-ink、statusbar、line-soft 規範沒有對應或會跌破 ALMNC-33 的 3.5:1，維持原值。
   '.dark': {
-    bg: '#121417', panel: '#17191d', sunken: '#0d0f11', statusbar: '#1a1c20', menu: '#121417',
-    ink: '#ebebe8', 'note-ink': '#cbd0d2', 'muted-ink': '#8f8f8a', faint: '#7a7a74',
-    line: '#292927', 'line-soft': '#202020',
-    hover: 'rgba(235, 235, 232, 0.06)', active: 'rgba(235, 235, 232, 0.1)',
-    invert: '#ebebe8', 'invert-ink': '#131313',
+    chrome: '#111113', bg: '#1d1d1f', list: '#171719', panel: '#111113', sunken: '#0b0b0c', statusbar: '#1a1c20', menu: '#1d1d1f',
+    ink: '#ececee', 'note-ink': '#cbd0d2', 'muted-ink': '#9d9da3', faint: '#7a7a74',
+    line: '#2d2d31', 'line-strong': '#48484d', 'line-soft': '#202020',
+    hover: '#262629', active: 'rgba(236, 236, 238, 0.1)', sel: '#1e3836',
+    invert: '#ececee', 'invert-ink': '#131313',
     danger: '#e5484d', 'success-ink': '#72b588',
-    'brand-accent': '#4cc3b0', 'brand-accent-ink': '#131313',
+    'brand-accent': '#4cc3b0', 'brand-accent-ink': '#0f201d',
   },
 } as const
 
@@ -81,16 +83,37 @@ describe('fork-theme v5 tokens', () => {
       }
     })
 
-    it(`${selector} shadcn primary is the monochrome invert, not a hue`, () => {
-      // HSL 三元組的飽和度要很低（反白），彩色只能走 --brand-accent
-      const saturation = Number(token(selector, 'primary').split(/\s+/)[1].replace('%', ''))
-      expect(saturation).toBeLessThan(10)
+    it(`${selector} focus ring stays ink`, () => {
       expect(token(selector, 'ring')).toBe(token(selector, 'foreground'))
     })
   }
 
+  it(':root shadcn primary is the monochrome invert, not a hue', () => {
+    // HSL 三元組的飽和度要很低（反白）；V3 淺色待定，維持反白
+    const saturation = Number(token(':root', 'primary').split(/\s+/)[1].replace('%', ''))
+    expect(saturation).toBeLessThan(10)
+  })
+
+  // 2026-12-03 Scott 定案（ALMNC-120）：V3 深色的主要按鈕改用 brand 底、brand-ink 字
+  it('.dark shadcn primary is the brand with brand-ink text', () => {
+    expect(token('.dark', 'primary')).toBe('170 49.8% 53.1%') // #4cc3b0
+    expect(token('.dark', 'primary-foreground')).toBe('169 36.2% 9.2%') // #0f201d
+    expect(contrast(token('.dark', 'brand-accent-ink'), token('.dark', 'brand-accent'))).toBeGreaterThanOrEqual(4.5)
+    // 選中底上的 ink 字與 brand 圖示都要看得清楚
+    expect(contrast(token('.dark', 'ink'), token('.dark', 'sel'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(token('.dark', 'brand-accent'), token('.dark', 'sel'))).toBeGreaterThanOrEqual(3)
+  })
+
+  // R3：淺色待定，新增的面 token 先有暫時值，淺色下不會沒有底色
+  it(':root gives the new G2 surface tokens temporary light values', () => {
+    expect(token(':root', 'chrome')).toBe('var(--panel)')
+    expect(token(':root', 'list')).toBe('var(--bg)')
+    expect(token(':root', 'sel')).toBe('var(--active)')
+    expect(token(':root', 'line-strong')).toBe('var(--line)')
+  })
+
   it('maps v5 tokens into Tailwind and neutralises named hues', () => {
-    for (const name of ['bg', 'panel', 'ink', 'faint', 'line', 'brand']) {
+    for (const name of ['bg', 'panel', 'ink', 'faint', 'line', 'brand', 'chrome', 'list', 'sel', 'line-strong']) {
       expect(tokensCss).toMatch(new RegExp(`--color-${name}:`))
     }
     expect(tokensCss).toMatch(/--color-blue-500: var\(--hue-blue-500\)/)
@@ -116,14 +139,34 @@ describe('fork-theme v5 tokens', () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/)
   })
 
-  // ALMNC-79.1：圓角收斂（控制項 4px、列 5px、卡片／浮層 6px），classic 維持 0.5rem
-  it('uses the tightened v3 radius scale', () => {
+  // ALMNC-120 S1（設計規範 v1.1）：圓角三級 4／6／12，舊名做成別名；classic 維持 0.5rem。
+  // 共用 token 區塊排在淺色區塊之後，同一個選擇器、後寫的生效，所以讀「最後一次定義」。
+  it('uses the three-step v3 radius scale with legacy aliases', () => {
     for (const selector of [':root', '.dark'] as const) expect(token(selector, 'radius')).toBe('0.25rem')
-    expect(token(':root', 'r-kbd')).toBe('3px')
-    expect(token(':root', 'r')).toBe('4px')
-    expect(token(':root', 'r-row')).toBe('5px')
-    expect(token(':root', 'r-md')).toBe('6px')
+    const effective = (name: string) => {
+      const values = [...css.matchAll(/\n:root:where\(\[data-ui="v3"\]\) \{([^}]*)\n\}/g)]
+        .flatMap(match => [...match[1].matchAll(new RegExp(`^\\s*--${name}:\\s*([^;]+);`, 'gm'))].map(hit => hit[1].trim()))
+      return values.at(-1)
+    }
+    expect(effective('r-sm')).toBe('4px')
+    expect(effective('r-ctl')).toBe('6px')
+    expect(effective('r-panel')).toBe('12px')
+    expect(effective('r-kbd')).toBe('var(--r-sm)')
+    expect(effective('r')).toBe('var(--r-ctl)')
+    expect(effective('r-row')).toBe('var(--r-ctl)')
+    expect(effective('r-md')).toBe('var(--r-panel)')
+    expect(['s1', 's2', 's3', 's4', 's5', 's6', 's7'].map(effective)).toEqual(['4px', '8px', '12px', '16px', '24px', '32px', '48px'])
+    // 深色區塊不另定圓角，亮暗共用
+    expect(block('.dark')).not.toMatch(/--r(?:-[a-z]+)?:/)
     expect(css).toMatch(/:root \{[^}]*--radius: 0\.5rem;/)
+  })
+
+  it('maps the six-step v1.1 type scale with fixed line heights', () => {
+    const sizes = { numeric: [11, 16], meta: [12, 16], compact: [13, 20], emphasis: [15, 24], title: [20, 28], display: [24, 32] }
+    for (const [name, [size, leading]] of Object.entries(sizes)) {
+      expect(tokensCss).toContain(`--text-ui-${name}: ${size}px;`)
+      expect(tokensCss).toContain(`--text-ui-${name}--line-height: ${leading}px;`)
+    }
   })
 
   // ALMNC-79.1：介面上的引言不再用色條；青綠的引用色條只留給筆記內文（和 Obsidian 一致）

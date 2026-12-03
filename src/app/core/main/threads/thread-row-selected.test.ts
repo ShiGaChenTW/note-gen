@@ -42,6 +42,6 @@ function render(current: boolean) {
 }
 
 it('raises the current thread row only', () => {
-  expect(render(true).className).toContain('v3:selected-raised')
-  expect(render(false).className).not.toContain('selected-raised')
+  expect(render(true).className).toContain('v3:bg-sel')
+  expect(render(false).className).not.toContain('bg-sel')
 })

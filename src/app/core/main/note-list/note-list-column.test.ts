@@ -244,9 +244,9 @@ describe('ALMNC-79.5: selected row', () => {
     act(() => article.setState({ activeFilePath: 'a.md' }))
     const current = container.querySelector<HTMLElement>('[data-note-list] button[aria-current="true"]')!
     expect(current.textContent).toContain('a')
-    expect(current.className).toContain('v3:selected-raised')
+    expect(current.className).toContain('v3:bg-sel')
     const other = [...container.querySelectorAll<HTMLElement>('[data-note-list] button')].find(button => button.textContent?.startsWith('b'))!
-    expect(other.className).not.toContain('selected-raised')
+    expect(other.className).not.toContain('bg-sel')
     act(() => article.setState({ activeFilePath: '' }))
   })
 })
