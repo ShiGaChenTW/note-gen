@@ -270,7 +270,7 @@
   --border: 60 5.1% 88.4%;
   --input: 60 5.1% 88.4%;
   --ring: 0 0% 9.8%;  /* focus 用 ink */
-  --radius: 0.25rem;  /* 4px 控制項圓角（ALMNC-79.1，原 6px）；rounded-xl 約 6px 給卡片 */
+  --radius: 0.375rem;  /* ALMNC-120 S7：shadcn 控制項圓角＝--r-ctl（6px）；rounded-md／sm 依此減 2／4px */
 
   --sidebar-background: 240 9.1% 97.8%;
   --sidebar-foreground: 0 0% 9.8%;
@@ -341,7 +341,7 @@
   --list: #171719;         /* 清單欄 */
   --panel: #111113;        /* 側欄、tab 列等 chrome，與 --chrome 同色 */
   --sunken: #0b0b0c;
-  --statusbar: #1a1c20;
+  --statusbar: var(--chrome);  /* ALMNC-120 S7：G2 中性色，和側欄同一個面（原偏藍的 #1a1c20） */
   --menu: #1d1d1f;
   --ink: #ececee;
   --note-ink: #cbd0d2;
@@ -355,7 +355,7 @@
   --sel: #1e3836;           /* 選中：brand 22% 混入面板；字用 ink、圖示用 brand */
   --invert: #ececee;
   --invert-ink: #131313;
-  --danger: #e5484d;
+  --danger: #ec5d5e;  /* ALMNC-120 S7：在 --bg 上 5.0:1、--hover 上 4.5:1（原 #e5484d 只有 4.3:1） */
   --success-ink: #72b588;
   --brand-accent: #4cc3b0;   /* 唯一彩色，只給白名單：連結、已勾選任務、caret、筆記內文的引用色條、選中、主要按鈕、月曆選中日、選中的夥伴方塊 */
   --brand-accent-ink: #0f201d;
@@ -385,7 +385,7 @@
   --muted-foreground: 240 3.2% 62.7%;
   --accent: 240 3.8% 15.5%;  /* shadcn accent = hover 底（#262629），不是品牌色 */
   --accent-foreground: 240 5.6% 92.9%;
-  --destructive: 358 75.1% 59%;
+  --destructive: 359.6 79% 64.5%;  /* danger #ec5d5e */
   --destructive-foreground: 0 0% 7.5%;
   --success: 140 31.2% 57.8%;
   --success-foreground: 0 0% 7.5%;
@@ -395,8 +395,8 @@
   --info-foreground: 0 0% 7.5%;
   --border: 240 4.3% 18.4%;
   --input: 240 3.4% 29.2%;  /* line-strong */
-  --ring: 240 5.6% 92.9%;  /* focus 用 ink */
-  --radius: 0.25rem;  /* 4px 控制項圓角（ALMNC-79.1，原 6px）；rounded-xl 約 6px 給卡片 */
+  --ring: 170 49.8% 53.1%;  /* ALMNC-120 S7：focus 用 brand（設計規範 v1.1） */
+  --radius: 0.375rem;  /* ALMNC-120 S7：shadcn 控制項圓角＝--r-ctl（6px）；rounded-md／sm 依此減 2／4px */
 
   --sidebar-background: 240 5.6% 7.1%;
   --sidebar-foreground: 240 5.6% 92.9%;
@@ -405,7 +405,7 @@
   --sidebar-accent: 240 3.8% 15.5%;
   --sidebar-accent-foreground: 240 5.6% 92.9%;
   --sidebar-border: 240 4.3% 18.4%;
-  --sidebar-ring: 240 5.6% 92.9%;
+  --sidebar-ring: 170 49.8% 53.1%;
 
   --scrollbar-thumb: rgba(235, 235, 232, 0.14);
   --scrollbar-thumb-hover: rgba(235, 235, 232, 0.26);
@@ -435,16 +435,43 @@ code, kbd, pre, samp {
   opacity: 1;
 }
 
-/* 放進 base layer：Tailwind 的 outline-* 工具類（utilities layer）才能蓋過它 */
+/* 文字輸入放進 base layer：嵌在外框裡的輸入框（指令面板、行內改名）用 outline-none 和外框的 focus-within 自己處理，
+   Tailwind 的 outline-* 工具類（utilities layer）才能蓋過它。顏色和下方的全站焦點一致。 */
 @layer base {
-  :where([data-ui="v3"]) :where(button, a, input, textarea, select, [tabindex]):focus-visible {
-    outline: 2px solid var(--ink);
+  :where([data-ui="v3"]) :where(input, textarea):focus-visible {
+    outline: 2px solid var(--brand-accent);
     outline-offset: 2px;
   }
   /* 程式聚焦的容器（全頁畫面、對話框外框，tabindex=-1）不是鍵盤停靠點，不畫焦點框 */
   :where([data-ui="v3"]) [tabindex="-1"]:focus-visible {
     outline: none;
   }
+}
+
+/* ALMNC-120 S7（設計規範 v1.1）：全站鍵盤焦點＝2px brand 外框、外推 2px，只在 :focus-visible 出現。
+   刻意不放 layer：未分層的規則勝過 Tailwind 各層，元件上的 outline-none、focus-visible:ring-* 蓋不掉它，
+   不必改 components/ui 的上游檔。同時清掉 Tailwind ring 的陰影，避免外框和 ring 疊成兩圈。
+   程式聚焦的容器（tabindex=-1 的 div）不在名單內，不畫焦點框。 */
+:where([data-ui="v3"]) :where(button, a[href], select, summary, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+}
+/* 主要按鈕（brand 底）上 brand 外框看不見，改用 ink */
+:where([data-ui="v3"]) :is([data-slot="button"][data-variant="default"], .bg-primary, .bg-brand):focus-visible {
+  outline-color: var(--ink);
+}
+
+/* ALMNC-120 S7：浮層（選單、彈出層、對話框）用 --r-panel（12px）。逐個 data-slot 指定，不改 --r-md 別名；
+   未分層，蓋過上游元件的 rounded-lg。呼叫端用 ! 指定的圓角（例如指令面板）仍以呼叫端為準。 */
+:where([data-ui="v3"]) :is(
+  [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"],
+  [data-slot="context-menu-content"], [data-slot="context-menu-sub-content"],
+  [data-slot="popover-content"], [data-slot="hover-card-content"], [data-slot="select-content"],
+  [data-slot="dialog-content"], [data-slot="alert-dialog-content"]
+) {
+  border-radius: var(--r-panel);
 }
 
 @media (prefers-reduced-motion: reduce) {

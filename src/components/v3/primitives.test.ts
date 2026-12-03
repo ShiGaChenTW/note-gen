@@ -37,9 +37,18 @@ describe('v3 primitives', () => {
     expect(label?.classList.contains('border-b')).toBe(true)
   })
 
-  it('opts into Latin typography explicitly', () => {
+  // ALMNC-120 S7（設計規範 v1.1）：區段標題 11px／500、無字距；latin 只轉大寫
+  it('uses the 11px／500 section-label type with no letter spacing', () => {
+    const label = render(createElement(SectionLabel, {}, '大綱'))
+    expect(label?.classList.contains('text-ui-numeric')).toBe(true)
+    expect(label?.classList.contains('font-medium')).toBe(true)
+    expect(label?.classList.contains('font-semibold')).toBe(false)
+  })
+
+  it('opts into Latin uppercase explicitly without tracking', () => {
     const label = render(createElement(SectionLabel, { latin: true }, 'Inbox'))
-    expect(label?.querySelector('span')?.classList.contains('tracking-[0.08em]')).toBe(true)
+    expect(label?.querySelector('span')?.classList.contains('tracking-normal')).toBe(true)
+    expect([...label!.querySelector('span')!.classList].some(name => name.startsWith('tracking-[') )).toBe(false)
     expect(label?.querySelector('span')?.classList.contains('uppercase')).toBe(true)
   })
 
