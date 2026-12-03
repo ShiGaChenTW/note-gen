@@ -7472,6 +7472,8 @@
       "command": "命令面板",
       "more": "更多",
       "sendToCommander": "发送给指挥官",
+      "copyId": "复制笔记编号 {id}",
+      "idCopied": "已复制笔记编号",
       "sentToCommander": "已发送给指挥官",
       "sentNewVersion": "内容有更新，已把新版本发送给指挥官",
       "alreadySent": "这篇已经发送过了，内容没有变",

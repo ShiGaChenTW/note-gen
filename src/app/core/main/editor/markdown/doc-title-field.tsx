@@ -2,6 +2,7 @@
 
 // Fork（almanac ALMNC-54.16）：V3 編輯頁內文上方的標題欄位。標題就是檔名去掉 .md，按 Enter 或離開欄位時改檔名；
 // 空白維持原名、非法字元換成「-」、同名自動加「 (1)」不覆蓋。Enter 或下方向鍵把游標移到內文開頭。classic 不顯示。
+// ALMNC-120.6：改掛在筆記標題列（高 48）左側，20／28／600 單行省略。
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
@@ -127,7 +128,7 @@ function DocTitleInput({ path, onFocusBody, disabled = false, commit = commitDoc
       placeholder={t('placeholder')}
       spellCheck={false}
       data-doc-title
-      className="mb-2 block w-full border-0 bg-transparent px-4 pt-1 pb-0 text-[1.75em] leading-tight font-semibold text-ink outline-none placeholder:text-faint disabled:opacity-60"
+      className="block w-full truncate border-0 bg-transparent p-0 text-[20px] leading-7 font-semibold text-ink outline-none placeholder:text-faint disabled:opacity-60"
     />
   )
 }

@@ -4,13 +4,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Store } from '@tauri-apps/plugin-store'
 import { useShallow } from 'zustand/react/shallow'
 import {
-  DEFAULT_OUTLINE_WIDTH,
   getFileOutlineOpenStoreKey,
   normalizeOutlineWidth,
   OUTLINE_WIDTH_STORE_KEY,
 } from '@/lib/outline-preferences'
 import useSettingStore, { useSettingsHydrationStore } from '@/stores/setting'
 import { useSidebarStore } from '@/stores/sidebar'
+
+// ALMNC-120.6（V3 S5）：編輯區大綱預設寬 224（設計規範 v1.1 的 --olw）；拖曳過的寬度照舊記住。
+export const EDITOR_OUTLINE_DEFAULT_WIDTH = 224
 
 let pendingPreferenceWrites = Promise.resolve()
 
@@ -42,7 +44,7 @@ export function useDesktopEditorOutline(path: string, isActive: boolean, default
   const [openPreference, setOpenPreference] = useState<{ key: string; value: boolean } | null>(null)
   const currentOpenPreference = useRef(openPreference)
   const openRevision = useRef(0)
-  const [outlineWidth, setOutlineWidth] = useState(DEFAULT_OUTLINE_WIDTH)
+  const [outlineWidth, setOutlineWidth] = useState(EDITOR_OUTLINE_DEFAULT_WIDTH)
   const widthLoaded = useRef(false)
   const widthRevision = useRef(0)
 
@@ -70,7 +72,7 @@ export function useDesktopEditorOutline(path: string, isActive: boolean, default
       if (disposed || widthRevision.current !== revision) return
 
       widthLoaded.current = true
-      setOutlineWidth(normalizeOutlineWidth(value))
+      setOutlineWidth(value === undefined || value === null ? EDITOR_OUTLINE_DEFAULT_WIDTH : normalizeOutlineWidth(value))
     }).catch(error => console.error('Failed to load the outline width:', error))
     return () => { disposed = true }
   }, [isActive])
