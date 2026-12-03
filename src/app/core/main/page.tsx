@@ -3,6 +3,9 @@
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { readStoredWidth, storeWidth } from "@/hooks/use-drag-width"
 import { useUiV3 } from "@/lib/fork-ui"
+import { cn } from "@/lib/utils"
+import { useV3MacFrame } from "@/components/title-bar"
+import { V3TopBar } from "./v3-top-bar"
 import { useWorkspaceCovered } from "@/lib/fork-overlays/use-page-visibility"
 import { LeftSidebar } from "./left-sidebar"
 import { EditorLayout } from './editor/editor-layout'
@@ -96,6 +99,8 @@ function ResizableWrapper() {
   const rightPanelRef = useRef<PanelImperativeHandle>(null)
   
   const isV3 = useUiV3() // Fork（almanac ALMNC-20）：v3 左欄固定 240px
+  // Fork（almanac ALMNC-120.3）：V3 macOS 兩欄外框——側欄頂到視窗上緣，中欄與右側欄上方是 48px 頂列。
+  const v3MacFrame = useV3MacFrame()
   const threadsVisible = useThreadsStore(state => state.visible)
   // The threads overlay needs a center panel to occupy when the right panel collapses.
   const temporaryCenterPanel = isV3 && threadsVisible && !preferredCenterPanelVisible
@@ -306,7 +311,8 @@ function ResizableWrapper() {
         withHandle
         collapsed={isLeftHandleCollapsed}
         expandDirection="right"
-        className={shouldShowLeftHandle ? undefined : 'hidden'}
+        // Fork（almanac ALMNC-120.3）：V3 側欄與右欄之間只有一條 1px 分隔線，拖曳範圍是透明的 4px。
+        className={cn(isV3 && 'bg-line after:w-1', !shouldShowLeftHandle && 'hidden')}
         onClick={isLeftHandleCollapsed ? revealLeftPanel : undefined}
       />
     )
@@ -316,6 +322,7 @@ function ResizableWrapper() {
       <ResizablePanel
         key="center"
         id="center"
+        className={v3MacFrame ? 'pt-12' : undefined}
         inert={workspaceCovered}
         panelRef={centerPanelRef}
         defaultSize={`${actualLayout[index++]}%`}
@@ -362,6 +369,7 @@ function ResizableWrapper() {
         key="right"
         data-focus-hide
         id="right"
+        className={v3MacFrame ? 'pt-12' : undefined}
         // Fork（almanac ALMNC-24）：v3 全頁畫面只蓋中間，右側欄照常可用
         panelRef={rightPanelRef}
         defaultSize={`${actualLayout[index++]}%`}
@@ -391,6 +399,12 @@ function ResizableWrapper() {
       >
         {renderLayout()}
       </ResizablePanelGroup>
+      {v3MacFrame && (
+        <V3TopBar
+          left={leftSidebarVisible && !leftPanelCollapsed ? leftPanelWidth + 1 : 0}
+          reserveTrafficLights={!leftSidebarVisible || leftPanelCollapsed}
+        />
+      )}
       <StatusBar workspaceCovered={workspaceCovered} />
       <RightSidebarCollapsedContext.Provider value={rightPanelCollapsed}>
         <Services />

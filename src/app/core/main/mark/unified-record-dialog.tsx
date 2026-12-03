@@ -64,17 +64,19 @@ function formatRecordingDuration(seconds: number) {
  * Fork（almanac ALMNC-54.18）：target="source" 時改開「新增資料源」（和 V3 側欄↓同一個對話框），標題列在 V3 用這個；
  * 沒給 target 照舊開記錄對話框。
  */
-export function UnifiedRecordButton({ compact = false, target }: { compact?: boolean, target?: 'source' }) {
+/** Fork（almanac ALMNC-120.3）：block 給 V3 側欄頂端整寬的主要按鈕；buttonClassName 由呼叫端給樣式。 */
+export function UnifiedRecordButton({ compact = false, target, block = false, buttonClassName }: { compact?: boolean, target?: 'source', block?: boolean, buttonClassName?: string }) {
   const t = useTranslations()
   const { isRecording, recordingDuration } = useRecordingStore()
   const isV3 = useUiV3()
   const label = target === 'source' ? t('workbench.quick.addSource') : t('record.mark.unified.title')
   return (
-    <div className="flex items-center gap-1">
+    <div className={block ? 'flex w-full items-center gap-1' : 'flex items-center gap-1'}>
       <Button
         type="button"
         size={compact ? 'icon' : 'sm'}
         variant={compact ? 'ghost' : 'outline'}
+        className={buttonClassName}
         aria-label={label}
         title={label}
         onClick={target === 'source' ? openAddSource : () => emitter.emit('unified-record-open')}

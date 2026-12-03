@@ -4,9 +4,6 @@
 // ALMNC-79.3 改參考圖風格：由上而下是 56px 品牌列、主要（搜尋＋「＋」選單、六個導覽）、夥伴、我的筆記（全部筆記＋檔案樹）、設定。
 // 區與區之間整條分隔線；選中列浮起（SELECTED_RAISED）加左緣墨色指示條；導覽圖示不加方塊底。
 import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react'
-import { AlmanacWordmark } from '@/components/almanac-wordmark'
-import { LeftSidebarToggleButton } from '@/components/shell-buttons'
-import { TooltipProvider } from '@/components/ui/tooltip'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ArrowDownToLine, BookOpen, CalendarDays, ChevronDown, ChevronRight, Layers, LayoutGrid, Library, MessageSquarePlus, MessagesSquare, NotebookPen, Plus, Search, Settings, Shapes, SquareCheck, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -36,6 +33,7 @@ import { createAndOpenCanvas } from '../canvas/open-canvas'
 import { FileSidebar } from '../file'
 import { FileActions } from '../file/file-actions'
 import { SELECTED_RAISED, SIDEBAR_ROW, SIDEBAR_ROW_ACTIVE } from '../sidebar-row'
+import { SidebarV3Header } from './sidebar-v3-header'
 import { useVaultName } from './use-vault-name'
 
 const ICONS: Record<NavKey, ComponentType<{ className?: string }>> = {
@@ -312,15 +310,9 @@ export function SidebarV3() {
   }, [])
 
   return (
-    <div className="flex h-full w-full flex-col border-r border-line bg-panel" data-left-sidebar data-sidebar-v3>
-      {/* Fork（almanac ALMNC-62、79.3）：56px 品牌列，和主區頁首同高、底線切齊；設定移到最下方。 */}
-      <div className="flex h-14 shrink-0 items-center gap-1 border-b border-line pr-2 pl-4" data-sidebar-brand>
-        <AlmanacWordmark className="h-[15px] text-ink" />
-        <span className="flex-1" />
-        <TooltipProvider>
-          <LeftSidebarToggleButton />
-        </TooltipProvider>
-      </div>
+    <div className="flex h-full w-full flex-col bg-panel" data-left-sidebar data-sidebar-v3>
+      {/* Fork（almanac ALMNC-120.3）：側欄頂端（紅綠燈列、字標與筆記庫、新增資料源），從視窗上緣開始。 */}
+      <SidebarV3Header />
       <div className={PART}>
         <div className="mb-2 flex items-center gap-1">
           <button

@@ -20,7 +20,7 @@ import initQuickRecordText from "@/lib/shortcut/quick-record-text"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import initShowWindow from "@/lib/shortcut/show-window"
 import { initMcp } from "@/lib/mcp/init"
-import { TitleBar } from "@/components/title-bar"
+import { TitleBar, useV3MacFrame } from "@/components/title-bar"
 import { Store } from '@tauri-apps/plugin-store'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { invoke } from '@tauri-apps/api/core'
@@ -77,6 +77,8 @@ export default function RootLayout({
   const [pluginsReady, setPluginsReady] = useState(false)
   const setupVisible = useInitialSetupStore(state => state.visible)
   const showSetup = pluginsReady && setupVisible
+  // Fork（almanac ALMNC-120.3）：V3 在 macOS 不畫橫跨全寬的標題列，main 從視窗頂端開始。
+  const v3MacFrame = useV3MacFrame()
 
   useEffect(() => {
     let cancelled = false
@@ -559,7 +561,7 @@ export default function RootLayout({
         <TitleBar minimal={showSetup} />
         {!showSetup && <UnifiedRecordDialog />}
         {!showSetup && <DesktopRecordControls />}
-        <main inert={showSetup} aria-hidden={showSetup} className="flex flex-1 flex-col overflow-hidden w-full h-[calc(100vh-36px)] mt-9">
+        <main inert={showSetup} aria-hidden={showSetup} className={`flex flex-1 flex-col overflow-hidden w-full ${v3MacFrame ? 'h-screen mt-0' : 'h-[calc(100vh-36px)] mt-9'}`}>
           {children}
         </main>
         {!showSetup && <SettingsDialog />}

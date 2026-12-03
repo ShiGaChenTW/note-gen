@@ -23,6 +23,23 @@ import { useWikiNavigation } from '@/components/wiki/use-wiki-navigation'
 
 type Platform = 'macos' | 'windows' | 'linux' | 'unknown'
 
+/**
+ * Fork（almanac ALMNC-120.3）：V3 在 macOS 桌面版用兩欄外框——側欄頂到視窗上緣、紅綠燈在側欄頂端那一列，
+ * 右欄有自己的 48px 頂列（v3-top-bar.tsx），不再畫橫跨全寬的 36px 標題列。Windows／Linux 與行動版照舊。
+ */
+export function useV3MacFrame(): boolean {
+  const v3 = useUiV3()
+  const [mac, setMac] = useState(false)
+  useEffect(() => {
+    try {
+      setMac(!isMobileDevice() && platform() === 'macos')
+    } catch {
+      setMac(false)
+    }
+  }, [])
+  return v3 && mac
+}
+
 export function TitleBar({ minimal = false }: { minimal?: boolean }) {
   const { openFolder: openWikiFolder } = useWikiNavigation()
   const [currentPlatform, setCurrentPlatform] = useState<Platform>('unknown')
@@ -35,6 +52,7 @@ export function TitleBar({ minimal = false }: { minimal?: boolean }) {
   const showPracticeRecordTrigger = useDesktopOnboardingStore(state => state.attempt?.step === 'create-record')
   const t = useTranslations()
   const v3 = useUiV3()
+  const v3MacFrame = useV3MacFrame()
   const centerLabel = t(centerPanelVisible ? 'navigation.hideCenterPanel' : 'navigation.showCenterPanel')
   const rightLabel = t(rightSidebarVisible ? 'navigation.hideRightSidebar' : 'navigation.showRightSidebar')
   // Fork（almanac ALMNC-62）：V3 側欄展開時，左側欄開關與設定移到側欄頂端，標題列就不再重複顯示。
@@ -135,6 +153,11 @@ export function TitleBar({ minimal = false }: { minimal?: boolean }) {
 
   // 平台未知时不显示
   if (currentPlatform === 'unknown') {
+    return null
+  }
+
+  // Fork（almanac ALMNC-120.3）：V3 macOS 的按鈕搬到側欄頂端與右欄頂列；初次設定畫面（minimal）仍保留這條拖曳列。
+  if (v3MacFrame && !minimal) {
     return null
   }
 

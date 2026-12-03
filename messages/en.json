@@ -9620,6 +9620,8 @@
     }
   },
   "sidebarV3": {
+    "switchVault": "Switch vault (current: {name})",
+    "breadcrumb": "Current location",
     "navLabel": "Main navigation",
     "search": "Search or run a command",
     "mainSection": "Main",
