@@ -81,6 +81,9 @@ const BRAND_ALLOWLIST: Array<{ file: string, contains: string, purpose: BrandPur
   { file: 'app/core/main/sidebar-row.ts', contains: "export const SELECTED_RAISED = 'v3:bg-sel v3:[&_svg]:text-brand'", purpose: 'selected' },
   // ALMNC-120：工具列按下／亮起的圖示按鈕（和側欄選中同一種樣式）
   { file: 'components/v3/toolbar.tsx', contains: "export const TOOLBAR_ICON_BUTTON_ACTIVE = 'bg-active text-ink v3:bg-sel v3:text-brand'", purpose: 'selected' },
+  // ALMNC-120 S4：月曆日格（日誌月曆、側欄月曆、今天頁週列共用）選中＝brand 實心、今天＝brand 內框
+  { file: 'components/v3/date-navigation.tsx', contains: "? 'bg-brand font-semibold text-brand-ink'", purpose: 'calendar-selected-day' },
+  { file: 'components/v3/date-navigation.tsx', contains: "today ? 'font-semibold text-brand ring-1 ring-brand ring-inset'", purpose: 'calendar-selected-day' },
 ]
 
 /** 原生 select 的既有用法：工作台檯面的連結／歸類選單（已用 token 圓角與邊框，RPT-2026-009 沒有列）。新的用法改用 DropdownMenu。 */

@@ -36,16 +36,20 @@ export function DateCell({ day, weekday, today, selected, hasContent, className,
       className={cn(
         'flex cursor-pointer flex-col items-center justify-center rounded-(--r) tabular-nums transition-colors duration-100',
         FOCUS,
-        // ALMNC-79.4：選中日浮起，和側欄選中列同一種樣式（sidebar-row.ts 的 SELECTED_RAISED）
-        selected ? 'bg-active text-ink v3:selected-raised' : 'text-muted-ink hover:bg-hover',
+        // ALMNC-120 S4（設計規範 v1.1，2026-12-03 Scott 定案 brand 可用於月曆選中日）：
+        // 選中＝brand 實心＋brand-ink 字；今天＝1px brand 內框＋brand 字；有內容＝4px 點（顏色跟著字色）。
+        selected
+          ? 'bg-brand font-semibold text-brand-ink'
+          : cn('hover:bg-hover', today ? 'font-semibold text-brand ring-1 ring-brand ring-inset' : 'text-muted-ink'),
         className,
       )}
       {...props}
     >
-      <span aria-hidden data-date-today className={cn('mb-0.5 size-1 shrink-0 rounded-full', today && 'bg-current text-ink')} />
-      <span data-date-number className={cn(selected ? 'font-semibold' : 'font-medium', today && 'text-ink')}>{day}</span>
+      {/* 上方留一個點的高度，數字才會在格子中間（有內容的點在下方）；今天改用內框標示，這個位置不上色 */}
+      <span aria-hidden data-date-today className="mb-0.5 size-1 shrink-0" />
+      <span data-date-number className={cn(selected || today ? 'font-semibold' : 'font-medium')}>{day}</span>
       {weekday && <span className="mt-0.5 text-xs leading-4">{weekday}</span>}
-      <span aria-hidden data-date-content className={cn('mt-0.5 size-[3px] shrink-0 rounded-full', hasContent && 'bg-current')} />
+      <span aria-hidden data-date-content className={cn('mt-0.5 size-1 shrink-0 rounded-full', hasContent && 'bg-current')} />
     </button>
   )
 }

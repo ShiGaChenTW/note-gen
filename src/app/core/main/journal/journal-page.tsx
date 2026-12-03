@@ -22,9 +22,15 @@ import useDailySettingsStore from '@/stores/daily-settings'
 import useVaultIndexStore from '@/stores/vault-index'
 import { dayPickerLocale, openDailyNoteWithFeedback, useActiveDailyDate } from '../daily/daily-calendar'
 import { V3MonthDayButton } from '../daily/sidebar-calendar'
+import type { DayButtonProps } from 'react-day-picker'
 import { SELECTED_RAISED, SIDEBAR_ROW } from '../sidebar-row'
 
-const ICON_BUTTON = 'grid size-6 shrink-0 cursor-pointer place-items-center rounded-(--r) text-faint outline-none hover:bg-hover hover:text-ink focus-visible:ring-1 focus-visible:ring-ink/60'
+const ICON_BUTTON = 'grid size-7 shrink-0 cursor-pointer place-items-center rounded-(--r-ctl) text-muted-ink outline-none hover:bg-hover hover:text-ink focus-visible:ring-1 focus-visible:ring-ink/60'
+
+/** ALMNC-120 S4：日誌月曆的日格 32×28、圓角 6，在欄裡置中（側欄月曆仍是滿格）。 */
+function JournalDayButton({ className, ...props }: DayButtonProps) {
+  return <V3MonthDayButton {...props} className={cn(className, 'mx-auto w-8 rounded-(--r-ctl) text-xs')} />
+}
 
 export function JournalPage() {
   const isV3 = useUiV3()
@@ -99,15 +105,17 @@ function JournalColumn() {
     <section
       data-focus-hide
       aria-label={title}
-      className="relative flex h-full w-[280px] shrink-0 flex-col border-r border-line-soft bg-background"
+      className="relative flex h-full w-80 shrink-0 flex-col border-r border-line-soft bg-list"
       onKeyDown={event => {
         if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return
         event.preventDefault()
         hide()
       }}
     >
-      <header className="flex h-11 shrink-0 items-center gap-1 border-b border-line-soft pr-2 pl-4">
-        <h1 className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{title}</h1>
+      {/* ALMNC-120 S4：欄頭 48、標題 15／600、計數 12 tabular 靠右（和筆記清單欄同一套） */}
+      <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line-soft pr-3 pl-4">
+        <h1 className="min-w-0 flex-1 truncate text-ui-emphasis font-semibold text-ink">{title}</h1>
+        <span className="min-w-6 shrink-0 text-right text-xs tabular-nums text-muted-ink" aria-label={t('count', { count: entries.length })}>{entries.length}</span>
         <button type="button" aria-label={t('journal.newToday')} title={t('journal.newToday')} className={ICON_BUTTON}
           onClick={() => { setSelectedKey(todayKey); setMonth(firstOfMonth(today)); openDay(today) }}>
           <Plus className="size-4" aria-hidden />
@@ -117,10 +125,10 @@ function JournalColumn() {
         </button>
       </header>
 
-      <div role="group" aria-label={t('journal.calendar')} className="shrink-0 border-b border-line-soft px-2 pt-1.5 pb-2">
-        <div className="flex h-7 items-center gap-0.5">
+      <div role="group" aria-label={t('journal.calendar')} className="shrink-0 border-b border-line-soft px-4 pb-3">
+        <div className="flex h-8 items-center gap-2">
           <DateNavArrow direction="previous" aria-label={tNav('prevMonth')} onClick={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() - 1, 1))} />
-          <DateNavReset className="min-w-0 flex-1 truncate tabular-nums" title={tNav('today')} onClick={() => setMonth(firstOfMonth(today))}>
+          <DateNavReset className="min-w-0 flex-1 truncate bg-transparent font-semibold tabular-nums enabled:hover:bg-hover" title={tNav('today')} onClick={() => setMonth(firstOfMonth(today))}>
             {dates.month(month)}
           </DateNavReset>
           <DateNavArrow direction="next" aria-label={tNav('nextMonth')} onClick={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() + 1, 1))} />
@@ -135,20 +143,22 @@ function JournalColumn() {
           selected={selectedDate}
           onSelect={date => { if (date) select(date) }}
           modifiers={{ hasNote: (date: Date) => withNote.has(toDateKey(date)) }}
-          components={{ DayButton: V3MonthDayButton }}
+          components={{ DayButton: JournalDayButton }}
           formatters={{ formatDay: dates.dayNumber }}
           labels={{
             labelDayButton: (date: Date) => withNote.has(toDateKey(date))
               ? t('journal.dayWithNote', { date: dates.full(date) })
               : dates.full(date),
           }}
-          className="w-full bg-transparent p-0 [--cell-size:--spacing(7)] [&_button[data-day]]:aspect-auto [&_button[data-day]]:h-7"
+          className="mt-1 w-full bg-transparent p-0 [--cell-size:--spacing(7)] [&_button[data-day]]:aspect-auto [&_button[data-day]]:h-7"
           classNames={{
             today: '',
             root: 'w-full',
             month_caption: 'hidden',
             nav: 'hidden',
-            week: 'mt-0.5 flex w-full',
+            // 星期列 11／16、muted
+            weekday: 'h-6 flex-1 text-ui-numeric leading-6 font-medium text-muted-ink select-none',
+            week: 'mt-1 flex w-full',
             day: 'group/day relative h-7 w-full rounded-(--cell-radius) p-0 text-center select-none',
           }}
         />
@@ -171,7 +181,7 @@ function JournalColumn() {
       {entries.length === 0 ? (
         <EmptyState icon={NotebookPen} text={t('journal.empty')} className="px-4 py-4" />
       ) : (
-        <ul role="list" aria-label={t('journal.list')} className="min-h-0 flex-1 overflow-y-auto p-1.5">
+        <ul role="list" aria-label={t('journal.list')} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pt-2 pb-2">
           {entries.map(entry => (
             <li key={entry.path} className="[content-visibility:auto] [contain-intrinsic-size:auto_64px]">
               <JournalRow
@@ -201,11 +211,12 @@ function JournalRow({ entry, name, meta, selected, onOpen }: {
       type="button"
       aria-current={selected ? 'true' : undefined}
       onClick={() => { if (!selected) onOpen() }}
-      className={cn(SIDEBAR_ROW, 'flex w-full flex-col items-stretch gap-0.5 px-3 py-2 text-left text-ink', selected && ['bg-active', SELECTED_RAISED])}
+      className={cn(SIDEBAR_ROW, 'flex w-full flex-col items-stretch gap-0.5 p-2 text-left text-ink', selected && ['bg-active', SELECTED_RAISED])}
     >
-      <span className="truncate text-sm leading-5 font-semibold">{name}</span>
+      {/* ALMNC-120 S4：標題 13／500、摘要與中繼 12，全部單行省略；文字左緣 8＋8＝16＝欄頭左緣 */}
+      <span className="truncate text-ui-compact font-medium" title={name}>{name}</span>
       {entry.preview && <span className="truncate text-xs leading-4 text-muted-ink" title={entry.preview}>{entry.preview}</span>}
-      <span className="truncate text-xs leading-4 text-faint">{meta}</span>
+      <span className="truncate text-xs leading-4 text-muted-ink tabular-nums">{meta}</span>
     </button>
   )
 }
