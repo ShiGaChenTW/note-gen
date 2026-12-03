@@ -9,7 +9,6 @@ import commonZhTW from '../../messages/common/zh-TW.json'
 import emitter from '@/lib/emitter'
 import { useUiModeStore } from '@/lib/fork-ui'
 import { TitleBar } from './title-bar'
-import { useSidebarStore } from '@/stores/sidebar'
 
 vi.mock('@tauri-apps/plugin-os', () => ({ platform: () => 'macos' }))
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({}) }))
@@ -60,12 +59,20 @@ async function clickPlus() {
   return { plus, opened }
 }
 
-it('opens 新增資料源 from the top-left ＋ in V3', async () => {
+// Fork（almanac ALMNC-120.3）：V3 macOS 不畫全寬標題列；「＋ 新增資料源」搬到側欄頂端（sidebar-v3-header.test.tsx），其他按鈕搬到右欄頂列（v3-top-bar.test.tsx）。
+it('renders no full-width title bar in V3 on macOS', async () => {
   useUiModeStore.setState({ mode: 'v3' })
-  const { plus, opened } = await clickPlus()
-  expect(plus.getAttribute('aria-label')).toBe(zhTW.workbench.quick.addSource)
-  expect(plus.getAttribute('title')).toBe('新增資料源')
-  expect(opened).toHaveBeenCalledWith({ target: 'source' })
+  const providerProps = { locale: 'zh-TW', messages: zhTW, timeZone: 'Asia/Taipei', children: React.createElement(TitleBar) }
+  await act(async () => root.render(React.createElement(NextIntlClientProvider, providerProps)))
+  expect(host.querySelector('[data-tauri-drag-region]')).toBeNull()
+  expect(host.querySelectorAll('button')).toHaveLength(0)
+})
+
+it('keeps the drag strip for the first-run setup screen in V3', async () => {
+  useUiModeStore.setState({ mode: 'v3' })
+  const providerProps = { locale: 'zh-TW', messages: zhTW, timeZone: 'Asia/Taipei', children: React.createElement(TitleBar, { minimal: true }) }
+  await act(async () => root.render(React.createElement(NextIntlClientProvider, providerProps)))
+  expect(host.querySelector('[data-tauri-drag-region]')).not.toBeNull()
 })
 
 it('keeps the record dialog behind the ＋ in classic', async () => {
@@ -76,25 +83,6 @@ it('keeps the record dialog behind the ＋ in classic', async () => {
   expect(opened.mock.calls[0][0]).toBeUndefined()
 })
 
-// Fork（almanac ALMNC-62）：V3 側欄展開時，左側欄開關與設定在側欄頂端，標題列不重複；側欄收起時回到標題列。
-async function renderTitleBar() {
-  const providerProps = { locale: 'zh-TW', messages: zhTW, timeZone: 'Asia/Taipei', children: React.createElement(TitleBar) }
-  await act(async () => root.render(React.createElement(NextIntlClientProvider, providerProps)))
-  const labels = [...host.querySelectorAll('button')].map(button => button.getAttribute('aria-label'))
-  return { hasLeftToggle: labels.some(l => l === zhTW.navigation.hideLeftSidebar || l === zhTW.navigation.showLeftSidebar), hasSettings: labels.includes(zhTW.common.settings) }
-}
-
-it('moves the left-sidebar toggle and settings out of the title bar while the V3 sidebar is open', async () => {
-  useUiModeStore.setState({ mode: 'v3' })
-  useSidebarStore.setState({ leftSidebarVisible: true, centerPanelVisible: true, rightSidebarVisible: true })
-  expect(await renderTitleBar()).toEqual({ hasLeftToggle: false, hasSettings: false })
-})
-
-it('puts them back in the title bar when the V3 sidebar is hidden', async () => {
-  useUiModeStore.setState({ mode: 'v3' })
-  useSidebarStore.setState({ leftSidebarVisible: false, centerPanelVisible: true, rightSidebarVisible: true })
-  expect(await renderTitleBar()).toEqual({ hasLeftToggle: true, hasSettings: true })
-})
 
 // Fork（almanac ALMNC-83.1）：V3 下 LLM Wiki 入口隱藏；classic 照舊有「開啟 Wiki 資料夾」。
 async function hasWikiButton() {

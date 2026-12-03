@@ -176,13 +176,13 @@ it('collapses 我的筆記 from its header and opens the list from 全部筆記'
   useNoteListStore.setState({ visible: false })
 })
 
-// Fork（almanac ALMNC-79.3）：底部是設定入口，不再常駐「規則」說明；品牌列 56px。
+// Fork（almanac ALMNC-79.3）：底部是設定入口，不再常駐「規則」說明。ALMNC-120.3：頂端紅綠燈列 48px。
 it('ends with a settings row instead of the rules note', async () => {
   await render(React.createElement(LeftSidebar))
   const sidebar = host.querySelector<HTMLElement>('[data-sidebar-v3]')!
   expect(sidebar.textContent).not.toContain(zhTW.sidebarV3.rules.text)
   expect(sidebar.lastElementChild!.textContent).toContain(zhTW.sidebarV3.settings)
-  expect(sidebar.querySelector('[data-sidebar-brand]')!.className).toContain('h-14')
+  expect(sidebar.querySelector('[data-sidebar-chrome]')!.className).toContain('h-12')
 })
 
 // Fork（almanac ALMNC-43.12）：檔案樹標題顯示筆記庫資料夾名稱，切換筆記庫時跟著變；讀屏名稱一起換。

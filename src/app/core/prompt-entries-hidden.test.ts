@@ -83,7 +83,7 @@ const pass = ({ children }: { children?: React.ReactNode }) => children
 vi.mock('@/components/theme-provider', () => ({ ThemeProvider: pass }))
 vi.mock('@/contexts/text-size-context', () => ({ TextSizeProvider: pass }))
 vi.mock('@/components/close-behavior-guard', () => ({ CloseBehaviorGuard: none }))
-vi.mock('@/components/title-bar', () => ({ TitleBar: none }))
+vi.mock('@/components/title-bar', () => ({ TitleBar: none, useV3MacFrame: () => false }))
 vi.mock('@/components/sync-confirm-dialog', () => ({ SyncConfirmDialog: none }))
 vi.mock('./setting/components/settings-dialog', () => ({ SettingsDialog: none }))
 vi.mock('@/components/memories/memory-auto-notifications', () => ({ MemoryAutoNotifications: none }))
