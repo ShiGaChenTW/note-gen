@@ -27,7 +27,8 @@ vi.mock('@/lib/ops/runtime', () => ({ applyOps: fake.applyOps }))
 
 const path = '筆記/番茄鐘.md'
 const before = '# 番茄鐘\n\n注意力殘留很常見。\n'
-const after = before.replace('注意力殘留', '[[注意力殘留]]')
+// Fork（almanac ALMNC-122.11）：自動接受只收低風險（只新增）——補連結用新增一行，不用把提及包成連結（那算改寫既有的一行）。
+const after = `${before}\n- [[注意力殘留]]\n`
 const proposal: Proposal = {
   id: 'link', kind: 'note', title: '補連結', body: '', due: '', time: '', tags: [],
   card: { label: 'note', verb: 'supplement' }, drafter: { role: 'expert', agentId: 'alex' },

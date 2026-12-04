@@ -89,6 +89,11 @@ export const WORKBENCH_KEYS: readonly { id: string, keys: string }[] = [
   { id: 'choose', keys: '1–9' },
   { id: 'cardActions', keys: 'A D X C T P R' },
   { id: 'sourceActions', keys: 'E A X R' },
+  // Fork（almanac ALMNC-122.11）：段落焦點模式（焦點在展開提案的某一段上）才生效；鍵位是提議值，等 Scott 在 UAT 確認。
+  { id: 'hunkMove', keys: 'J K' },
+  { id: 'hunkAccept', keys: 'A' },
+  { id: 'hunkSkip', keys: 'S' },
+  { id: 'hunkRevert', keys: 'R' },
   { id: 'addSource', keys: 'N' },
   { id: 'newThread', keys: 'T' },
 ]

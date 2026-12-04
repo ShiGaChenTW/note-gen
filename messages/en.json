@@ -10192,7 +10192,9 @@
       "pause": "Pause",
       "packDone": "Done organizing",
       "acceptAll": "Accept all",
-      "cancelAll": "Cancel all"
+      "cancelAll": "Cancel all",
+      "acceptHunks": "{count, plural, one {Accept # section} other {Accept # sections}}",
+      "skipAll": "Skip whole card"
     },
     "listLabel": "Things waiting for you",
     "more": "+{count} more",
@@ -10220,16 +10222,21 @@
     "deleteNotice": "Accepting moves this to Recently Deleted, where it can be restored within 30 days.",
     "risk": {
       "low": "Low risk",
-      "high": "High risk",
-      "lowHint": "Only adds one plain link; no other text or membership changes.",
-      "highHint": "Changes content, membership or structure. Review before accepting.",
+      "high": "Needs review",
+      "lowHint": "Only adds content (a new file, or text inserted at the start, the end or between paragraphs); nothing existing is rewritten or deleted.",
+      "highHint": "Rewrites or deletes existing content. Review before accepting.",
       "stats": "+{added} −{removed}",
       "unchanged": "⋯ {count, plural, one {# unchanged line} other {# unchanged lines}}",
       "noContent": "No content changes to show (move, copy or new folder).",
       "showAll": "Show {count} more lines",
       "collapse": "Show less",
       "domainOverview": "Domain overview",
-      "memoryContext": "Current context"
+      "memoryContext": "Current context",
+      "hunks": "Changes by section",
+      "hunkLabel": "Section {index}",
+      "acceptHunk": "Accept section",
+      "skipHunk": "Skip",
+      "restoreNote": "A restore point is saved before applying. Afterwards, press Undo (Z) or roll back from history."
     },
     "empty": "All done",
     "emptyFiltered": "All done in “{label}”",
@@ -10265,6 +10272,7 @@
     },
     "toast": {
       "accepted": "Accepted “{title}”",
+      "acceptedHunks": "Accepted {count} of {total} sections of “{title}”",
       "dropped": "Dropped “{title}”",
       "done": "Completed “{title}”",
       "scheduled": "Scheduled “{title}” today at {time}",
@@ -11358,6 +11366,10 @@
       "choose": "Choose option",
       "cardActions": "Card actions",
       "sourceActions": "Source actions",
+      "hunkMove": "Section focus: next / previous section",
+      "hunkAccept": "Section focus: accept section",
+      "hunkSkip": "Section focus: skip section",
+      "hunkRevert": "Section focus: roll back last apply",
       "addSource": "Add source",
       "newThread": "New thread"
     },

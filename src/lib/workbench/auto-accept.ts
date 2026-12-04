@@ -1,9 +1,10 @@
 // ALMNC-65.3：在送審前，只自動接受補一則一般連結。
+// Fork（almanac ALMNC-122.11）：而且要是低風險提案（contentRisk：只新增內容）——把原文的提及包成連結算改寫既有的一行，交回人工審核。
 import { idOfContent, titleOfPath } from '@/lib/ops/refs'
 import type { LoggedContext } from '@/lib/ops/runtime'
 import type { NoteEditOp, OpActor, OpRecord } from '@/lib/ops/types'
 import { safeNotePath } from '@/lib/organize/detect'
-import { riskOf, type ContentChange, type RiskSubject } from './risk'
+import { contentRisk, riskOf, type ContentChange, type RiskSubject } from './risk'
 
 export interface AutoAcceptCandidate extends RiskSubject {
   key: string
@@ -16,7 +17,7 @@ export type IsScottPinned = (change: Readonly<ContentChange>) => Promise<boolean
 
 export function linkEditOf(candidate: RiskSubject): NoteEditOp | undefined {
   const change = candidate.changes?.[0]
-  if (!change || change.before === null || change.after === null || !safeNotePath(change.path) || riskOf(candidate) !== 'low') return
+  if (!change || change.before === null || change.after === null || !safeNotePath(change.path) || riskOf(candidate) !== 'low' || contentRisk(change) !== 'low') return
   const { path, before, after } = change
   return { kind: 'note.edit', path, before, after, noteId: idOfContent(before), title: titleOfPath(path) }
 }

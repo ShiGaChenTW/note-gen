@@ -1,11 +1,13 @@
 'use client'
 
 // Fork（almanac ALMNC-65.1）：提案卡的風險標記與差異檢視（改了什麼）。
-// 風險只由 lib/workbench/risk.ts 的 riskOf() 決定（動作類型＋改動內容，不問模型）。收合列只標「低風險」（多數提案都是高風險，全標會變成雜訊）；
+// 風險只由 lib/workbench/risk.ts 決定（改動內容，不問模型）。
 // 展開後一律寫出風險等級與一句理由，下面逐檔列出前後差異（LCS 逐行比較，沒變的行摺起來）。沒有完整前後文的提案（新筆記、任務、時段）沿用原本的 DiffBlock。
 // Fork（almanac ALMNC-69.11）：夥伴的提案仍要改到「Scott 指定」的位置（MOC 上 Scott 90 天內親手改過的收錄、區塊、章節）時，
 // 收合列標「Scott 指定」，展開後寫出「這是 Scott 指定的位置」與碰到哪些位置（判斷在 lib/moc/scott-pin-check.ts，標記來自 stores/scott-pins）。
-import { useMemo, useState } from 'react'
+// Fork（almanac ALMNC-122.11）：風險改照 lib/workbench/risk.ts 的 decideRisk（只新增＝低風險；改寫或刪除＝需你確認），
+// 收合列兩種都標（示意稿標註 6）；能逐段審核的提案改列逐段差異（hunks，由 review-card 傳進來），底下一行說明接受前會存還原點。
+import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { changeRows, changeStats } from '@/lib/decide/change-diff'
 import type { DecideItem } from '@/lib/decide/project'
@@ -20,12 +22,20 @@ import { DiffBlock } from './decide-parts'
 /** 一份改動預設最多列幾行（含摺疊列），其餘按「顯示全部」。 */
 const ROW_LIMIT = 60
 
-/** 收合列上的「低風險」小標；高風險或不是提案的卡不顯示。 */
+/** 收合列上的風險小標：「低風險」或「需你確認」；不是提案的卡不顯示。 */
 export function RiskBadge({ card }: { card: WorkbenchCard }) {
   const t = useTranslations('workbench.risk')
   const risk = useMemo(() => (card.decide ? cardRisk(card) : null), [card])
-  if (risk !== 'low') return null
-  return <span className="rounded-(--r) bg-hover px-1.5 text-ui-numeric text-ink" data-testid="card-risk-badge">{t('low')}</span>
+  if (!risk) return null
+  return (
+    <span
+      className={cn('rounded-(--r) border px-1.5 text-ui-numeric', risk === 'low' ? 'border-line text-muted-ink' : 'border-warning/50 text-warning')}
+      data-testid="card-risk-badge"
+      data-risk={risk}
+    >
+      {t(risk)}
+    </span>
+  )
 }
 
 /** 這張卡的改動碰到哪些有效的 Scott 指定位置（畫面用：連結以檔名比對，不另外查索引）。 */
@@ -105,21 +115,25 @@ function ChangeDiff({ change, showPath }: { change: ContentChange, showPath: boo
   )
 }
 
-/** 展開後的風險說明＋差異檢視。 */
-export function ProposalChanges({ card, item }: { card: WorkbenchCard, item: DecideItem }) {
+/**
+ * 展開後的風險說明＋差異檢視。hunks：能逐段審核時的逐段差異（取代整份差異）。
+ * restoreNote：工作台接受前會存還原點時顯示說明（批次卡裡的單則不顯示，避免每則重複一行）。
+ */
+export function ProposalChanges({ card, item, hunks, restoreNote = false }: { card: WorkbenchCard, item: DecideItem, hunks?: ReactNode, restoreNote?: boolean }) {
   const t = useTranslations('workbench.risk')
   const risk = useMemo(() => cardRisk(card), [card])
   const changes = item.changes ?? []
   return (
     <section className="mt-2" data-testid="card-changes" data-risk={risk}>
       <p className="text-xs">
-        <b className={cn('font-semibold', risk === 'low' ? 'text-ink' : 'text-muted-ink')}>{t(risk)}</b>
+        <b className={cn('font-semibold', risk === 'low' ? 'text-ink' : 'text-warning')}>{t(risk)}</b>
         <span className="ml-2 text-muted-ink">{t(risk === 'low' ? 'lowHint' : 'highHint')}</span>
       </p>
       <ScottPinNotice changes={item.changes} />
-      {changes.length > 0
+      {hunks ?? (changes.length > 0
         ? changes.map((change, index) => <ChangeDiff key={`${change.target}:${change.path}:${index}`} change={change} showPath={changes.length > 1 || change.target !== 'note'} />)
-        : item.preview.diff && <DiffBlock diff={item.preview.diff} className="mt-2" />}
+        : item.preview.diff && <DiffBlock diff={item.preview.diff} className="mt-2" />)}
+      {restoreNote && <p className="mt-2 text-xs text-muted-ink" data-testid="card-restore-note">{t('restoreNote')}</p>}
     </section>
   )
 }

@@ -7,6 +7,7 @@
 // 鍵盤（v14）：審核 ↑↓／J K 選擇、↵ 展開、A 主要動作、D 再次討論、X 放棄、C 完成、T 攤到檯面、S 先放著、Z 復原；
 // 資料源 J K 選擇、空白鍵勾選、E 編輯、A 照建議處理、X 不採用、Z 復原；編輯器 ⌘S 存、Esc 取消；檯面 Esc 回工作台。
 // 單鍵（V3、工作台開著、沒在打字；設定可關，ALMNC-56.4）：N 新增資料源、T 新增對話。只在新介面（v3）出現。
+// Fork（almanac ALMNC-122.11）：段落焦點模式（焦點在展開提案的某一段上）：J／K 換段、A 接受這段、S 略過這段、R 退回上一次套用（lib/workbench/hunk-keys.ts）。
 import { useEffect, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { Clock } from 'lucide-react'
@@ -21,6 +22,8 @@ import { useJournalPolling } from '@/lib/decide/journal-refresh'
 import { isEditableKeyboardTarget } from '@/lib/is-editable-keyboard-target'
 import { actionForKey } from '@/lib/workbench/cards'
 import { globalShortcutFor, keyBelongsToTarget } from '@/lib/workbench/keyboard-target'
+import { hunkFocusOf, hunkKeyAction, moveHunkFocus } from '@/lib/workbench/hunk-keys'
+import useHunkReviewStore from '@/stores/hunk-review'
 import { refreshSources } from '@/lib/workbench/actions'
 import { openAddSource, openNewConversation, openWorkbench } from '@/lib/workbench/open'
 import { filterRows, togglePick, waitingCount, type SourceListRow } from '@/lib/workbench/sources-tab'
@@ -97,6 +100,16 @@ function useWorkbenchKeys(data: ReviewData, rows: SourceListRow[], actions: Retu
       const key = event.key.toLowerCase()
       if (store.tab === 'review') {
         if (store.showAside) return
+        // Fork（almanac ALMNC-122.11）：段落焦點模式先處理；不是這個模式的鍵（X、D、Z、Enter…）照卡片清單層。
+        const hunk = hunkFocusOf(event.target)
+        const hunkAction = hunk ? hunkKeyAction(key) : null
+        if (hunk && hunkAction) {
+          event.preventDefault()
+          if (hunkAction === 'revert') void actions.undo()
+          else if (hunkAction === 'accept' || hunkAction === 'skip') useHunkReviewStore.getState().setAccepted(hunk.cardKey, hunk.index, hunkAction === 'accept')
+          else moveHunkFocus(hunk, hunkAction === 'next' ? 1 : -1)
+          return
+        }
         const { visible, current } = currentOf(data, store.filter, store.cursor)
         const move = (delta: number) => {
           if (!visible.length) return

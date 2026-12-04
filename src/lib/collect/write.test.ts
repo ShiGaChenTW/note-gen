@@ -31,6 +31,7 @@ const ids = {
 vi.mock('@/db/id-index', () => ({ idExists: async (id: string) => ids.exists(id), recordId: ids.record }))
 
 const { acceptProposal, undoAccepted } = await import('./write')
+type RecordOps = import('./write').RecordOps
 
 const ID = /^---\nid: N-20261118-\d{6}-[A-Z0-9]{4}\n/
 /** 去掉 frontmatter 的 id 行（id 含隨機碼）。 */
@@ -222,4 +223,36 @@ it('applies a MOC proposal only from Workbench with its original actor and batch
   await expect(acceptProposal(proposal, { ...options, ops })).resolves.toEqual({ path: '20 領域/時間管理.md' })
   expect(applyMocBranch).toHaveBeenCalledWith(request, ops)
   expect(files.size).toBe(0)
+})
+
+// Fork（almanac ALMNC-122.11）：部分接受的檔案變更——寫入只含選中段的內容，記下的操作 before 是接受前的原文，用它復原會回到原文。
+describe('acceptProposal with a narrowed file change (partial hunk accept)', () => {
+  it('records the edit against the original content so undo restores it', async () => {
+    const [{ applyHunks, narrowProposal }, { createOpsService }, { createMemoryOpsIo, createMemoryOpsStore }] = await Promise.all([
+      import('@/lib/decide/hunks'), import('@/lib/ops/service'), import('@/lib/ops/testing'),
+    ])
+    const path = '知識/步行與健康.md'
+    const before = '---\nid: N-20261101-090000-A7K2\ntype: knowledge\n---\n# 步行與健康\n\n一般建議至少一萬步。\n\n## 相關\n- [[運動]]\n'
+    const after = before.replace('一般建議至少一萬步。', '7,000 步後效益趨緩。').replace('- [[運動]]\n', '- [[運動]]\n- [[健康]]\n')
+    const partial = applyHunks(before, after, [0])
+    files.set(path, before)
+    const change = { toolName: 'note_update_file', args: { filePath: path, content: after }, kind: 'update' as const, path, content: after, baseContent: before, summary: '補新研究' }
+    const proposal = narrowProposal({ ...base, id: 'h1', kind: 'note' as const, title: '步行與健康', change }, partial)
+    const applied: unknown[] = []
+    const recordOps = vi.fn<RecordOps>(async () => undefined)
+    const ops = { actor: 'commander' as const, proposalId: 'collect:i:h1', batchId: 'b-hunk' }
+    await acceptProposal(proposal, { noteFolder: '10 Inbox', now, ops, recordOps, applyChange: async value => { applied.push(value); files.set(value.path, String(value.args.content)) } })
+
+    expect(applied).toEqual([{ ...change, content: partial, args: { filePath: path, content: partial } }])
+    expect(files.get(path)).toBe(partial)
+    const [inputs, context] = recordOps.mock.calls[0]
+    expect(inputs).toEqual([{ spec: { kind: 'note.edit', noteId: 'N-20261101-090000-A7K2', path, title: '步行與健康', before, after: partial } }])
+
+    // 用記下的操作復原（同工作台的「復原 Z」：lib/ops/runtime undoRecords → undoBatch）
+    const io = createMemoryOpsIo({ [path]: partial })
+    const service = createOpsService({ fs: io.fs, writer: io.writer, store: createMemoryOpsStore(), now: () => 1_000 })
+    await service.recordOps(inputs, context)
+    expect((await service.undoBatch('b-hunk')).status).toBe('undone')
+    expect(io.files[path]).toBe(before)
+  })
 })

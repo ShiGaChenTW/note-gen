@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CARD_VERBS } from './cards'
-import { tryAutoAcceptLink } from './auto-accept'
+import { linkEditOf, tryAutoAcceptLink } from './auto-accept'
 import { createOpsService } from '@/lib/ops/service'
 import { createMemoryOpsIo, createMemoryOpsStore } from '@/lib/ops/testing'
 import { UNDO_WINDOW_MS } from '@/lib/ops/types'
@@ -70,6 +70,17 @@ describe('低風險提案自動接受', () => {
     const { deps } = setup()
     expect(await tryAutoAcceptLink({ ...candidate, verb, changes: [{ ...changes[0], after: after.replace('減少', '增加') }] }, deps)).toBe(false)
     expect(deps.applyOps).not.toHaveBeenCalled()
+  })
+
+  // Fork（almanac ALMNC-122.11）：自動接受只套用在低風險提案——把原文的提及包成連結是改寫既有的一行（需你確認），不自動接受。
+  it('只補一則連結、但改寫了既有的一行（提及包成連結）：需你確認，交回人工審核', async () => {
+    const { deps, io } = setup()
+    const wrapped = before.replace('番茄鐘可以', '[[番茄鐘]]可以')
+    expect(await tryAutoAcceptLink({ ...candidate, changes: [{ ...changes[0], after: wrapped }] }, deps)).toBe(false)
+    expect(deps.applyOps).not.toHaveBeenCalled()
+    expect(io.files[path]).toBe(before)
+    expect(linkEditOf({ verb: 'supplement', changes: [{ ...changes[0], after: wrapped }] })).toBeUndefined()
+    expect(linkEditOf(candidate)).toMatchObject({ kind: 'note.edit', path, before, after })
   })
 
   it.each(CARD_VERBS.filter(verb => verb !== 'supplement' && verb !== 'modify'))('其他動作 %s 即使帶連結差異也不自動接受', async verb => {
