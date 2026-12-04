@@ -10197,6 +10197,15 @@
     "listLabel": "等你处理的事",
     "more": "等 {count} 则",
     "onDesk": "台面上",
+    "window": {
+      "open": "在新窗口打开",
+      "openFailed": "无法打开新窗口",
+      "missing": "找不到这则提案的数据，请从工作台重新打开",
+      "working": "处理中…",
+      "gone": "这则提案已经处理过，或已不在工作台上",
+      "failed": "没有完成：{message}",
+      "close": "关闭窗口"
+    },
     "by": "{name} 建议",
     "age": {
       "now": "刚刚",

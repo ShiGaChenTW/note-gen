@@ -23,6 +23,8 @@ import { IdScanService } from './id-scan/id-scan-service'
 import { ExploreService } from './moc/explore-service'
 import { MocRebuildService } from './moc/moc-rebuild-service'
 import { JournalDigestService } from './today-v3/journal-digest-service'
+import { ProposalWindowBridge } from './decide/proposal-window-bridge'
+import { isMainWindow } from '@/lib/window-role'
 
 /**
  * F3: keep the vault index in sync with the active workspace.
@@ -45,6 +47,9 @@ function VaultIndexService() {
 }
 
 export function ForkServices() {
+  // Fork（almanac ALMNC-122.12）：背景服務（索引、RSS、夥伴與工作排程、同步後重讀…）只在主視窗跑一份；
+  // 其他視窗就算載入到這裡（例如將來的 /core 子視窗）也不啟動，避免同一件事做兩次。
+  if (!isMainWindow()) return null
   return (
     <>
       <VaultIndexService />
@@ -66,6 +71,7 @@ export function ForkServices() {
       <MocRebuildService />
       <ExploreService />
       <JournalDigestService />
+      <ProposalWindowBridge />
     </>
   )
 }

@@ -27,6 +27,8 @@ import { MAX_DOMAINS } from '@/lib/moc/membership'
 import { MocBatchBody } from './moc-batch-body'
 import { ResearchProposalPreview } from '../research-map/research-proposal-preview'
 import { ReadChips } from './read-chips'
+// Fork（almanac ALMNC-122.12）：提案詳情的「在新視窗打開」。
+import { OpenInWindowButton } from './open-in-window-button'
 
 // Fork（almanac ALMNC-56.6，V06）：工作台的按鈕和對話、收集同一個高度與圓角（V3_BUTTON_SHAPE）；
 // 主要按鈕的顏色和 Button 的 default 一樣（V3 的 bg-primary 就是反白），不再手動加 bg-invert。
@@ -391,6 +393,7 @@ export function ReviewCard({ card, now, current, expanded, leaving, onDesk, comm
               </button>
             ))}
             <span className="flex-1" />
+            <OpenInWindowButton card={card} commanderName={commanderName} />
             <button
               type="button"
               data-action="putAside"

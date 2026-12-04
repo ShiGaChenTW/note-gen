@@ -7,11 +7,13 @@
 import { useEffect } from 'react'
 import { useUiV3 } from '@/lib/fork-ui'
 import emitter from '@/lib/emitter'
+import { isMainWindow } from '@/lib/window-role'
 
 export function RssService() {
   const v3 = useUiV3()
   useEffect(() => {
-    if (!v3) return
+    // Fork（almanac ALMNC-122.12）：RSS 排程只在主視窗跑（其他視窗再開一份會重複抓、重複存資料源）。
+    if (!v3 || !isMainWindow()) return
     let active = true
     let stop: (() => void) | undefined
     let checking: Promise<void> = Promise.resolve()

@@ -2,6 +2,7 @@ import type { OpenTabInfo } from '@/stores/article'
 import { checkIsTauri } from '@/lib/check'
 import { getDefaultArticleAbsolutePath, getWorkspacePath, isAbsoluteFsPath } from '@/lib/workspace'
 import { editorPathsCouldReferToSameFile, editorPathsReferToSameFile, isEditorPathMutationLocked } from '@/lib/editor-deactivation'
+import { focusExistingWindow, windowLabelFor } from '@/lib/content-windows'
 
 export const EDITOR_WINDOW_STORE = 'editor-windows.json'
 const openingEditorWindowPaths = new Set<string>()
@@ -40,6 +41,15 @@ function validSession(value: unknown): value is EditorWindowSession {
     && typeof session.absolutePath === 'string'
     && typeof session.workspaceRoot === 'string'
     && Boolean(session.tab && typeof session.tab.id === 'string' && typeof session.tab.path === 'string')
+}
+
+/**
+ * Fork（almanac ALMNC-122.12）：新的獨立編輯視窗 id（視窗 label 是 `editor-<id>`）由筆記的絕對路徑推導，
+ * 同一篇筆記永遠是同一個 label；工作階段紀錄找不到但視窗還開著時，也能靠 label 找到它聚焦，不會開第二個。
+ * 舊的工作階段（隨機 id）照舊可用。
+ */
+export function editorWindowIdForPath(absolutePath: string) {
+  return windowLabelFor('n', normalizePath(absolutePath))
 }
 
 export function canOpenInEditorWindow(tab: OpenTabInfo) {
@@ -185,7 +195,10 @@ async function createEditorWindow(
     }
   }
 
-  const id = existingSession?.id ?? crypto.randomUUID()
+  const id = existingSession?.id ?? editorWindowIdForPath(absolutePath)
+  // Fork（almanac ALMNC-122.12）：同一篇筆記的視窗已經開著（工作階段紀錄不見了也一樣）：聚焦它，不開第二個。
+  const windowsBeforeCreate = await getAllWebviewWindows()
+  const sameLabelWindowOpen = windowsBeforeCreate.some(window => window.label === `editor-${id}`)
   const session: EditorWindowSession = {
     version: 1,
     id,
@@ -196,6 +209,7 @@ async function createEditorWindow(
   }
   await store.set(id, session)
   await store.save()
+  if (sameLabelWindowOpen && await focusExistingWindow(windowsBeforeCreate, `editor-${id}`)) return true
 
   const editorWindow = new WebviewWindow(`editor-${id}`, {
     url: `/editor-window?session=${encodeURIComponent(id)}`,
@@ -210,6 +224,8 @@ async function createEditorWindow(
   return await new Promise<boolean>((resolve) => {
     void editorWindow.once('tauri://created', () => resolve(true))
     void editorWindow.once('tauri://error', async () => {
+      // 同一個 label 剛好被別處先開好了：那個視窗還在用這份工作階段，不能刪，聚焦它就好。
+      if (await focusExistingWindow(await getAllWebviewWindows(), `editor-${id}`)) return resolve(true)
       await store.delete(id)
       await store.save()
       resolve(false)

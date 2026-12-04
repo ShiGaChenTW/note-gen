@@ -10263,6 +10263,15 @@
     "listLabel": "等你處理的事",
     "more": "等 {count} 則",
     "onDesk": "檯面上",
+    "window": {
+      "open": "在新視窗打開",
+      "openFailed": "無法開啟新視窗",
+      "missing": "找不到這則提案的資料，請從工作台重新打開",
+      "working": "處理中…",
+      "gone": "這則提案已經處理過，或已不在工作台上",
+      "failed": "沒有完成：{message}",
+      "close": "關閉視窗"
+    },
     "by": "{name} 建議",
     "age": {
       "now": "剛剛",

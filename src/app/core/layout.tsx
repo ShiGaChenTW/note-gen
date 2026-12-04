@@ -36,6 +36,8 @@ import { useToast } from "@/hooks/use-toast"
 import { initAutoDataSyncRuntime } from "@/lib/sync/auto-data-sync-queue"
 import { initManagedBackupRuntime } from "@/lib/backup/managed-backup"
 import { initGitVersionAutoSnapshotRuntime } from "@/lib/git-versions/auto-snapshot"
+// Fork（almanac ALMNC-122.12）：同步、備份、版本快照、網頁擷取與本機 MCP 服務只在主視窗啟動。
+import { isMainWindow } from "@/lib/window-role"
 import { useSidebarStore } from "@/stores/sidebar"
 import { useTranslations } from "next-intl"
 import { SettingsDialog } from "./setting/components/settings-dialog"
@@ -380,7 +382,8 @@ export default function RootLayout({
         } = await import('@/db/memories')
         await reconcileMemoryEmbeddingModel()
         void reindexPendingMemories()
-        await initAutoDataSyncRuntime()
+        // Fork（almanac ALMNC-122.12）：自動同步佇列只在主視窗跑一份。
+        if (isMainWindow()) await initAutoDataSyncRuntime()
         if (cancelled) return
         const { initWikiRuntime } = await import('@/lib/wiki/runtime')
         const cleanupWiki = await initWikiRuntime()
@@ -400,11 +403,11 @@ export default function RootLayout({
         if (process.env.NODE_ENV !== 'production') void import('@/lib/eink/epub').then(m => m.registerEpubPreview())
         // Fork（almanac ALMNC-49）：開發模式提供 window.__almanacSleepPreview() 下載今天的休眠畫面 sleep.bmp（只讀）
         if (process.env.NODE_ENV !== 'production') void import('@/lib/eink/sleep').then(m => m.registerSleepPreview())
-        stopManagedBackup = initManagedBackupRuntime()
+        if (isMainWindow()) stopManagedBackup = initManagedBackupRuntime()
         const { initTrashAutoPurgeRuntime } = await import('@/lib/trash/runtime')
         if (cancelled) return
         stopTrashAutoPurge = initTrashAutoPurgeRuntime()
-        stopGitVersionAutoSnapshot = initGitVersionAutoSnapshotRuntime()
+        if (isMainWindow()) stopGitVersionAutoSnapshot = initGitVersionAutoSnapshotRuntime()
 
         void initShortcut().catch((error) => console.error('Failed to initialize global shortcuts:', error))
         initEditorShortcuts()
@@ -569,9 +572,9 @@ export default function RootLayout({
         <InitialSetupScreen ready={pluginsReady} />
         <SyncConfirmDialog />
         <MemoryAutoNotifications />
-        <WebClipperBridge />
+        {isMainWindow() && <WebClipperBridge />}
         <DesktopScreenshotBridge ready={pluginsReady} />
-        <LocalMcpBridge />
+        {isMainWindow() && <LocalMcpBridge />}
         <PluginHostBridge ready={pluginsReady} locale={currentLocale} />
         <PluginCommandPalette />
         <PluginDialogHost />

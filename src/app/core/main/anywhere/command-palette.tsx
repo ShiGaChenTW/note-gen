@@ -34,6 +34,9 @@ import { agentDisplayName } from '@/lib/agents/display'
 import { readNote } from '@/lib/daily/note-io'
 import type { WorkbenchCard } from '@/lib/workbench/cards'
 import { PaletteProposalFeed, handOffToPartner, openProposalCard, usePalettePartners } from './palette-proposals'
+// Fork（almanac ALMNC-122.12）：⌘↩ 在新視窗打開選中的筆記或提案。
+import { canOpenInEditorWindow, openEditorWindow } from '@/lib/editor-windows'
+import { canOpenProposalWindow, openProposalWindow } from '@/lib/content-windows'
 import { useAnywhereStore } from '@/lib/anywhere/store'
 import { openV3Page } from '@/lib/sidebar-v3/open-page'
 import useVaultIndexStore from '@/stores/vault-index'
@@ -321,12 +324,43 @@ export function AnywhereCommandPalette() {
     }
   }, [handOff, partner, partnerName, setOpen, t])
 
+  /**
+   * Fork（almanac ALMNC-122.12）：⌘↩（Windows／Linux 是 Ctrl+↩）在新視窗打開選中的筆記或提案；同一個目標已經開著就聚焦那個視窗。
+   * 不能開新視窗的（不是文字檔的筆記、批次或研究提案、瀏覽器預覽）照一般的 ↩ 打開。回傳 false 表示選中的不是筆記或提案。
+   */
+  const openActiveInWindow = useCallback((value: string): boolean => {
+    if (value.startsWith(NOTE_PREFIX)) {
+      const path = value.slice(NOTE_PREFIX.length)
+      const tab = { id: path, path, name: noteTitleParts(path).title, isFolder: false }
+      setOpen(false)
+      void (async () => {
+        if (!canOpenInEditorWindow(tab) || !await openEditorWindow(tab)) await openNote(path)
+      })().catch(error => toast.error(tab.name, { description: error instanceof Error ? error.message : String(error) }))
+      return true
+    }
+    if (value.startsWith(PROPOSAL_PREFIX)) {
+      const key = value.slice(PROPOSAL_PREFIX.length)
+      const card = proposalCards.find(entry => entry.key === key)
+      setOpen(false)
+      void (async () => {
+        if (!card || !canOpenProposalWindow(card) || await openProposalWindow(card, '') === 'unavailable') openProposalCard(key)
+      })().catch(error => toast.error(card?.title ?? key, { description: error instanceof Error ? error.message : String(error) }))
+      return true
+    }
+    return false
+  }, [openNote, proposalCards, setOpen])
+
   // Tab／⇧Tab：有「交給夥伴」這一列時切換夥伴（不離開輸入框）
   const onPaletteKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
+      // cmdk 看到 defaultPrevented 就不再當成一般的 ↩
+      if (openActiveInWindow(active)) event.preventDefault()
+      return
+    }
     if (event.key !== 'Tab' || !handOff || partners.length < 2 || event.nativeEvent.isComposing) return
     event.preventDefault()
     setPartnerId(cyclePartner(partners, partner?.id ?? null, event.shiftKey ? -1 : 1))
-  }, [handOff, partners, partner])
+  }, [handOff, partners, partner, active, openActiveInWindow])
 
   const heading = (kind: PaletteKind) => t(`palette.group.${kind}`)
   const detailOf = (item: PaletteItem): string[] => {

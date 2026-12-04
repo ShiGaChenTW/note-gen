@@ -392,7 +392,14 @@ pub fn handle_macos_reopen(app_handle: &AppHandle, has_visible_windows: bool) {
     if crate::screenshot::desktop_screenshot_active() {
         return;
     }
-    if !has_visible_windows {
+    // Fork（almanac ALMNC-122.12）：關主視窗只是隱藏（背景服務只在主視窗跑，不能結束）。
+    // 旁邊還開著獨立筆記或提案視窗時 has_visible_windows 是 true，原本點 Dock 拿不回主視窗；
+    // 改成：主視窗被藏起來就一律叫回來（其他視窗維持原狀）。主視窗看得到時照 macOS 預設，只啟用 App。
+    let main_hidden = app_handle
+        .get_webview_window("main")
+        .map(|window| !window.is_visible().unwrap_or(true))
+        .unwrap_or(false);
+    if !has_visible_windows || main_hidden {
         if let Some(window) = app_handle.get_webview_window("main") {
             let _ = window.show();
             let _ = window.unminimize();

@@ -35,6 +35,10 @@ const kickManually = () => kickCommander(MANUAL)
  * Scott 手動按的（處理、交給指揮官、送給指揮官）帶 manual，每台都照跑。其他裝置新增的待分析資料源同步到主力裝置後由它分析。
  */
 export async function kickCommander(options: { manual?: boolean } = {}): Promise<void> {
+  // Fork（almanac ALMNC-122.12）：夥伴的分析佇列只在主視窗跑一份。其他視窗（獨立筆記、提案視窗）不自己開佇列，
+  // 把要求轉給主視窗（主視窗照樣做主力裝置判斷）；主視窗沒開著也沒關係，新資料源留在待分析，下一輪會接手。
+  const { isMainWindow, requestMainWindowKick } = await import('@/lib/window-role')
+  if (!isMainWindow()) return requestMainWindowKick(options)
   if (!options.manual) {
     try {
       const { isThisDeviceAlmanacPrimary } = await import('@/lib/almanac-sync/runtime')
