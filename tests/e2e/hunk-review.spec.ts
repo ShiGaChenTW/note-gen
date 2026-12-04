@@ -66,6 +66,10 @@ test.beforeEach(async ({ page }) => {
     pageErrors.push(error)
   })
   mock = await setupTauriMock(page)
+  // 正式版的 Tauri 會在每個視窗定義 window.isTauri = true（tauri crate src/manager/webview.rs 的初始化腳本），tauri-mock 沒有。
+  // 少了它 App 會走「瀏覽器預覽」分支：工作台接受後不讀操作紀錄（lib/workbench/actions.ts batchRecords），檔案變更提案沒有「復原」可用。
+  // 這個 spec 驗的是正式版的退回，所以只在這裡補上（不改 tauri-mock，避免影響其他 spec）。
+  await page.addInitScript(() => { Object.defineProperty(window, 'isTauri', { value: true }) })
   mock.writeVaultFile(NOTE_PATH, BEFORE)
   seedProposal()
   await page.goto('/core/main')
