@@ -9,6 +9,8 @@
 // - V15：鍵盤提示用 components/ui/kbd.tsx（不直接寫 <kbd>）；閱讀寬度用 max-w-ui-reading（不寫 max-w-[720px]）。
 // - 調色盤顏色：不寫 text-red-500 這類 Tailwind 調色盤色，用 token（danger、success-ink、ink⋯）。
 // - 原生 select：V3 用下拉選單（DropdownMenu），不用原生 <select>（白名單內的既有用法除外）。
+// - token 兩層（ALMNC-122.10）：元件只用語意層（text-ink、bg-sel、var(--line-strong)…），不直接用原始層 --raw-*／--hue-*，
+//   也不寫色碼（#hex、rgb()、hsl()、oklch()…，包含 Tailwind 任意值 bg-[#fff]、shadow-[…_rgba(…)] 與 style 物件）。
 // 記錄／新增資料源對話框（mark/）新舊介面共用，V3 才有的部分抽到 mark/record-dialog-v3.tsx，掃那個檔案（ALMNC-56 重跑稽核）。
 // classic 專用與行動版的檔案不在掃描範圍。
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -49,13 +51,14 @@ interface Hit { file: string, line: number, match: string, text: string }
 /** 類別前面可以有任意變體（v3:、hover:、md:、[&_svg]:…）。ALMNC-120：收進任意變體，v3:[&_svg]:text-brand 才會被當成 V3 類別檢查。 */
 const VARIANTS = String.raw`(?<![\w-])(?:(?:[\w-]+(?:-\[[^\]]*\])?|\[[^\]]*\]):)*`
 
-function scan(pattern: RegExp, allowed: (hit: Hit) => boolean = () => false): Hit[] {
+/** everyMode：新舊介面共用的檔案也整個檔案檢查（不只 v3: 變體），用在不分介面都不該出現的寫法。 */
+function scan(pattern: RegExp, allowed: (hit: Hit) => boolean = () => false, everyMode = false): Hit[] {
   const hits: Hit[] = []
   for (const file of FILES) {
     readFileSync(file, 'utf8').split('\n').forEach((text, index) => {
       for (const match of text.matchAll(pattern)) {
         const hit = { file: relative(SRC, file), line: index + 1, match: match[0], text: text.trim() }
-        if (DUAL_MODE.has(hit.file) && !/^v3:/.test(hit.match) && !hit.match.startsWith('<')) continue
+        if (!everyMode && DUAL_MODE.has(hit.file) && !/^v3:/.test(hit.match) && !hit.match.startsWith('<')) continue
         if (!allowed(hit)) hits.push(hit)
       }
     })
@@ -135,6 +138,14 @@ describe('V3 style lint (RPT-2026-009)', () => {
     expect(show(scan(pattern))).toEqual([])
   })
 
+  // ALMNC-122.10：原始層只給語意層引用；元件換色要改語意 token，不直接拿色階或色碼
+  it('token layers: components use semantic tokens only (no --raw-*／--hue-* and no literal colour codes)', () => {
+    const comment = (hit: Hit) => /^(?:\/\/|\/\*|\*)/.test(hit.text)
+    expect(show(scan(/--(?:raw|hue)-[\w-]+/g, () => false, true))).toEqual([])
+    expect(show(scan(/(?<![a-zA-Z0-9-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/g, comment, true))).toEqual([])
+    expect(show(scan(/(?<=['"`[_(,:])#[0-9a-fA-F]{3,8}(?![\w-])/g, comment, true))).toEqual([])
+  })
+
   it('native select: V3 uses DropdownMenu instead of <select>', () => {
     expect(show(scan(/<select\b/g, hit => NATIVE_SELECT_ALLOWLIST.includes(hit.file)))).toEqual([])
   })
@@ -201,7 +212,7 @@ const THEME_OVERRIDE_ALLOWLIST: Array<{ pattern: RegExp, reason: string }> = [
   { pattern: /^--color-(?:orange|amber|yellow|lime|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink)-\d+$/, reason: '單色原則：V3 下具名彩色改成暖灰（--hue-*）' },
 ]
 
-interface TokenDecl { file: string, line: number, name: string, value: string, inTheme: boolean }
+interface TokenDecl { file: string, line: number, name: string, value: string, inTheme: boolean, selector: string }
 
 /** 讀出 CSS 裡所有自訂屬性的宣告，並標記是否在 @theme 區塊內（含巢狀）。 */
 function parseTokens(file: string): TokenDecl[] {
@@ -209,13 +220,14 @@ function parseTokens(file: string): TokenDecl[] {
   const text = raw.replace(/\/\*[\s\S]*?\*\//g, comment => comment.replace(/[^\n]/g, ' '))
   const decls: TokenDecl[] = []
   const stack: boolean[] = []
+  const preludes: string[] = []
   let start = 0
   const statement = (end: number) => {
     const chunk = text.slice(start, end)
     const match = /^(\s*)(--[\w-]+)\s*:([\s\S]*)$/.exec(chunk)
     if (!match) return
     const offset = start + match[1].length
-    decls.push({ file, line: text.slice(0, offset).split('\n').length, name: match[2], value: match[3].trim(), inTheme: stack.at(-1) ?? false })
+    decls.push({ file, line: text.slice(0, offset).split('\n').length, name: match[2], value: match[3].trim(), inTheme: stack.at(-1) ?? false, selector: preludes[0] ?? '' })
   }
   for (let i = 0; i < text.length; i++) {
     const char = text[i]
@@ -225,10 +237,12 @@ function parseTokens(file: string): TokenDecl[] {
     } else if (char === '{') {
       const prelude = text.slice(start, i).trim()
       stack.push((stack.at(-1) ?? false) || prelude.startsWith('@theme'))
+      preludes.push(prelude.replace(/\s+/g, ' '))
       start = i + 1
     } else if (char === '}') {
       statement(i)
       stack.pop()
+      preludes.pop()
       start = i + 1
     }
   }
@@ -289,5 +303,44 @@ describe('CSS token naming (ALMNC-122.5)', () => {
     for (const entry of THEME_OVERRIDE_ALLOWLIST) {
       expect(overrides.some(decl => entry.pattern.test(decl.name)), String(entry.pattern)).toBe(true)
     }
+  })
+})
+
+// ALMNC-122.10：V3 色彩 token 分兩層（規則寫在 docs/design/v3-design-rules.md「設計 token」）。
+// - 原始層 --raw-*：只在 fork-theme.css 的 :root:where([data-ui="v3"]) 定義一次，值是字面色值、不引用別的 token；深色主題不覆寫。
+// - 語意層：fork-theme.css 的 V3 主題區塊（:root／.dark 加 :where([data-ui="v3"])）裡其他 token 不寫字面色值，只指向 --raw-* 或別的語意 token。
+//   例外：陰影 --sh-* 是合成效果，保留字面值；shadcn 的 HSL 三元組（--background…）不是色碼，不在此限。
+// - 每個 --raw-* 都要有語意 token 用到（沒人用的色階要刪掉）。
+const RAW_LAYER_SELECTOR = ':root:where([data-ui="v3"])'
+const COLOR_LITERAL = /#[0-9a-fA-F]{3,8}(?![\w-])|(?<![a-zA-Z0-9-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/
+const THEME_TOKENS = TOKENS.filter(decl => decl.file === 'app/fork-theme.css')
+const isRaw = (decl: TokenDecl) => decl.name.startsWith('--raw-')
+
+describe('CSS token layers: raw → semantic (ALMNC-122.10)', () => {
+  it('raw tokens are declared once, in the V3 raw block, as literal colours', () => {
+    const raws = TOKENS.filter(isRaw)
+    expect(raws.length).toBeGreaterThan(20)
+    expect(raws.filter(decl => decl.file !== 'app/fork-theme.css' || decl.selector !== RAW_LAYER_SELECTOR).map(where)).toEqual([])
+    expect(raws.filter(decl => !COLOR_LITERAL.test(decl.value) || /var\(/.test(decl.value)).map(where)).toEqual([])
+    const names = raws.map(decl => decl.name)
+    expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([])
+  })
+
+  it('raw token names follow --raw-<family>-<step>[-a<per-mille>]', () => {
+    const ok = /^--raw-(?:white|black|[a-z]+-\d{1,4})(?:-a\d{3})?$/
+    expect(TOKENS.filter(isRaw).filter(decl => !ok.test(decl.name)).map(where)).toEqual([])
+  })
+
+  it('semantic tokens in V3 blocks hold no literal colours (only --raw-* or other semantic tokens; --sh-* shadows excepted)', () => {
+    const themeBlocks = new Set([RAW_LAYER_SELECTOR, '.dark:where([data-ui="v3"])'])
+    const hits = THEME_TOKENS.filter(decl => themeBlocks.has(decl.selector) && !isRaw(decl) && !decl.name.startsWith('--sh-') && COLOR_LITERAL.test(decl.value))
+    expect(hits.map(where)).toEqual([])
+    // 深色主題確實改指原始層（防止整段被搬回字面值時這條規則失效）
+    expect(THEME_TOKENS.find(decl => decl.selector === '.dark:where([data-ui="v3"])' && decl.name === '--bg')?.value).toMatch(/^var\(--raw-/)
+  })
+
+  it('every raw token is used by a semantic token', () => {
+    const used = new Set(TOKENS.filter(decl => !isRaw(decl)).flatMap(decl => references(decl.value)))
+    expect(TOKENS.filter(isRaw).filter(decl => !used.has(decl.name)).map(where)).toEqual([])
   })
 })

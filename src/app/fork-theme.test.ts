@@ -16,10 +16,22 @@ function block(selector: ':root' | '.dark'): string {
   return css.slice(start, css.indexOf('\n}', start))
 }
 
+// Fork（almanac ALMNC-122.10）：色值拆成原始層 --raw-* 與語意層，同一個選擇器可能有好幾個區塊。
+// 讀「最後一次定義」，值是 var(--raw-*) 時換成原始層的色值（原始層只在 :root:where([data-ui="v3"]) 定義一次）。
+function declared(selector: ':root' | '.dark', name: string): string | undefined {
+  const values = css.split(`\n${V3_SELECTOR[selector]} {`).slice(1)
+    .flatMap(rest => [...rest.slice(0, rest.indexOf('\n}')).matchAll(new RegExp(`^\\s*--${name}:\\s*([^;]+);`, 'gm'))].map(hit => hit[1].trim()))
+  return values.at(-1)
+}
+
 function token(selector: ':root' | '.dark', name: string): string {
-  const match = block(selector).match(new RegExp(`^\\s*--${name}:\\s*([^;]+);`, 'm'))
-  if (!match) throw new Error(`missing --${name} in ${selector}`)
-  return match[1].trim()
+  const value = declared(selector, name)
+  if (!value) throw new Error(`missing --${name} in ${selector}`)
+  const raw = /^var\(--(raw-[\w-]+)\)$/.exec(value)
+  if (!raw) return value
+  const literal = declared(':root', raw[1])
+  if (!literal) throw new Error(`missing --${raw[1]} for --${name} in ${selector}`)
+  return literal
 }
 
 function luminance(hex: string): number {

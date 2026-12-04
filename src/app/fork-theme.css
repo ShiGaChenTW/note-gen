@@ -7,6 +7,8 @@
    Tailwind 類別對應在 fork-tokens.css（bg-bg、bg-panel、text-ink、text-faint、border-line、text-brand…）。
 
    規則（P0-b／P0-c 照這裡做）：
+   - ALMNC-122.10：V3 色彩分兩層。原始層 --raw-*（字面色值，只定義一次）→ 語意層（--bg、--ink、--line、--brand-accent…，只指向原始層或別的語意 token）。
+     深色主題只覆寫語意層；元件只用語意層。classic 色票維持單層原樣。細節見 docs/design/v3-design-rules.md。
    - 元件裡禁止寫死色碼；彩色只有 --brand-accent（text-brand），只用在連結、已勾選任務、caret、筆記內文的引用色條；介面上的引言（日誌、報告引文）改用淡底區塊，不用色條（ALMNC-79.1）。
      2026-12-03 Scott 定案（ALMNC-120）：brand 另可用在選中狀態（--sel 底＋brand 圖示）、主要按鈕、月曆選中日、選中的夥伴方塊。
    - --primary 是「反白」（深底淺字），不是彩色；強調用途改用 text-brand。V3 深色例外：--primary 是 brand（主要按鈕，ALMNC-120）。
@@ -211,35 +213,102 @@
   --motion-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* ALMNC-122.10：原始層（色階）。只放字面色值，名稱是「--raw-色系-步階」，步階＝1000 −（HSL 亮度 × 1000）四捨五入，越大越暗；
+   帶透明度的加「-a」＋三位數千分比（0.05 → -a050）。原始層只在這裡定義一次，亮暗主題都不覆寫；元件不准直接用（v3-style-lint 擋）。
+   色系：white／black（純白、純黑）、paper（亮色主題的中性色）、charcoal（G2 炭黑，深色主題的中性色）、teal（品牌青綠）、red（danger）、green（success）。
+   規則與新增步驟：docs/design/v3-design-rules.md「設計 token」。 */
 :root:where([data-ui="v3"]) {
-  /* v5 原始 token（簡報 §3.1）。名稱和 shadcn 衝突的改名：muted → --muted-ink、accent → --brand-accent */
-  --bg: #fcfcfd;
-  --panel: #f9f9fa;
-  --sunken: #e9e9e6;
-  --statusbar: #f7f7f8;
-  --menu: #f7f7f8;
-  --ink: #191919;
-  --note-ink: #191919;
-  --muted-ink: #6e6e6a;
-  --faint: #85857f;          /* placeholder、裝飾與停用狀態；不可當 focus 色 */
-  --line: #e3e3e0;
-  --line-soft: #ececea;
-  --hover: rgba(25, 25, 25, 0.05);
-  --active: rgba(25, 25, 25, 0.09);
-  --invert: #1c1c1c;
-  --invert-ink: #fbfbfa;
-  --danger: #b3261e;
-  --success-ink: #4d8660;
-  --brand-accent: #167a6e;   /* 唯一彩色，只給白名單：連結、已勾選任務、caret、筆記內文的引用色條 */
-  --brand-accent-ink: #ffffff;
+  --raw-white: #ffffff;
+  --raw-white-a035: rgba(255, 255, 255, 0.035);
+  --raw-white-a085: rgba(255, 255, 255, 0.085);
+  --raw-white-a090: rgba(255, 255, 255, 0.09);
+  --raw-black-a090: rgba(0, 0, 0, 0.09);
+
+  --raw-paper-10: #fcfcfd;
+  --raw-paper-18: #fbfbfa;
+  --raw-paper-22: #f9f9fa;
+  --raw-paper-29: #f7f7f8;
+  --raw-paper-43: #f5f5f3;
+  --raw-paper-78: #ececea;
+  --raw-paper-92: #e9e9e6;
+  --raw-paper-116: #e3e3e0;
+  --raw-paper-490: #85857f;
+  --raw-paper-576: #6e6e6a;
+  --raw-paper-890: #1c1c1c;
+  --raw-paper-902: #191919;
+  --raw-paper-902-a050: rgba(25, 25, 25, 0.05);
+  --raw-paper-902-a090: rgba(25, 25, 25, 0.09);
+  --raw-paper-902-a140: rgba(25, 25, 25, 0.14);
+  --raw-paper-902-a260: rgba(25, 25, 25, 0.26);
+  --raw-paper-902-a360: rgba(25, 25, 25, 0.36);
+
+  --raw-charcoal-71: #ececee;
+  --raw-charcoal-71-a100: rgba(236, 236, 238, 0.1);
+  --raw-charcoal-84-a140: rgba(235, 235, 232, 0.14);
+  --raw-charcoal-84-a260: rgba(235, 235, 232, 0.26);
+  --raw-charcoal-84-a360: rgba(235, 235, 232, 0.36);
+  --raw-charcoal-190: #cbd0d2;
+  --raw-charcoal-373: #9d9da3;
+  --raw-charcoal-533: #7a7a74;
+  --raw-charcoal-708: #48484d;
+  --raw-charcoal-816: #2d2d31;
+  --raw-charcoal-845: #262629;
+  --raw-charcoal-875: #202020;
+  --raw-charcoal-882: #1d1d1f;
+  --raw-charcoal-906: #171719;
+  --raw-charcoal-925: #131313;
+  --raw-charcoal-929: #111113;
+  --raw-charcoal-955: #0b0b0c;
+
+  --raw-teal-469: #4cc3b0;
+  --raw-teal-718: #167a6e;
+  --raw-teal-831: #1e3836;
+  --raw-teal-908: #0f201d;
+
+  --raw-red-355: #ec5d5e;
+  --raw-red-590: #b3261e;
+
+  --raw-green-422: #72b588;
+  --raw-green-586: #4d8660;
+}
+
+/* 語意層（亮色）：元件只用這一層（Tailwind：bg-bg、bg-panel、text-ink、border-line…，對應在 fork-tokens.css）。
+   值只能是 var(--raw-*) 或另一個語意 token 的別名，不寫字面色值；陰影（--sh-*）是合成效果，例外保留字面值。 */
+:root:where([data-ui="v3"]) {
+  /* v5 語意 token（簡報 §3.1）。名稱和 shadcn 衝突的改名：muted → --muted-ink、accent → --brand-accent */
+  /* 面 */
+  --bg: var(--raw-paper-10);
+  --panel: var(--raw-paper-22);
+  --sunken: var(--raw-paper-92);
+  --statusbar: var(--raw-paper-29);
+  --menu: var(--raw-paper-29);
+  /* 文字 */
+  --ink: var(--raw-paper-902);
+  --note-ink: var(--raw-paper-902);
+  --muted-ink: var(--raw-paper-576);
+  --faint: var(--raw-paper-490);          /* placeholder、裝飾與停用狀態；不可當 focus 色 */
+  /* 線 */
+  --line: var(--raw-paper-116);
+  --line-soft: var(--raw-paper-78);
+  /* 狀態 */
+  --hover: var(--raw-paper-902-a050);
+  --active: var(--raw-paper-902-a090);
+  --invert: var(--raw-paper-890);
+  --invert-ink: var(--raw-paper-18);
+  --danger: var(--raw-red-590);
+  --success-ink: var(--raw-green-586);
+  /* 強調 */
+  --brand-accent: var(--raw-teal-718);   /* 唯一彩色，只給白名單：連結、已勾選任務、caret、筆記內文的引用色條 */
+  --brand-accent-ink: var(--raw-white);
   --caret: var(--brand-accent);
+  /* 效果：陰影是合成值，保留字面值 */
   --sh-dialog: 0 24px 64px -12px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.02);
   --sh-menu: 0 10px 30px -6px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
   --sh-toast: 0 8px 24px -8px rgba(0, 0, 0, 0.18);
   --sh-float: 0 0 0 1px rgba(0, 0, 0, 0.045), 0 1px 2px -1px rgba(0, 0, 0, 0.05), 0 4px 12px -8px rgba(0, 0, 0, 0.12);
   /* ALMNC-79.2：選中浮起（側欄、清單、週列日期）；浮層裡的選單不用 */
-  --raised-bg: linear-gradient(180deg, #ffffff, #f5f5f3);
-  --raised-line: rgba(0, 0, 0, 0.09);
+  --raised-bg: linear-gradient(180deg, var(--raw-white), var(--raw-paper-43));
+  --raised-line: var(--raw-black-a090);
   --sh-raised: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 10px -6px rgba(0, 0, 0, 0.12);
 
   /* shadcn 語意 token（HSL 三元組，給上游元件與 theme-utils 用）對到 v5 */
@@ -281,9 +350,9 @@
   --sidebar-border: 60 5% 92.2%;
   --sidebar-ring: 0 0% 9.8%;
 
-  --scrollbar-thumb: rgba(25, 25, 25, 0.14);
-  --scrollbar-thumb-hover: rgba(25, 25, 25, 0.26);
-  --scrollbar-thumb-active: rgba(25, 25, 25, 0.36);
+  --scrollbar-thumb: var(--raw-paper-902-a140);
+  --scrollbar-thumb-hover: var(--raw-paper-902-a260);
+  --scrollbar-thumb-active: var(--raw-paper-902-a360);
 
   /* 字型（ALMNC-122.5：不用 --font-* 命名，那是 Tailwind @theme 的命名空間；註冊給 Tailwind 的在 fork-tokens.css） */
   --typeface-ui: "Inter", "PingFang TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -335,37 +404,44 @@
 
 .dark:where([data-ui="v3"]) {
   /* ALMNC-120 S1：G2 炭黑（設計規範 v1.1）。名稱和 shadcn 衝突的改名：muted → --muted-ink、accent → --brand-accent
-     2026-12-03 Scott 定案：brand 另可用在選中、主要按鈕、月曆選中日、選中的夥伴方塊。 */
-  --chrome: #111113;       /* 視窗底、側欄 */
-  --bg: #1d1d1f;           /* 右欄面板、編輯區 */
-  --list: #171719;         /* 清單欄 */
-  --panel: #111113;        /* 側欄、tab 列等 chrome，與 --chrome 同色 */
-  --sunken: #0b0b0c;
+     2026-12-03 Scott 定案：brand 另可用在選中、主要按鈕、月曆選中日、選中的夥伴方塊。
+     ALMNC-122.10：深色主題只覆寫語意層，改指到原始層的 charcoal／teal…；原始層本身不在這裡重新定義。 */
+  /* 面 */
+  --chrome: var(--raw-charcoal-929);       /* 視窗底、側欄 */
+  --bg: var(--raw-charcoal-882);           /* 右欄面板、編輯區 */
+  --list: var(--raw-charcoal-906);         /* 清單欄 */
+  --panel: var(--raw-charcoal-929);        /* 側欄、tab 列等 chrome，與 --chrome 同色 */
+  --sunken: var(--raw-charcoal-955);
   --statusbar: var(--chrome);  /* ALMNC-120 S7：G2 中性色，和側欄同一個面（原偏藍的 #1a1c20） */
-  --menu: #1d1d1f;
-  --ink: #ececee;
-  --note-ink: #cbd0d2;
-  --muted-ink: #9d9da3;
-  --faint: #7a7a74;          /* placeholder、裝飾與停用狀態；不可當 focus 色 */
-  --line: #2d2d31;          /* 唯一的分隔線 */
-  --line-strong: #48484d;   /* 輸入框、核取框邊 */
-  --line-soft: #202020;
-  --hover: #262629;
-  --active: rgba(236, 236, 238, 0.1);
-  --sel: #1e3836;           /* 選中：brand 22% 混入面板；字用 ink、圖示用 brand */
-  --invert: #ececee;
-  --invert-ink: #131313;
-  --danger: #ec5d5e;  /* ALMNC-120 S7：在 --bg 上 5.0:1、--hover 上 4.5:1（原 #e5484d 只有 4.3:1） */
-  --success-ink: #72b588;
-  --brand-accent: #4cc3b0;   /* 唯一彩色，只給白名單：連結、已勾選任務、caret、筆記內文的引用色條、選中、主要按鈕、月曆選中日、選中的夥伴方塊 */
-  --brand-accent-ink: #0f201d;
+  --menu: var(--raw-charcoal-882);
+  /* 文字 */
+  --ink: var(--raw-charcoal-71);
+  --note-ink: var(--raw-charcoal-190);
+  --muted-ink: var(--raw-charcoal-373);
+  --faint: var(--raw-charcoal-533);          /* placeholder、裝飾與停用狀態；不可當 focus 色 */
+  /* 線 */
+  --line: var(--raw-charcoal-816);          /* 唯一的分隔線 */
+  --line-strong: var(--raw-charcoal-708);   /* 輸入框、核取框邊 */
+  --line-soft: var(--raw-charcoal-875);
+  /* 狀態 */
+  --hover: var(--raw-charcoal-845);
+  --active: var(--raw-charcoal-71-a100);
+  --sel: var(--raw-teal-831);           /* 選中：brand 22% 混入面板；字用 ink、圖示用 brand */
+  --invert: var(--raw-charcoal-71);
+  --invert-ink: var(--raw-charcoal-925);
+  --danger: var(--raw-red-355);  /* ALMNC-120 S7：在 --bg 上 5.0:1、--hover 上 4.5:1（原 #e5484d 只有 4.3:1） */
+  --success-ink: var(--raw-green-422);
+  /* 強調 */
+  --brand-accent: var(--raw-teal-469);   /* 唯一彩色，只給白名單：連結、已勾選任務、caret、筆記內文的引用色條、選中、主要按鈕、月曆選中日、選中的夥伴方塊 */
+  --brand-accent-ink: var(--raw-teal-908);
   --caret: var(--brand-accent);
+  /* 效果：陰影是合成值，保留字面值 */
   --sh-dialog: 0 24px 64px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04);
   --sh-menu: 0 10px 30px -6px rgba(0, 0, 0, 0.4);
   --sh-toast: 0 8px 24px -8px rgba(0, 0, 0, 0.5);
   --sh-float: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 12px -8px rgba(0, 0, 0, 0.5);
-  --raised-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.035));
-  --raised-line: rgba(255, 255, 255, 0.09);
+  --raised-bg: linear-gradient(180deg, var(--raw-white-a085), var(--raw-white-a035));
+  --raised-line: var(--raw-white-a090);
   --sh-raised: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 14px -8px rgba(0, 0, 0, 0.7);
 
   /* shadcn 語意 token（HSL 三元組，給上游元件與 theme-utils 用）對到 v5 */
@@ -407,9 +483,9 @@
   --sidebar-border: 240 4.3% 18.4%;
   --sidebar-ring: 170 49.8% 53.1%;
 
-  --scrollbar-thumb: rgba(235, 235, 232, 0.14);
-  --scrollbar-thumb-hover: rgba(235, 235, 232, 0.26);
-  --scrollbar-thumb-active: rgba(235, 235, 232, 0.36);
+  --scrollbar-thumb: var(--raw-charcoal-84-a140);
+  --scrollbar-thumb-hover: var(--raw-charcoal-84-a260);
+  --scrollbar-thumb-active: var(--raw-charcoal-84-a360);
 }
 
 body {

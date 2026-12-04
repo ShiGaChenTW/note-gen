@@ -75,11 +75,15 @@ describe('V01: the single accent colour for links, checked tasks and the quote b
   })
 })
 
-/** fork-theme.css 某個區塊裡的 token。 */
+/** fork-theme.css 某個選擇器的 token。
+ * Fork（almanac ALMNC-122.10）：色值拆成原始層 --raw-* 與語意層，同一個選擇器的區塊全部合併（後寫的生效），
+ * 再把 var(--raw-*) 換成原始色值。 */
 function tokens(blockStart: string): Record<string, string> {
-  const start = theme.indexOf(blockStart)
-  const body = theme.slice(start, theme.indexOf('\n}', start))
-  return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(match => [match[1], match[2].trim()]))
+  const declared = (head: string) => theme.split(head).slice(1)
+    .flatMap(rest => [...rest.slice(0, rest.indexOf('\n}')).matchAll(/--([\w-]+):\s*([^;]+);/g)])
+    .map(match => [match[1], match[2].trim()] as const)
+  const raw: Record<string, string> = Object.fromEntries(declared(':root:where([data-ui="v3"]) {').filter(([name]) => name.startsWith('raw-')))
+  return Object.fromEntries(declared(blockStart).map(([name, value]) => [name, value.replace(/^var\(--(raw-[\w-]+)\)$/, (whole, ref: string) => raw[ref] ?? whole)]))
 }
 
 type Rgb = [number, number, number]
