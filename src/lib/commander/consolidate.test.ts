@@ -34,6 +34,25 @@ describe('consolidate', () => {
     expect(batch.proposals[1].noteType).toBeUndefined()
   })
 
+  // Fork（almanac ALMNC-122.8）：分析讀過的資料源記進每一則提案，筆記提案再加上專家比對過的類似筆記。
+  it('記下讀過的內容：整批共用的資料源＋各草稿比對過的類似筆記；沒給就不記', () => {
+    const withSimilar: Draft = { ...noteDraft, meta: { writtenBy: 'ai', similarNotes: [{ path: 'IE/節拍.md', title: '節拍' }] } }
+    const batch = consolidate({ source, drafts: [withSimilar, eventDraft], origin: 'x', readItems: [{ kind: 'source', sourceId: 'src_1', label: '原文' }] })!
+    expect(batch.proposals[0].readItems).toEqual([{ kind: 'source', sourceId: 'src_1', label: '原文' }, { kind: 'note', path: 'IE/節拍.md' }])
+    expect(batch.proposals[1].readItems).toEqual([{ kind: 'source', sourceId: 'src_1', label: '原文' }])
+    expect(consolidate({ source, drafts: [noteDraft], origin: 'x' })!.proposals[0].readItems).toBeUndefined()
+  })
+
+  it('讀過的內容存檔讀回不變；舊提案沒有這欄', () => {
+    const batch = consolidate({ source, drafts: [noteDraft], origin: 'x', readItems: [{ kind: 'source', sourceId: 'src_1' }] })!
+    const item = { id: batch.id, input: { kind: 'text' as const, text: '' }, createdAt: 1, state: 'ready' as const, proposals: batch.proposals.map(p => ({ ...p, status: 'wait' as const })) }
+    const restored = parseItems(JSON.parse(JSON.stringify(serializeItems([item]))), 2)
+    expect(restored[0].proposals[0].readItems).toEqual([{ kind: 'source', sourceId: 'src_1' }])
+    const legacy = consolidate({ source, drafts: [noteDraft], origin: 'x' })!
+    const old = parseItems(serializeItems([{ ...item, proposals: legacy.proposals.map(p => ({ ...p, status: 'wait' as const })) }]), 2)
+    expect(old[0].proposals[0]).not.toHaveProperty('readItems')
+  })
+
   it('全部不採用（沒有草稿）時不產生提案', () => {
     expect(consolidate({ source, drafts: [], origin: 'x' })).toBeUndefined()
   })

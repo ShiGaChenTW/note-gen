@@ -10404,6 +10404,19 @@
         "low": "低"
       }
     },
+    "readItems": {
+      "heading": "伙伴读过 {count} 项",
+      "none": "伙伴这次没有读笔记库的内容",
+      "missing": "（已删除）",
+      "missingTitle": "来源已删除，无法打开",
+      "kinds": {
+        "search": "搜索",
+        "source": "资料源",
+        "note": "笔记",
+        "moc": "MOC",
+        "journal": "日志"
+      }
+    },
     "batch": {
       "heading": "同一则资料源拆出的 {count} 条新知识笔记。可以全部接受，也可以逐条接受或退回；点标题展开查看内容、修改标题与存放位置。",
       "journalOnce": "接受时为这则资料源贴一次日志标签。",

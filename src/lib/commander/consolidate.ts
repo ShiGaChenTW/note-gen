@@ -5,6 +5,7 @@ import { newProposalId } from '@/lib/collect/split'
 import type { Proposal } from '@/lib/collect/types'
 import type { Source } from '@/lib/v3-model/source'
 import type { OutputTargetType } from '@/lib/v3-model/links'
+import { mergeReadItems, type ReadItem } from '@/lib/proposals/read-items'
 import type { Draft, JournalVerdict, ProposalBatch } from './types'
 
 const TAG_RE = /^[\p{L}\p{N}_/-]+$/u
@@ -49,6 +50,17 @@ export interface ConsolidateInput {
   sourceLabel?: string
   /** Fork（almanac ALMNC-90）：每則筆記提案都連到的筆記（紀錄筆記萃取時連回那篇紀錄筆記）。 */
   related?: string[]
+  /**
+   * Fork（almanac ALMNC-122.8）：這次分析讀過的內容（資料源本身、前一版）；每則提案再加上撰寫它時比對過的類似筆記。
+   * 沒給就不記（提案不帶 readItems）。
+   */
+  readItems?: readonly ReadItem[]
+}
+
+/** Fork（almanac ALMNC-122.8）：一則草稿讀過的內容＝整批共用的＋專家比對過的類似筆記（比對工具沒接上時沒有）。 */
+export function draftReadItems(base: readonly ReadItem[], draft: Pick<Draft, 'meta'>): ReadItem[] {
+  const similar = Array.isArray(draft.meta.similarNotes) ? draft.meta.similarNotes : []
+  return mergeReadItems(base, similar.map(note => ({ kind: 'note' as const, path: note.path })))
 }
 
 /**
@@ -98,8 +110,12 @@ export function consolidate(input: ConsolidateInput): ProposalBatch | undefined 
       ...draftToProposal(draft, [input.source.id], input.conversationId),
       ...(journalTag ? { journalTag } : {}),
       ...(input.related?.length && draft.kind === 'note' ? { related: [...input.related] } : {}),
+      ...(input.readItems ? { readItems: draftReadItems(input.readItems, draft) } : {}),
     }))
-    : [journalOnlyProposal(input.source.id, input.sourceLabel || input.origin, journal!, input.conversationId)]
+    : [{
+      ...journalOnlyProposal(input.source.id, input.sourceLabel || input.origin, journal!, input.conversationId),
+      ...(input.readItems ? { readItems: [...input.readItems] } : {}),
+    }]
   return {
     id: `commander:${input.source.id}`,
     origin: input.origin,

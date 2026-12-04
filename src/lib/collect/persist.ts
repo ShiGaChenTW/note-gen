@@ -9,6 +9,7 @@ import { isSlotTarget } from '@/lib/timeslots/model'
 import { NOTE_TYPES } from '@/lib/v3-model/note'
 import { hashText } from '@/lib/ops/version'
 import { isResearchId, isResearchProposal, parseResearchItemId, researchProposalProblem, stableStringify } from '@/lib/research-map/proposal-adapter'
+import { parseReadItems } from '@/lib/proposals/read-items'
 import type { CollectInput, FileChange, Proposal, SplitSource } from './types'
 
 export const COLLECT_ITEMS_KEY = 'collectItems'
@@ -88,6 +89,8 @@ export function serializeItems(items: readonly ItemLike[]): PersistedItem[] {
       ...(proposal.folder !== undefined ? { folder: proposal.folder } : {}),
       ...(proposal.suggested ? { suggested: { ...proposal.suggested } } : {}),
       ...commanderFields(proposal),
+      // Fork（almanac ALMNC-122.8）：夥伴讀過的內容（舊提案沒有就不寫）。
+      ...(proposal.readItems ? { readItems: proposal.readItems.map(item => ({ ...item })) } : {}),
       // Fork（almanac ALMNC-90／96.9）：萃取提案連回紀錄筆記的 related。
       ...(proposal.related?.length ? { related: [...proposal.related] } : {}),
       ...(proposal.change ? { change: { ...proposal.change, args: { ...proposal.change.args } } } : {}),
@@ -193,7 +196,7 @@ function changeReadable(proposal: PersistedProposal): boolean {
 
 /** Fork（almanac ALMNC-54.5）：來源對話與取代關係型別不對時只丟那個欄位，提案本身留著。 */
 function cleanLinks(proposal: PersistedProposal): PersistedProposal {
-  const { conversationId, previousProposalId, change, folder, suggested, ...others } = proposal
+  const { conversationId, previousProposalId, change, folder, suggested, readItems, ...others } = proposal
   const rest: Record<string, unknown> = { ...others }
   for (const key of COMMANDER_KEYS) delete rest[key]
   const parsedChange = fileChange(change)
@@ -207,7 +210,14 @@ function cleanLinks(proposal: PersistedProposal): PersistedProposal {
     ...(typeof folder === 'string' && !folder.split('/').includes('..') ? { folder } : {}),
     ...suggestedField(suggested),
     ...commanderFields(proposal),
+    // Fork（almanac ALMNC-122.8）：讀過的內容；不是陣列（舊提案）就不帶，壞掉的項目只丟那一項。
+    ...readItemsField(readItems),
   }
+}
+
+function readItemsField(value: unknown): Pick<Proposal, 'readItems'> {
+  const readItems = parseReadItems(value)
+  return readItems ? { readItems } : {}
 }
 
 /** Fork（almanac ALMNC-69.2）：新增筆記的原建議（標題、位置）；型別不對就丟掉這個欄位。 */
