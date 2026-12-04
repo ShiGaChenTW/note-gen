@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { proposalChanges, type DecideItem } from '@/lib/decide/project'
 import type { Proposal } from '@/lib/collect/types'
 import { CARD_VERBS, type CardVerb } from './cards'
-import { cardRisk, isMocContent, isSingleLinkAddition, LINK_CANDIDATE_VERBS, riskOf, type ContentChange } from './risk'
+import { cardRisk, changesRisk, contentRisk, decideRisk, isMocContent, isSingleLinkAddition, LINK_CANDIDATE_VERBS, riskOf, type ContentChange } from './risk'
 
 const NOTE = `---
 id: N-20261120-010203-ABCD
@@ -142,9 +142,11 @@ describe('cardRisk 與 proposalChanges', () => {
   }
 
   it('提案卡用 decide.changes；不是提案的卡 → high', () => {
-    expect(cardRisk({ verb: 'supplement', decide: item([note(NOTE, linkAdded)]) })).toBe('low')
-    expect(cardRisk({ verb: 'supplement', decide: item() })).toBe('high')
-    expect(cardRisk({ verb: 'supplement' })).toBe('high')
+    expect(cardRisk({ decide: item([note(NOTE, linkAdded)]) })).toBe('low')
+    // Fork（almanac ALMNC-122.11）：把提及包成連結＝改寫既有的一行 → 需你確認（舊規則判成低風險）。
+    expect(cardRisk({ decide: item([note(NOTE, mentionWrapped)]) })).toBe('high')
+    expect(cardRisk({ decide: item() })).toBe('high')
+    expect(cardRisk({})).toBe('high')
   })
 
   it('提案的所有改動都收進來：筆記變更、檔案變更、領域總覽、角色記憶', () => {
@@ -163,5 +165,46 @@ describe('cardRisk 與 proposalChanges', () => {
     ])
     expect(riskOf({ verb: 'supplement', changes: proposalChanges(proposal) })).toBe('high')
     expect(riskOf({ verb: 'supplement', changes: proposalChanges({ ...proposal, change: undefined, domainEdits: undefined, memoryEdits: undefined }) })).toBe('low')
+  })
+})
+
+// Fork（almanac ALMNC-122.11）：提案風險分級——只新增＝低風險，改寫或刪除既有內容＝需你確認。
+describe('contentRisk：只新增才是低風險', () => {
+  it('新檔、檔尾補一段、段落之間插入、檔首插入 → low', () => {
+    expect(contentRisk({ before: null, after: '# 新筆記\n' })).toBe('low')
+    expect(contentRisk({ before: NOTE, after: `${NOTE}\n新的一段。\n` })).toBe('low')
+    expect(contentRisk({ before: NOTE, after: linkAdded })).toBe('low')
+    expect(contentRisk({ before: '第二段\n', after: '第一段\n\n第二段\n' })).toBe('low')
+    // 原文最後一行沒換行、在後面接著寫：不算改寫那一行；CRLF 當 LF
+    expect(contentRisk({ before: '一', after: '一\n二\n' })).toBe('low')
+    expect(contentRisk({ before: '一\r\n', after: '一\n二\n' })).toBe('low')
+  })
+
+  it('改寫一行、刪掉一行、改 frontmatter、刪檔、搬移、沒變 → high', () => {
+    expect(contentRisk({ before: NOTE, after: mentionWrapped })).toBe('high')
+    expect(contentRisk({ before: NOTE, after: NOTE.replace('番茄鐘可以減少切換。\n', '') })).toBe('high')
+    expect(contentRisk({ before: NOTE, after: NOTE.replace('  - 時間管理', '  - 專注') })).toBe('high')
+    expect(contentRisk({ before: NOTE, after: `${NOTE.replace('番茄鐘', '番茄工作法')}補一行\n` })).toBe('high')
+    expect(contentRisk({ before: NOTE, after: null })).toBe('high')
+    expect(contentRisk({ before: null, after: null })).toBe('high')
+    expect(contentRisk({ before: NOTE, after: NOTE })).toBe('high')
+    expect(contentRisk({ before: null, after: '' })).toBe('high')
+  })
+
+  it('多份改動要全部只新增；沒有改動可判斷 → high', () => {
+    expect(changesRisk([{ before: null, after: 'a\n' }, { before: 'x\n', after: 'x\ny\n' }])).toBe('low')
+    expect(changesRisk([{ before: null, after: 'a\n' }, { before: 'x\n', after: 'z\n' }])).toBe('high')
+    expect(changesRisk([])).toBe('high')
+    expect(changesRisk(undefined)).toBe('high')
+  })
+
+  it('decideRisk：沒有完整前後文時看預覽（新增筆記、日誌任務行 low；排時段改行、例行工作 high）', () => {
+    const base = { changes: undefined }
+    expect(decideRisk({ ...base, preview: { type: 'newNote', diff: { context: [], removed: [], added: ['# a'], hidden: 0 } } })).toBe('low')
+    expect(decideRisk({ ...base, preview: { type: 'journal', section: '', fileMissing: false, diff: { context: [], removed: [], added: ['- [ ] a'], hidden: 0 } } })).toBe('low')
+    expect(decideRisk({ ...base, preview: { type: 'file', path: 'd.md', diff: { context: [], removed: ['- [ ] a'], added: ['- [ ] a ⏰ 14:00'], hidden: 0 } } })).toBe('high')
+    expect(decideRisk({ ...base, preview: { type: 'file', path: 'd.md', diff: null } })).toBe('high')
+    expect(decideRisk({ ...base, preview: { type: 'job', result: '', criterion: '', diff: null } })).toBe('high')
+    expect(decideRisk({ changes: [note(NOTE, linkAdded)], preview: { type: 'file', path: 'd.md', diff: null } })).toBe('low')
   })
 })

@@ -29,6 +29,7 @@ import { ResearchProposalPreview } from '../research-map/research-proposal-previ
 import { ReadChips } from './read-chips'
 // Fork（almanac ALMNC-122.12）：提案詳情的「在新視窗打開」。
 import { OpenInWindowButton } from './open-in-window-button'
+import { HunkList, useHunkAcceptLabel, useHunkTarget } from './hunk-review'
 
 // Fork（almanac ALMNC-56.6，V06）：工作台的按鈕和對話、收集同一個高度與圓角（V3_BUTTON_SHAPE）；
 // 主要按鈕的顏色和 Button 的 default 一樣（V3 的 bg-primary 就是反白），不再手動加 bg-invert。
@@ -98,6 +99,12 @@ function VerdictLines({ item }: { item: NonNullable<WorkbenchCard['decide']> }) 
 }
 
 type CardActionPayload = { note?: string, time?: string, itemKey?: string }
+
+/** Fork（almanac ALMNC-122.11）：風險＋差異；能逐段審核的提案列逐段差異（接受這段／略過），並說明接受前會存還原點。 */
+function ChangesWithHunks({ card, item }: { card: WorkbenchCard, item: DecideItem }) {
+  const target = useHunkTarget(card)
+  return <ProposalChanges card={card} item={item} hunks={target ? <HunkList cardKey={card.key} target={target} /> : undefined} restoreNote />
+}
 
 /** Fork（almanac ALMNC-65.2）：批次卡裡的一則：標題、存放位置（照 Scott 改過的值）；展開看內容、改標題與位置（沿用 NewNoteFields）；逐則接受／退回。 */
 function BatchRow({ item, onAction }: { item: DecideItem, onAction: (action: 'accept' | 'drop') => void }) {
@@ -198,8 +205,8 @@ function CardBody({ card, onAction }: { card: WorkbenchCard, onAction: (action: 
               ? <NewNoteFields itemId={item.ref.itemId} proposalId={item.ref.proposalId} fallback={<p>{t('writesTo', { dest: destinationText(decideT, item.preview) })}</p>} />
               : <p>{t('writesTo', { dest: destinationText(decideT, item.preview) })}</p>}
         {item.organizeMerge && <p className="mt-2 text-ink">{organizeT('mergeEffect', item.organizeMerge)}</p>}
-        {/* Fork（almanac ALMNC-65.1）：風險等級＋完整差異（沒有完整前後文時退回原本的 DiffBlock）。 */}
-        <ProposalChanges card={card} item={item} />
+        {/* Fork（almanac ALMNC-65.1）：風險等級＋完整差異（沒有完整前後文時退回原本的 DiffBlock）。ALMNC-122.11：能逐段審核時列逐段差異。 */}
+        <ChangesWithHunks card={card} item={item} />
         {item.duplicates.length > 0 && <p className="mt-2 text-xs">{decideT('merged', { count: item.duplicates.length })}</p>}
         {/* Fork（almanac ALMNC-122.8）：夥伴讀過的內容（舊提案沒有紀錄就不顯示）。 */}
         <ReadChips items={item.readItems} />
@@ -299,6 +306,8 @@ export function ReviewCard({ card, now, current, expanded, leaving, onDesk, comm
   const t = useTranslations('workbench')
   const [mode, setMode] = useState<'none' | 'discuss' | 'aside' | 'schedule'>('none')
   const panelRef = useRef<HTMLDivElement>(null)
+  // Fork（almanac ALMNC-122.11）：能逐段審核的提案，主要按鈕寫實際會套用的段數（全部略過＝略過整張）。
+  const hunkLabel = useHunkAcceptLabel(card.key, useHunkTarget(card))
 
   /** 關掉再次討論表單後，焦點回到「再次討論」按鈕；按鈕不在了就回到卡片的收合列（不掉到 body）。 */
   function closeDiscuss() {
@@ -388,7 +397,7 @@ export function ReviewCard({ card, now, current, expanded, leaving, onDesk, comm
                 className={cn(BTN, index === 0 && !card.choices?.length && BTN_PRIMARY)}
                 onClick={() => click(action)}
               >
-                {t(`actions.${actionLabelKey(card, action)}`, { name: commanderName })}
+                {action === 'accept' && hunkLabel ? hunkLabel : t(`actions.${actionLabelKey(card, action)}`, { name: commanderName })}
                 {ACTION_KEY[action] && actionForKey(card, ACTION_KEY[action]!) === action && <ButtonKbd>{ACTION_KEY[action]}</ButtonKbd>}
               </button>
             ))}

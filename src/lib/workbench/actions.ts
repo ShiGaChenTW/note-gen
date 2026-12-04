@@ -233,6 +233,9 @@ export async function acceptCard(card: WorkbenchCard): Promise<Undo> {
       return outcome.undo
     }
     const changes = await retargetedChanges(item)
+    // Fork（almanac ALMNC-122.11）：寫入前先存還原點（筆記庫本機 git 版本；沒開版本管理時靠操作紀錄的「復原」退回）。
+    const { saveRestorePoint } = await import('./restore-point')
+    await saveRestorePoint(item.title)
     const outcome = await acceptDecision(item, { ops })
     const records = await batchRecords(ops.batchId)
     await logAcceptedProposal({ ...acceptedFromDecide(item, outcome.path, changes), ...(records[0] ? { opId: records[0].id } : {}) })

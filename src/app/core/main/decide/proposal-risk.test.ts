@@ -21,6 +21,8 @@ const { default: useScottPinsStore } = await import('@/stores/scott-pins')
 
 const BEFORE = '# 注意力殘留\n\n番茄鐘可以減少切換。\n'
 const LINKED = '# 注意力殘留\n\n[[番茄鐘]]可以減少切換。\n'
+// Fork（almanac ALMNC-122.11）：只新增一行（補相關連結）＝低風險；把提及包成連結（LINKED）＝改寫既有的一行＝需你確認。
+const APPENDED = `${BEFORE}\n- [[番茄鐘]]\n`
 
 function item(changes?: ContentChange[]): DecideItem {
   return {
@@ -54,15 +56,19 @@ function render(node: ReactNode) {
 }
 
 describe('RiskBadge', () => {
-  it('只補一則連結的提案標「低風險」', () => {
-    const decide = item([{ target: 'note', path: 'a.md', before: BEFORE, after: LINKED }])
+  it('只新增內容的提案標「低風險」', () => {
+    const decide = item([{ target: 'note', path: 'a.md', before: BEFORE, after: APPENDED }])
     render(h(RiskBadge, { card: card(decide) }))
-    expect(container.querySelector('[data-testid="card-risk-badge"]')?.textContent).toBe('低風險')
+    const badge = container.querySelector('[data-testid="card-risk-badge"]')
+    expect(badge?.textContent).toBe('低風險')
+    expect(badge?.getAttribute('data-risk')).toBe('low')
   })
 
-  it('高風險、不是提案的卡不標', () => {
+  it('改寫或刪除既有內容標「需你確認」；不是提案的卡不標', () => {
     render(h(RiskBadge, { card: card(item([{ target: 'note', path: 'a.md', before: BEFORE, after: '改掉了\n' }])) }))
-    expect(container.querySelector('[data-testid="card-risk-badge"]')).toBeNull()
+    expect(container.querySelector('[data-testid="card-risk-badge"]')?.textContent).toBe('需你確認')
+    render(h(RiskBadge, { card: card(item([{ target: 'note', path: 'a.md', before: BEFORE, after: LINKED }])) }))
+    expect(container.querySelector('[data-testid="card-risk-badge"]')?.getAttribute('data-risk')).toBe('high')
     render(h(RiskBadge, { card: { ...card(item()), decide: undefined, kind: 'task' } }))
     expect(container.querySelector('[data-testid="card-risk-badge"]')).toBeNull()
   })
@@ -73,12 +79,23 @@ describe('ProposalChanges', () => {
     const decide = item([{ target: 'note', path: 'a.md', before: BEFORE, after: LINKED }])
     render(h(ProposalChanges, { card: card(decide), item: decide }))
     const section = container.querySelector('[data-testid="card-changes"]')!
-    expect(section.getAttribute('data-risk')).toBe('low')
-    expect(section.textContent).toContain('低風險')
+    expect(section.getAttribute('data-risk')).toBe('high')
+    expect(section.textContent).toContain('需你確認')
+    expect(section.textContent).toContain('會改寫或刪除既有內容')
     const diff = container.querySelector('[data-testid="change-diff"]')!.textContent!
     expect(diff).toContain('- 番茄鐘可以減少切換。')
     expect(diff).toContain('+ [[番茄鐘]]可以減少切換。')
     expect(diff).toContain('+1 −1')
+  })
+
+  // Fork（almanac ALMNC-122.11）：能逐段審核時，逐段差異取代整份差異；工作台卡片另外說明接受前會存還原點。
+  it('只新增＝低風險；傳入逐段差異時取代整份差異，並可顯示還原點說明', () => {
+    const decide = item([{ target: 'note', path: 'a.md', before: BEFORE, after: APPENDED }])
+    render(h(ProposalChanges, { card: card(decide), item: decide, hunks: h('div', { 'data-testid': 'hunks-slot' }), restoreNote: true }))
+    expect(container.querySelector('[data-testid="card-changes"]')?.getAttribute('data-risk')).toBe('low')
+    expect(container.querySelector('[data-testid="hunks-slot"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="change-diff"]')).toBeNull()
+    expect(container.querySelector('[data-testid="card-restore-note"]')?.textContent).toContain('還原點')
   })
 
   it('高風險會寫理由；多份改動各自標出是哪一份', () => {

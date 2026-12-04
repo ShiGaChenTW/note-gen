@@ -22,6 +22,8 @@ import {
 import { currentUnmarkedLegacy } from '@/lib/workbench/use-workbench'
 import type { DeskMaterial } from '@/lib/workbench/desk'
 import useWorkbenchStore from '@/stores/workbench'
+import useHunkReviewStore from '@/stores/hunk-review'
+import { hunkOutcome } from '@/lib/decide/hunks'
 
 const LEAVE_MS = 200
 
@@ -208,9 +210,23 @@ export function useCardActions({ visible, commanderName }: { visible: readonly W
       }, () => message)
     }
     switch (action) {
-      case 'accept':
+      case 'accept': {
         if (card.kind === 'batch') return settleBatch(card)
-        return settle(card, () => acceptCard(card), t('toast.accepted', { title }))
+        // Fork（almanac ALMNC-122.11）：逐段審核——全部略過＝略過整張（同放棄）；部分略過＝只套用選中的段。
+        const { cardHunkTarget, acceptCardHunks } = await import('@/lib/workbench/hunk-accept')
+        const target = cardHunkTarget(card)
+        const outcome = target ? hunkOutcome(target.total, useHunkReviewStore.getState().skipped[card.key] ?? []) : null
+        const clearHunks = () => useHunkReviewStore.getState().clear(card.key)
+        if (target && outcome?.kind === 'none') {
+          return settle(card, async () => { const undo = await dropCard(card); clearHunks(); return undo }, t('toast.dropped', { title }))
+        }
+        if (target && outcome?.kind === 'partial') {
+          const accepted = outcome.accepted
+          return settle(card, async () => { const undo = await acceptCardHunks(card, accepted); clearHunks(); return undo },
+            t('toast.acceptedHunks', { title, count: accepted.length, total: target.total }))
+        }
+        return settle(card, async () => { const undo = await acceptCard(card); clearHunks(); return undo }, t('toast.accepted', { title }))
+      }
       case 'drop':
         return settle(card, () => dropCard(card), t('toast.dropped', { title }))
       case 'discuss': {

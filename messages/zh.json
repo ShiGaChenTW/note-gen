@@ -10192,7 +10192,9 @@
       "pause": "暂停",
       "packDone": "整理好了",
       "acceptAll": "全部接受",
-      "cancelAll": "全部取消"
+      "cancelAll": "全部取消",
+      "acceptHunks": "接受 {count} 段",
+      "skipAll": "略过整张"
     },
     "listLabel": "等你处理的事",
     "more": "等 {count} 则",
@@ -10220,16 +10222,21 @@
     "deleteNotice": "接受后会移入「最近删除」，30 天内可找回。",
     "risk": {
       "low": "低风险",
-      "high": "高风险",
-      "lowHint": "只补一则一般链接，不改其他内文，也不改归属。",
-      "highHint": "会改内文、归属或结构，请看过再接受。",
+      "high": "需你确认",
+      "lowHint": "只新增内容（新文件，或在文件开头、结尾、段落之间插入），不改写也不删除既有内容。",
+      "highHint": "会改写或删除既有内容，请看过再接受。",
       "stats": "+{added} −{removed}",
       "unchanged": "⋯ {count} 行没变",
       "noContent": "没有内容变动可比（移动、复制或新增文件夹）。",
       "showAll": "再显示 {count} 行",
       "collapse": "收起",
       "domainOverview": "领域总览",
-      "memoryContext": "目前脉络"
+      "memoryContext": "目前脉络",
+      "hunks": "逐段差异",
+      "hunkLabel": "第 {index} 段",
+      "acceptHunk": "接受这段",
+      "skipHunk": "略过",
+      "restoreNote": "接受前会先存还原点；接受后可以按「复原 Z」，或从历史退回。"
     },
     "empty": "都处理完了",
     "emptyFiltered": "「{label}」都处理完了",
@@ -10265,6 +10272,7 @@
     },
     "toast": {
       "accepted": "已接受「{title}」",
+      "acceptedHunks": "已接受「{title}」的 {count}／{total} 段",
       "dropped": "已放弃「{title}」",
       "done": "已完成「{title}」",
       "scheduled": "已排进今天 {time}「{title}」",
@@ -11358,6 +11366,10 @@
       "choose": "选选项",
       "cardActions": "卡片动作",
       "sourceActions": "资料源动作",
+      "hunkMove": "段落焦点：下一段／上一段",
+      "hunkAccept": "段落焦点：接受这段",
+      "hunkSkip": "段落焦点：略过这段",
+      "hunkRevert": "段落焦点：退回上一次套用",
       "addSource": "新增资料源",
       "newThread": "新对话"
     },

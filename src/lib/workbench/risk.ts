@@ -2,7 +2,11 @@
 // 規格：almanac/2026-11-23_proposal_note-type-rules.md 第四節原則 6 與第七節第 12 條：
 // 唯一的低風險是「補一則一般連結」——不改內文其他部分、不改歸屬（frontmatter、MOC 收錄）；其他一律高風險，判斷不出來也算高。
 // 低風險才可能自動接受（ALMNC-65.3），所以這裡寧可誤判成高。
+// Fork（almanac ALMNC-122.11）：工作台標示的風險改用 contentRisk／decideRisk（設計規範 docs/design/v3-design-rules.md「提案風險分級」）：
+// 只新增內容＝低風險，改寫或刪除既有內容＝需你確認（Risk 的 'high'）。riskOf 留給自動接受當「補一則一般連結」的資格，
+// 自動接受要兩條都是低風險才會動（lib/workbench/auto-accept.ts）。
 import { splitFrontmatter } from '@/lib/markdown/frontmatter-split'
+import type { DecideItem } from '@/lib/decide/project'
 import type { CardVerb, WorkbenchCard } from './cards'
 
 export type Risk = 'low' | 'high'
@@ -38,9 +42,55 @@ export function riskOf(card: RiskSubject): Risk {
   return isSingleLinkAddition(change.before, change.after) ? 'low' : 'high'
 }
 
-/** 工作台卡片的風險：動詞＋提案帶的完整改動（card.decide.changes）。不是提案的卡片沒有改動，算高風險。 */
-export function cardRisk(card: Pick<WorkbenchCard, 'verb' | 'decide'>): Risk {
-  return riskOf({ verb: card.verb, changes: card.decide?.changes })
+// —— Fork（almanac ALMNC-122.11）：提案風險分級（只新增＝低風險；改寫或刪除＝需你確認） ——
+
+/** 比較用的行：CRLF 當 LF，最後一行補上換行（在檔尾接著寫時，原本沒換行的最後一行不算被改寫）。 */
+function contentLines(text: string): string[] {
+  if (text === '') return []
+  const lines = text.replace(/\r\n/g, '\n').split('\n')
+  if (lines[lines.length - 1] === '') lines.pop()
+  return lines
+}
+
+/**
+ * 一份改動的風險：
+ * - 新檔（before 為 null）有內容＝低風險；
+ * - 刪除、搬移、複製、新增資料夾（after 為 null）＝需你確認；
+ * - 原文的每一行都原封不動留在新內容裡、而且順序不變（只在檔首、檔尾或段落之間插入）＝低風險；
+ * - 其他（改寫、刪除了任何一行，或根本沒變）＝需你確認。
+ */
+export function contentRisk(change: Pick<ContentChange, 'before' | 'after'>): Risk {
+  if (change.after === null) return 'high'
+  const after = contentLines(change.after)
+  if (change.before === null) return after.length ? 'low' : 'high'
+  const before = contentLines(change.before)
+  if (after.length <= before.length) return 'high'
+  let index = 0
+  for (const line of after) if (index < before.length && line === before[index]) index++
+  return index === before.length ? 'low' : 'high'
+}
+
+/** 一則提案的所有改動：每一份都只新增才是低風險；沒有改動可判斷＝需你確認。 */
+export function changesRisk(changes: readonly Pick<ContentChange, 'before' | 'after'>[] | undefined): Risk {
+  if (!changes?.length) return 'high'
+  return changes.every(change => contentRisk(change) === 'low') ? 'low' : 'high'
+}
+
+/**
+ * 工作台提案的風險。有完整前後文（item.changes）就照內容判斷；沒有的看預覽：
+ * 新增筆記、只貼日誌標籤、在今日日誌插入任務行＝低風險；檔案預覽只有新增行＝低風險；其他（排時段改既有任務行、例行工作、沒有差異可看）＝需你確認。
+ */
+export function decideRisk(item: Pick<DecideItem, 'changes' | 'preview'>): Risk {
+  if (item.changes?.length) return changesRisk(item.changes)
+  const preview = item.preview
+  if (preview.type === 'newNote' || preview.type === 'journal') return 'low'
+  if (preview.type === 'file' && preview.diff) return preview.diff.removed.length === 0 && preview.diff.added.length > 0 ? 'low' : 'high'
+  return 'high'
+}
+
+/** 工作台卡片的風險（ALMNC-122.11 起照 decideRisk）。不是提案的卡片沒有改動，算需你確認。 */
+export function cardRisk(card: Pick<WorkbenchCard, 'decide'>): Risk {
+  return card.decide ? decideRisk(card.decide) : 'high'
 }
 
 // —— 內容判斷 ——
