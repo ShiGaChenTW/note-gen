@@ -26,7 +26,8 @@ export const editorShortcutDefinitions = [
   { id: 'toggleHeading5', group: 'basic', defaultShortcut: 'Mod+Alt+5' },
   { id: 'toggleHeading6', group: 'basic', defaultShortcut: 'Mod+Alt+6' },
   { id: 'openSearch', group: 'basic', defaultShortcut: 'Mod+F' },
-  { id: 'openSlashCommand', group: 'basic', defaultShortcut: 'Mod+/' },
+  // Fork（almanac ALMNC-122.6）：⌘/ 改給快捷鍵一覽；「/」選單直接打「/」。
+  { id: 'openSlashCommand', group: 'basic', defaultShortcut: '', suggestedShortcut: 'Mod+Alt+/' },
   { id: 'toggleOutline', group: 'basic', defaultShortcut: 'Shift+Mod+O' },
   { id: 'collapseAllHeadings', group: 'basic', defaultShortcut: 'Mod+Alt+ArrowUp' },
   { id: 'expandAllHeadings', group: 'basic', defaultShortcut: 'Mod+Alt+ArrowDown' },
@@ -73,12 +74,23 @@ export const editorShortcutDefinitions = [
   { id: 'insertHorizontalRule', group: 'insert', defaultShortcut: 'Mod+Alt+-' },
 
   // Fork（almanac ALMNC-101）：V3 滑動書背窗格。⌥[ ⌥] 在 macOS 會打出「“」「‘」，拉／推改用 ⌘⌥[ ⌘⌥]。
-  { id: 'pullNextPane', group: 'panes', defaultShortcut: 'Mod+Alt+[' },
-  { id: 'pushActivePane', group: 'panes', defaultShortcut: 'Mod+Alt+]' },
-  { id: 'newBookSpinePane', group: 'panes', defaultShortcut: 'Shift+Alt+T' },
-  { id: 'closeBookSpinePane', group: 'panes', defaultShortcut: 'Shift+Alt+W' },
-  { id: 'toggleBookSpinePanes', group: 'panes', defaultShortcut: 'Shift+Alt+S' },
+  // Fork（almanac ALMNC-122.6）：改用 ⌃⌘，不再和日誌換日（⌘⌥[ ⌘⌥]）共用，也不擋 ⇧⌥ 打特殊字元。
+  { id: 'pullNextPane', group: 'panes', defaultShortcut: 'Ctrl+Mod+[' },
+  { id: 'pushActivePane', group: 'panes', defaultShortcut: 'Ctrl+Mod+]' },
+  { id: 'newBookSpinePane', group: 'panes', defaultShortcut: 'Ctrl+Mod+T' },
+  { id: 'closeBookSpinePane', group: 'panes', defaultShortcut: 'Ctrl+Mod+W' },
+  { id: 'toggleBookSpinePanes', group: 'panes', defaultShortcut: 'Ctrl+Mod+S' },
 ] as const satisfies readonly EditorShortcutDefinition[]
+
+/** Fork（almanac ALMNC-122.6）：改過預設的鍵位與它們的舊預設（mergeEditorShortcuts 用來辨認沒自訂過的值）。 */
+export const legacyEditorShortcutDefaults: Partial<Record<string, readonly string[]>> = {
+  openSlashCommand: ['Mod+/'],
+  pullNextPane: ['Mod+Alt+['],
+  pushActivePane: ['Mod+Alt+]'],
+  newBookSpinePane: ['Shift+Alt+T'],
+  closeBookSpinePane: ['Shift+Alt+W'],
+  toggleBookSpinePanes: ['Shift+Alt+S'],
+}
 
 export type EditorShortcutCommandId = typeof editorShortcutDefinitions[number]['id']
 

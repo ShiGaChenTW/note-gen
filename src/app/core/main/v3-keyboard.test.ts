@@ -19,6 +19,7 @@ import useSettingStore from '@/stores/setting'
 import { useSidebarStore } from '@/stores/sidebar'
 import { usePluginUiStore } from '@/lib/plugins/ui-registry'
 import { AnywhereService } from './anywhere/anywhere-service'
+import { AppCommandService } from './app-commands/app-command-service'
 import { LeftSidebar } from './left-sidebar'
 import { PageSurface } from './page-ui'
 import { TodayComposer } from './today-v3/composer'
@@ -253,6 +254,7 @@ it('opens the command palette with ⌘K, restores focus and opens Sources by key
     await render(React.createElement(React.Fragment, null,
       React.createElement('button', null, 'Workspace'),
       React.createElement(AnywhereService),
+      React.createElement(AppCommandService),
     ))
     const opener = host.querySelector('button')!
     opener.focus()
@@ -265,7 +267,7 @@ it('opens the command palette with ⌘K, restores focus and opens Sources by key
     await vi.waitFor(() => expect(document.activeElement).toBe(opener))
 
     await act(async () => keyDown(opener, 'k', { metaKey: true, code: 'KeyK' }))
-    await typeIn(document.activeElement as HTMLInputElement, '新增資料源')
+    await typeIn(document.activeElement as HTMLInputElement, '資料源')
     const command = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
       .find(option => option.textContent === '開啟資料源')
     expect(command).toBeDefined()
@@ -278,7 +280,8 @@ it('opens the command palette with ⌘K, restores focus and opens Sources by key
   }
 })
 
-// Fork（almanac ALMNC-54.18）：⌘⇧P 在編輯器裡也打開命令面板（⌘K 在那裡是插入連結），而且不讓編輯器或外掛命令面板再接一次。
+// Fork（almanac ALMNC-54.18）：⌘⇧P 在編輯器裡也打開命令面板，而且不讓編輯器或外掛命令面板再接一次。
+// Fork（almanac ALMNC-122.6）：⌘K 在編輯器裡沒選取時也開面板；有選取時讓給編輯器（插入連結）。
 it('opens the command palette with ⌘⇧P even from inside the note editor', async () => {
   const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: () => {} })
@@ -286,20 +289,31 @@ it('opens the command palette with ⌘⇧P even from inside the note editor', as
     await render(React.createElement(React.Fragment, null,
       React.createElement('div', { className: 'ProseMirror', contentEditable: true, suppressContentEditableWarning: true, tabIndex: 0 }, 'note'),
       React.createElement(AnywhereService),
+      React.createElement(AppCommandService),
     ))
     expect(useAnywhereStore.getState().paletteHosted).toBe(true)
     const editor = host.querySelector<HTMLElement>('.ProseMirror')!
     const editorSaw = vi.fn()
     editor.addEventListener('keydown', editorSaw)
-    // ⌘K 在編輯器裡不攔
+    // ⌘K 在編輯器裡沒選取：開面板，編輯器收不到
+    await act(async () => keyDown(editor, 'k', { metaKey: true, code: 'KeyK' }))
+    expect(useAnywhereStore.getState().paletteOpen).toBe(true)
+    expect(editorSaw).toHaveBeenCalledTimes(0)
+    await act(async () => useAnywhereStore.getState().setPaletteOpen(false))
+    // 選取文字後 ⌘K 不攔，交給編輯器插入連結
+    const range = document.createRange()
+    range.selectNodeContents(editor)
+    document.getSelection()!.removeAllRanges()
+    document.getSelection()!.addRange(range)
     await act(async () => keyDown(editor, 'k', { metaKey: true, code: 'KeyK' }))
     expect(useAnywhereStore.getState().paletteOpen).toBe(false)
+    expect(editorSaw).toHaveBeenCalledTimes(1)
     // ⌘⇧P（注音下 key 不是 p 也用實體鍵位認）
     let event!: KeyboardEvent
     await act(async () => { event = keyDown(editor, 'ㄣ', { metaKey: true, shiftKey: true, code: 'KeyP' }) })
     expect(event.defaultPrevented).toBe(true)
     expect(useAnywhereStore.getState().paletteOpen).toBe(true)
-    expect(editorSaw).toHaveBeenCalledTimes(1) // 只有前面那次 ⌘K
+    expect(editorSaw).toHaveBeenCalledTimes(1) // 只有前面有選取的那次 ⌘K
     expect(document.querySelector('[role="dialog"]')).not.toBeNull()
     // Ctrl+Shift+P 再按一次關掉
     await act(async () => keyDown(document.activeElement as HTMLElement, 'P', { ctrlKey: true, shiftKey: true, code: 'KeyP' }))

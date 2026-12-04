@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { platform } from '@tauri-apps/plugin-os'
 import emitter from '@/lib/emitter'
 import { isEditableKeyboardTarget } from '@/lib/is-editable-keyboard-target'
+import { isUiV3 } from '@/lib/fork-ui'
 import { resolveUnifiedRecordShortcut } from '@/lib/unified-record-input'
 import { useInitialSetupStore } from '@/stores/initial-setup'
 
@@ -26,6 +27,8 @@ export function useToolbarShortcuts() {
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (useInitialSetupStore.getState().visible) return
+      // Fork（almanac ALMNC-122.6）：V3 的 ⌘1～⌘7 是切頁（指令清單），新增資料源改用 ⌘⇧N
+      if (isUiV3()) return
       if (isEditableKeyboardTarget(e.target)) return
       const type = resolveUnifiedRecordShortcut(e, currentPlatform)
       if (!type) return

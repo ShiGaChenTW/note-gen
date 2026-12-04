@@ -1,6 +1,7 @@
 import {
   defaultEditorShortcuts,
   editorShortcutDefinitions,
+  legacyEditorShortcutDefaults,
   type EditorShortcut,
   type EditorShortcutCommandId,
 } from '@/config/editor-shortcuts'
@@ -177,7 +178,10 @@ export function keyboardEventMatchesShortcut(event: KeyboardEvent, shortcut: str
   const eventKey = normalizeKeyName(event.key)
   const isMac = isMacPlatform()
   const modPressed = isMac ? event.metaKey : event.ctrlKey
-  const extraModPressed = isMac ? event.ctrlKey : event.metaKey
+  // Fork（almanac ALMNC-122.6）：書背改用 ⌃⌘（Ctrl+Mod），macOS 上 Ctrl 有寫在鍵位裡時不算多按。
+  const extraModPressed = isMac
+    ? event.ctrlKey && !expectedModifiers.has('Ctrl')
+    : event.metaKey && !expectedModifiers.has('Meta')
 
   return (
     eventKey === key &&
@@ -263,6 +267,8 @@ export function mergeEditorShortcuts(shortcuts: EditorShortcut[] | null | undefi
 
   return defaultEditorShortcuts.map((defaultShortcut) => {
     const storedShortcut = shortcuts.find((shortcut) => shortcut.id === defaultShortcut.id)
+    // Fork（almanac ALMNC-122.6）：第一次啟動時整組預設會存進 store.json；存的值等於舊預設就視為沒自訂過，換成新預設。
+    if (storedShortcut && legacyEditorShortcutDefaults[defaultShortcut.id]?.includes(storedShortcut.value)) return defaultShortcut
     return storedShortcut ?? defaultShortcut
   })
 }

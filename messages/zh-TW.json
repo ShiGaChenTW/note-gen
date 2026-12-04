@@ -9244,7 +9244,7 @@
       },
       "collect": {
         "title": "開啟資料源",
-        "keywords": "資料源,新增資料源"
+        "keywords": "資料源,收集"
       },
       "inbox": {
         "title": "開啟舊記錄",
@@ -9313,6 +9313,42 @@
       "toggleBookSpinePanes": {
         "title": "切換滑動書背",
         "keywords": "pane,spine,sliding"
+      },
+      "workbench": {
+        "title": "前往工作台",
+        "keywords": "workbench,decide,工作台,提案,審核"
+      },
+      "calendar": {
+        "title": "前往行事曆",
+        "keywords": "calendar,week,行事曆,週"
+      },
+      "journal": {
+        "title": "前往日誌",
+        "keywords": "journal,daily,日誌,日記"
+      },
+      "todos": {
+        "title": "前往待辦事項",
+        "keywords": "todo,tasks,待辦"
+      },
+      "knowledge": {
+        "title": "前往知識",
+        "keywords": "knowledge,知識"
+      },
+      "allNotes": {
+        "title": "全部筆記",
+        "keywords": "notes,all notes,全部筆記,筆記"
+      },
+      "newNote": {
+        "title": "新增筆記",
+        "keywords": "new note,新增,筆記"
+      },
+      "addSource": {
+        "title": "新增資料源",
+        "keywords": "add source,資料源,收集"
+      },
+      "shortcuts": {
+        "title": "快捷鍵一覽",
+        "keywords": "shortcuts,keyboard,快捷鍵,鍵盤"
       }
     },
     "chat": {
@@ -11197,6 +11233,74 @@
       "title": "入門指南",
       "description": "練習記錄和整理筆記，或調整工作區、對話模型、知識庫和同步方式。",
       "action": "開啟指南"
+    }
+  },
+  "appCommands": {
+    "titles": {
+      "goOverview": "總覽",
+      "goWorkbench": "工作台",
+      "goCalendar": "行事曆",
+      "goJournal": "日誌",
+      "goTodos": "待辦事項",
+      "goKnowledge": "知識",
+      "goAllNotes": "全部筆記",
+      "toggleWorkspace": "切換全頁畫面",
+      "toggleLeftSidebar": "開關左側欄",
+      "openPalette": "指令面板",
+      "openPaletteAnywhere": "指令面板（任何焦點）",
+      "openShortcuts": "快捷鍵一覽",
+      "openChat": "打開對話面板",
+      "focusMode": "專注模式",
+      "openSettings": "設定…",
+      "newNote": "新增筆記",
+      "addSource": "新增資料源…"
+    },
+    "listed": {
+      "back": "上一頁",
+      "forward": "下一頁",
+      "previousDay": "前一天的日誌",
+      "nextDay": "後一天的日誌",
+      "switchDocument": "切換最近開過的筆記",
+      "search": "搜尋",
+      "closeTab": "關閉分頁"
+    },
+    "global": {
+      "openWindow": "顯示／隱藏 almanac 視窗",
+      "screenshotRecord": "截圖",
+      "quickRecordText": "快速記一筆"
+    },
+    "workbench": {
+      "move": "移動",
+      "expand": "展開",
+      "undo": "復原",
+      "putAside": "先放著",
+      "choose": "選選項",
+      "cardActions": "卡片動作",
+      "sourceActions": "資料源動作",
+      "addSource": "新增資料源",
+      "newThread": "新對話"
+    },
+    "groups": {
+      "global": "全域（App 不在前景也有效）",
+      "navigate": "導覽",
+      "command": "指令與建立",
+      "bookSpine": "書背（開兩欄以上）",
+      "workbench": "工作台（單鍵，設定開啟時）",
+      "editor": "編輯器"
+    },
+    "overview": {
+      "title": "快捷鍵一覽",
+      "description": "所有快捷鍵依範圍分組。全域、書背與編輯器的鍵位可在設定的「快捷鍵」頁修改。",
+      "unbound": "未設定",
+      "openSettings": "修改快捷鍵"
+    },
+    "menus": {
+      "file": "檔案",
+      "edit": "編輯",
+      "view": "顯示",
+      "window": "視窗",
+      "help": "說明",
+      "closeTab": "關閉分頁"
     }
   }
 }

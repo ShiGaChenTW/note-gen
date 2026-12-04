@@ -16,8 +16,6 @@ import {
   InputGroupInput,
 } from '@/components/ui/input-group'
 import { Spinner } from '@/components/ui/spinner'
-import { ShortcutKbd } from '@/components/fork/shortcut-kbd'
-import { useUiV3 } from '@/lib/fork-ui'
 import { useFocusSearchShortcut } from './fork-shell/use-focus-search-shortcut'
 import { useToast } from '@/hooks/use-toast'
 import type { Mark } from '@/db/marks'
@@ -227,7 +225,6 @@ export function SidebarSearch({ activeTab, children }: { activeTab: SidebarTab; 
   const { toast } = useToast()
   const inputRef = useRef<HTMLInputElement>(null)
   useFocusSearchShortcut(inputRef)
-  const isUiV3 = useUiV3()
   const semanticRequestRef = useRef(0)
   const fileLoadGenerationRef = useRef(0)
   const loadedWorkspaceRef = useRef<string | null>(null)
@@ -628,11 +625,7 @@ export function SidebarSearch({ activeTab, children }: { activeTab: SidebarTab; 
             aria-label={t('search.placeholder')}
             className="text-xs v3:text-ui-compact v3:placeholder:text-faint focus-visible:outline-none"
           />
-          {!query && isUiV3 ? (
-            <InputGroupAddon align="inline-end">
-              <ShortcutKbd shortcut="⌘K" />
-            </InputGroupAddon>
-          ) : null}
+          {/* Fork（almanac ALMNC-122.6）：V3 的 ⌘K 開的是指令面板，不是這個搜尋框，所以不再顯示 ⌘K 提示。 */}
           {query ? (
             <InputGroupAddon align="inline-end">
               <InputGroupButton

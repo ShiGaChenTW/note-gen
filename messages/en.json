@@ -9247,6 +9247,42 @@
       "toggleBookSpinePanes": {
         "title": "Toggle sliding book spines",
         "keywords": "pane,spine,sliding,stacked"
+      },
+      "workbench": {
+        "title": "Go to Workbench",
+        "keywords": "workbench,decide,proposals"
+      },
+      "calendar": {
+        "title": "Go to Calendar",
+        "keywords": "calendar,week"
+      },
+      "journal": {
+        "title": "Go to Journal",
+        "keywords": "journal,daily"
+      },
+      "todos": {
+        "title": "Go to To-dos",
+        "keywords": "todo,tasks"
+      },
+      "knowledge": {
+        "title": "Go to Knowledge",
+        "keywords": "knowledge"
+      },
+      "allNotes": {
+        "title": "All Notes",
+        "keywords": "notes,all notes"
+      },
+      "newNote": {
+        "title": "New Note",
+        "keywords": "new note"
+      },
+      "addSource": {
+        "title": "Add Source",
+        "keywords": "add source,collect"
+      },
+      "shortcuts": {
+        "title": "Keyboard Shortcuts",
+        "keywords": "shortcuts,keyboard"
       }
     },
     "chat": {
@@ -11131,6 +11167,74 @@
       "title": "Getting started",
       "description": "Practice capturing and organizing notes, or adjust your workspace, chat model, knowledge base, and sync settings.",
       "action": "Open guide"
+    }
+  },
+  "appCommands": {
+    "titles": {
+      "goOverview": "Overview",
+      "goWorkbench": "Workbench",
+      "goCalendar": "Calendar",
+      "goJournal": "Journal",
+      "goTodos": "To-dos",
+      "goKnowledge": "Knowledge",
+      "goAllNotes": "All Notes",
+      "toggleWorkspace": "Toggle Full-Page View",
+      "toggleLeftSidebar": "Toggle Left Sidebar",
+      "openPalette": "Command Palette",
+      "openPaletteAnywhere": "Command Palette (Any Focus)",
+      "openShortcuts": "Keyboard Shortcuts",
+      "openChat": "Open Chat Panel",
+      "focusMode": "Focus Mode",
+      "openSettings": "Settings…",
+      "newNote": "New Note",
+      "addSource": "Add Source…"
+    },
+    "listed": {
+      "back": "Back",
+      "forward": "Forward",
+      "previousDay": "Previous journal day",
+      "nextDay": "Next journal day",
+      "switchDocument": "Switch recent notes",
+      "search": "Search",
+      "closeTab": "Close tab"
+    },
+    "global": {
+      "openWindow": "Show / hide almanac window",
+      "screenshotRecord": "Screenshot",
+      "quickRecordText": "Quick note"
+    },
+    "workbench": {
+      "move": "Move",
+      "expand": "Expand",
+      "undo": "Undo",
+      "putAside": "Put aside",
+      "choose": "Choose option",
+      "cardActions": "Card actions",
+      "sourceActions": "Source actions",
+      "addSource": "Add source",
+      "newThread": "New thread"
+    },
+    "groups": {
+      "global": "Global (works when almanac is in the background)",
+      "navigate": "Navigate",
+      "command": "Commands",
+      "bookSpine": "Book spine (2+ panes)",
+      "workbench": "Workbench (single keys, when enabled)",
+      "editor": "Editor"
+    },
+    "overview": {
+      "title": "Keyboard Shortcuts",
+      "description": "All shortcuts, grouped by scope. Global, book spine and editor keys can be changed on the Shortcuts settings page.",
+      "unbound": "Not set",
+      "openSettings": "Change shortcuts"
+    },
+    "menus": {
+      "file": "File",
+      "edit": "Edit",
+      "view": "View",
+      "window": "Window",
+      "help": "Help",
+      "closeTab": "Close Tab"
     }
   }
 }

@@ -1979,6 +1979,8 @@ export const EditorLayout = memo(function EditorLayout({
         handleSplitTab(group.id, group.activeTabId, 'right')
         return
       }
+      // Fork（almanac ALMNC-122.6）：V3 的 ⌘ 數字鍵是切頁（指令清單），不切編輯器群組
+      if (isV3Ref.current) return
       const groupIndex = Number(event.key) - 1
       if (groupIndex < 0 || groupIndex > 8) return
       const groupId = getEditorGroupIds(layoutRef.current.root)[groupIndex]

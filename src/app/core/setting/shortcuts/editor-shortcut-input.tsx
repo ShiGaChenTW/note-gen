@@ -133,6 +133,7 @@ export function EditorShortcutInput({ id }: EditorShortcutInputProps) {
           onFocus={handleFocus}
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
+          data-shortcut-recorder
           className={cn(
             'flex min-h-9 min-w-40 cursor-pointer items-center rounded-md border px-2 py-1 outline-none',
             isRecording ? 'border-ink' : 'border-transparent',
