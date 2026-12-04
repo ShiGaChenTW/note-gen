@@ -9,7 +9,7 @@ scope: repo
 status: active
 src: agent
 touches:
-  - personal/notegen-obsidian-baseline.css
+  - notegen-obsidian-baseline.css（Scott 的自訂 CSS，已移出 repo）
   - src/app/fork-theme.css
   - src/app/layout.tsx
   - src/lib/font-settings.ts

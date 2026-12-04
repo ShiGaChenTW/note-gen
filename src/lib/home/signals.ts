@@ -1,5 +1,5 @@
 // Fork（#32）：「可以交給 Agent」的規則。純函式：輸入目前的 vault 狀態，輸出要提醒的事。
-// 規格 personal/specs/11 §2.3；文字與預填指令在 messages 的 home.signals.<id>。
+// 規格 規劃文件 specs/11（已移出本 repo） §2.3；文字與預填指令在 messages 的 home.signals.<id>。
 
 export interface SignalRules {
   overdue: { enabled: boolean; longDays: number }

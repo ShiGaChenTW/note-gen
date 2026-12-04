@@ -5,7 +5,7 @@ date: 2026-10-24
 branch: fix/issues-19-22
 cost: { minutes: 76, tokens: 789867 }
 touches:
-  - personal/FORK-CHANGES.md
+  - docs/FORK-CHANGES.md
   - ".vscode/mcp.json"
   - designs/frontmatter-card/prototype.html
   - designs/graft/.cache/session/e771aad2-6684-421b-86d6-352cb65be838.json

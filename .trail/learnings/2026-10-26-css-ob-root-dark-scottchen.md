@@ -22,7 +22,7 @@ touches:
 ---
 
 ## Decided
-`personal/notegen-obsidian-baseline.css` 的 `--ob-shell`／`--ob-faint` 等變數，`:root` 放淺色值，`:root.dark, .dark` 再覆蓋成深色。原因：標題列、狀態列、面板外框都用 `var(--ob-shell, #161616)`，只在 `.dark` 定義的話，淺色主題會吃到深色的 fallback，畫面外圍變成黑框。
+`notegen-obsidian-baseline.css（Scott 的自訂 CSS，已移出 repo）` 的 `--ob-shell`／`--ob-faint` 等變數，`:root` 放淺色值，`:root.dark, .dark` 再覆蓋成深色。原因：標題列、狀態列、面板外框都用 `var(--ob-shell, #161616)`，只在 `.dark` 定義的話，淺色主題會吃到深色的 fallback，畫面外圍變成黑框。
 
 ## Watch out
 - 自訂 CSS 裡別寫死深色值（例如表格標題列原本是 `#2e2e2e`），要用主題變數。

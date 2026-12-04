@@ -1,6 +1,6 @@
 'use client'
 
-// Fork (D2): native Today page, design v2 (personal/notegen-today-d2-redesign.html).
+// Fork (D2): native Today page, design v2 (planning mockup notegen-today-d2-redesign.html, kept outside this repo).
 // #31：Today 分頁退役，內容拆成區塊放進首頁的「日程」卡片（版型 D）。
 import useInboxStore, { selectStaleRecords } from '@/stores/inbox'
 import { createContext, useContext, useState } from 'react'

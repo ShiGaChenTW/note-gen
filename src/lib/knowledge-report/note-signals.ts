@@ -1,5 +1,5 @@
 // Fork（#34）：單篇筆記的行為訊號——自己寫了多少、摘抄多少、有沒有結構、總結、心得。純函式。
-// 規格 personal/specs/11 §3.2；權重在 mastery.ts。
+// 規格 規劃文件 specs/11（已移出本 repo） §3.2；權重在 mastery.ts。
 import { splitFrontmatter } from '@/lib/markdown/frontmatter-split'
 
 export interface NoteAnalysis {

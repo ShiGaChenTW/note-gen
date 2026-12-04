@@ -14,7 +14,7 @@ touches:
   - messages/pt-BR.json
   - messages/zh-TW.json
   - messages/zh.json
-  - personal/FORK-CHANGES.md
+  - docs/FORK-CHANGES.md
   - src/app/core/main/agent-tasks/agent-tasks-sheet.tsx
   - src/app/core/main/home/cards/needs-list.tsx
 ---

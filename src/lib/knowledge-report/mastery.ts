@@ -1,6 +1,6 @@
 // Fork（#34）：掌握度公式。行為訊號 → 0–100 → 接觸／整理／內化／融會，附「離下一級還差什麼」。
 // AI 不自評；這裡是唯一算分數的地方。權重與門檻是第一版起點，要用真實 vault 校準（規格 §8）。
-// 術語見 GLOSSARY.md「掌握度」；規格 personal/specs/11 §3.2。
+// 術語見 GLOSSARY.md「掌握度」；規格 規劃文件 specs/11（已移出本 repo） §3.2。
 
 export type MasteryLevel = 'contact' | 'organized' | 'internalized' | 'integrated'
 
