@@ -79,7 +79,7 @@ async function expectBrowserFront(page: Page, since: number) {
   const final = shown.at(-1)!
   expect(shown.every(rect => JSON.stringify(rect) === JSON.stringify(final)), `所有顯示位置：${JSON.stringify(shown)}`).toBe(true)
   // 位置在網址列下方、在視窗裡
-  const address = await page.getByRole('textbox', { name: '搜尋網頁或輸入網址' }).boundingBox()
+  const address = await page.getByRole('textbox', { name: '搜尋網頁或輸入網址…' }).boundingBox()
   const viewport = page.viewportSize()!
   expect(final.y).toBeGreaterThanOrEqual(address!.y + address!.height)
   expect(final.x + final.width).toBeLessThanOrEqual(viewport.width + 0.5)
@@ -117,7 +117,7 @@ for (const style of ['folder', 'stack', 'fan'] as const) {
     for (const target of targets) {
       await switchTo(page, style, new RegExp(`^${target.replace('.', '\\.')}，`))
       if (target === 'example.com') {
-        await expect(page.getByRole('textbox', { name: '搜尋網頁或輸入網址' })).toBeVisible()
+        await expect(page.getByRole('textbox', { name: '搜尋網頁或輸入網址…' })).toBeVisible()
         await expectBrowserFront(page, since)
       } else {
         await expect(page.getByRole('textbox', { name: '標題', exact: true })).toHaveValue(target)
