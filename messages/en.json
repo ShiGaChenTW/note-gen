@@ -10404,6 +10404,19 @@
         "low": "low"
       }
     },
+    "readItems": {
+      "heading": "Partner read {count} items",
+      "none": "The partner didn't read anything in the vault this time",
+      "missing": "(deleted)",
+      "missingTitle": "The source was deleted and can't be opened",
+      "kinds": {
+        "search": "Search",
+        "source": "Source",
+        "note": "Note",
+        "moc": "MOC",
+        "journal": "Journal"
+      }
+    },
     "batch": {
       "heading": "{count} new knowledge notes from the same source. Accept them all, or accept or send back each one; click a title to see its content and change its title or folder.",
       "journalOnce": "Accepting tags this source as a journal once.",

@@ -15,6 +15,7 @@ import type { AwaitingReply } from '@/lib/threads/awaiting'
 import type { DirectEditCardData, ProposalCardData } from '@/lib/threads/cards'
 import { buildExpertHandoffTool, EXPERT_HANDOFF_RULE } from '@/lib/threads/expert-handoff'
 import { deskMaterialPrompt, type DeskContext } from '@/lib/workbench/desk-context'
+import { mergeReadItems, readItemsFromDesk, recordToolReads, type DailyNoteOptions, type ReadItem } from '@/lib/proposals/read-items'
 import { describeDirectEdit, type DirectEdit } from './schedule-direct'
 import { buildCommanderSidebarPrompt, buildSidebarCommanderTools, changesToProposals, createChangeCollector } from './sidebar'
 
@@ -55,6 +56,8 @@ export interface SidebarRunDeps {
    * 沒給就不收集。只讀回答、專家、秘書的回合不觸發。
    */
   checkFetched?: (evidence: ExternalEvidence[], query: string) => Promise<void>
+  /** Fork（almanac ALMNC-122.8）：每日筆記的資料夾與檔名格式（讀過的筆記標成「日誌」用）；沒給就只看 frontmatter。 */
+  dailyNotes?: () => DailyNoteOptions | undefined
   now: () => Date
 }
 
@@ -178,6 +181,9 @@ export async function prepareSidebarCommanderRun(
   ].filter(Boolean).join('\n\n')
 
   const collector = createChangeCollector()
+  // Fork（almanac ALMNC-122.8）：這一輪讀過的內容（檯面材料＋讀取類工具），執行結束時記進每一則提案。
+  let readItems: ReadItem[] = input.deskContext ? readItemsFromDesk(input.deskContext.materials, deps.dailyNotes?.()) : []
+  const onRead = (items: ReadItem[]) => { readItems = mergeReadItems(readItems, items) }
   // Fork（almanac ALMNC-92）：只有指揮官在處理對話（非只讀）查到的外部資料才比對。
   const checkFetched = deps.checkFetched
   const fetchedItems: FetchedItem[] = []
@@ -241,7 +247,8 @@ export async function prepareSidebarCommanderRun(
     rolePrompt,
     transformTools: tools => {
       const transformed = input.readOnly ? tools : transformTools(tools)
-      const selected = collectsFetched ? collectFetchedEvidence(transformed, items => { fetchedItems.push(...items) }) : transformed
+      const fetchedTools = collectsFetched ? collectFetchedEvidence(transformed, items => { fetchedItems.push(...items) }) : transformed
+      const selected = input.readOnly ? fetchedTools : recordToolReads(fetchedTools, onRead, deps.dailyNotes)
       return [...selected, ...(expertTool ? [expertTool] : []), ...(handoffTool ? [handoffTool] : [])]
     },
     remember: async completedAnswer => {
@@ -266,6 +273,7 @@ export async function prepareSidebarCommanderRun(
       if (awaitedQuestion && conversationId !== undefined) {
         markAwaiting?.({ conversationId, chatId: input.chatId, question: awaitedQuestion, by: secretaryName, at: deps.now().getTime(), via: 'turn' })
       }
+      const read = readItems.splice(0)
       const proposals = [
         ...changesToProposals(collector.changes(), { conversationId: input.conversationId, agentId: commander?.id }),
         ...secretaryProposals.map(proposal => ({
@@ -273,7 +281,7 @@ export async function prepareSidebarCommanderRun(
           ...(input.conversationId !== undefined ? { conversationId: input.conversationId } : {}),
           drafter: { role: 'secretary' as const, ...(secretary ? { agentId: secretary.id } : {}) },
         })),
-      ]
+      ].map(proposal => ({ ...proposal, readItems: read.map(item => ({ ...item })) }))
       if (!proposals.length) return []
       batchCounter += 1
       const id = `sidebar-${input.chatId}-${Date.now().toString(36)}-${batchCounter}`
@@ -347,6 +355,10 @@ export async function createDefaultSidebarDeps(labels: { roleLabel: RoleTranslat
     roleLabel: labels.roleLabel,
     originLabel: labels.originLabel,
     rememberWork: rememberCompletedRoleWork,
+    dailyNotes: () => {
+      const { dailyFolder, dailyPattern } = useDailySettingsStore.getState()
+      return { dailyFolder, dailyPattern }
+    },
     now: () => new Date(),
   }
 }

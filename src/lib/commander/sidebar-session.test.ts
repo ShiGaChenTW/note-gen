@@ -156,6 +156,22 @@ describe('sidebar commander changes', () => {
     expect(deps.writeSchedule).not.toHaveBeenCalled()
   })
 
+  // Fork（almanac ALMNC-122.8）：夥伴讀過的內容（檯面材料＋讀取類工具）記進這一輪的每一則提案。
+  it('records what the partner read (desk materials and read tools) on every proposal of the run', async () => {
+    const { deps } = fakeDeps()
+    const deskContext = { materials: [{ title: '會議逐字稿', text: '…', sourceId: 'S-1', noteSourceIds: [] }], expertIds: [] }
+    const run = await prepareSidebarCommanderRun({ conversationId: 7, chatId: 70, scottMessages: ['整理'], deskContext }, deps)
+    const search: AgentTool = { name: 'knowledge_search', title: 'search', description: '', category: 'note', risk: 'read', inputSchema: { type: 'object' }, execute: async () => ({ ok: true, message: 'ok' }) }
+    const tools = run.transformTools([search, ...agentToolRegistry.listTools().filter(entry => entry.name !== 'knowledge_search')])
+    await tools.find(entry => entry.name === 'knowledge_search')!.execute({ query: '節拍時間' }, context)
+    await tools.find(entry => entry.name === 'propose_note_update')!.execute({ filePath: 'a.md', content: '新' }, context)
+    const [proposal] = await run.finish()
+    expect(proposal.readItems).toEqual([
+      { kind: 'source', sourceId: 'S-1', label: '會議逐字稿' },
+      { kind: 'search', query: '節拍時間' },
+    ])
+  })
+
   it('submits nothing when the run made no changes', async () => {
     const { deps } = fakeDeps()
     const run = await prepareSidebarCommanderRun({ chatId: 1, scottMessages: [] }, deps)

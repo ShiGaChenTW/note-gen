@@ -26,6 +26,7 @@ import { ProposalChanges, RiskBadge, ScottPinBadge } from './proposal-risk'
 import { MAX_DOMAINS } from '@/lib/moc/membership'
 import { MocBatchBody } from './moc-batch-body'
 import { ResearchProposalPreview } from '../research-map/research-proposal-preview'
+import { ReadChips } from './read-chips'
 
 // Fork（almanac ALMNC-56.6，V06）：工作台的按鈕和對話、收集同一個高度與圓角（V3_BUTTON_SHAPE）；
 // 主要按鈕的顏色和 Button 的 default 一樣（V3 的 bg-primary 就是反白），不再手動加 bg-invert。
@@ -133,6 +134,8 @@ function BatchRow({ item, onAction }: { item: DecideItem, onAction: (action: 'ac
           {item.mocReview
             ? <ProposalChanges card={proposalCard(item, item.at)} item={item} />
             : !proposal?.body.trim() && item.preview.diff && <DiffBlock diff={item.preview.diff} className="mt-2" />}
+          {/* Fork（almanac ALMNC-122.8）：夥伴讀過的內容。 */}
+          <ReadChips items={item.readItems} />
         </div>
       )}
     </li>
@@ -171,6 +174,7 @@ function CardBody({ card, onAction }: { card: WorkbenchCard, onAction: (action: 
       <div className="text-ui-compact leading-6 text-muted-ink">
         <VerdictLines item={item} />
         <p className="mt-1">{t('verdict.journalOnly')}</p>
+        <ReadChips items={item.readItems} />
       </div>
     )
   }
@@ -195,6 +199,8 @@ function CardBody({ card, onAction }: { card: WorkbenchCard, onAction: (action: 
         {/* Fork（almanac ALMNC-65.1）：風險等級＋完整差異（沒有完整前後文時退回原本的 DiffBlock）。 */}
         <ProposalChanges card={card} item={item} />
         {item.duplicates.length > 0 && <p className="mt-2 text-xs">{decideT('merged', { count: item.duplicates.length })}</p>}
+        {/* Fork（almanac ALMNC-122.8）：夥伴讀過的內容（舊提案沒有紀錄就不顯示）。 */}
+        <ReadChips items={item.readItems} />
       </div>
     )
   }

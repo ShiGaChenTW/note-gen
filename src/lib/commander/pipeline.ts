@@ -5,6 +5,7 @@
 // 分析中途出錯就退回待分析，等下一輪重試；提案批次 id 以資料源為準，重跑不會重複送。
 import { finalStatusAfterAnalysis, isLegacyNote, isRecordExtract, type Source } from '@/lib/v3-model/source'
 import { recordNoteLink } from '@/lib/workbench/record-extract'
+import type { ReadItem } from '@/lib/proposals/read-items'
 import { assign } from './assign'
 import { consolidate } from './consolidate'
 import { draft } from './draft'
@@ -35,6 +36,17 @@ async function previousText(source: Source, deps: CommanderDeps): Promise<string
   }
 }
 
+/**
+ * Fork（almanac ALMNC-122.8）：這次分析讀過的資料源——資料源本身，有讀到前一版時加上前一版；
+ * 紀錄筆記萃取時那篇紀錄筆記（日誌筆記）也算讀過。
+ */
+export function analysisReadItems(source: Source, label: string, readPrevious: boolean): ReadItem[] {
+  const items: ReadItem[] = [{ kind: 'source', sourceId: source.id, ...(label ? { label } : {}) }]
+  if (readPrevious && source.previousId) items.push({ kind: 'source', sourceId: source.previousId, ...(label ? { label } : {}) })
+  if (isRecordExtract(source) && source.origin) items.push({ kind: 'journal', path: source.origin })
+  return items
+}
+
 /** 分析一則資料源。不是待分析（例如外部擷取還在等 Scott 決定）就跳過，不做任何轉換。 */
 export async function analyzeSource(sourceId: string, deps: CommanderDeps, options: AnalyzeOptions = {}): Promise<AnalyzeResult> {
   const found = await deps.sources.get(sourceId)
@@ -51,6 +63,7 @@ export async function analyzeSource(sourceId: string, deps: CommanderDeps, optio
     // Fork（almanac ALMNC-54.19）：轉換器回報了明確原因（掃描 PDF、加密檔、不支援的格式…）就直接寫成說明提案，
     // 不把原檔路徑當內容送給模型；資料源照樣標成已分析，佇列繼續下一則。
     // Fork（almanac ALMNC-69.3）：帶日誌標籤的資料源不拆日誌筆記、只找知識；沒標籤時指揮官另外判斷整則是不是日誌（只能提議）。
+    let previous: string | undefined
     const split: SplitResult = conversion.reason
       ? { fragments: unconverted(conversion.reason) }
       : conversion.text.trim()
@@ -58,7 +71,7 @@ export async function analyzeSource(sourceId: string, deps: CommanderDeps, optio
           today: now,
           sourceKind: source.kind,
           origin: source.origin,
-          previousText: await previousText(source, deps),
+          previousText: previous = await previousText(source, deps),
           hint: await hintOf(source, deps),
           journalTagged: source.journal,
           // Fork（almanac ALMNC-90）：紀錄筆記送來萃取：只萃取知識筆記。
@@ -81,6 +94,7 @@ export async function analyzeSource(sourceId: string, deps: CommanderDeps, optio
       ...(split.journal ? { journal: split.journal, sourceLabel: sourceLabel(source) } : {}),
       // Fork（almanac ALMNC-90）：萃取出的知識筆記連回那篇紀錄筆記。
       ...(extracting && source.origin ? { related: [recordNoteLink(source.origin)] } : {}),
+      readItems: analysisReadItems(source, sourceLabel(source), previous !== undefined),
     })
     if (batch) await deps.submitProposals(batch)
 

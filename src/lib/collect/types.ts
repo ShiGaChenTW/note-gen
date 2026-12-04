@@ -2,6 +2,7 @@ import type { SlotTarget } from '@/lib/timeslots/model'
 import type { MocChange } from '@/lib/moc/edit'
 import type { NoteType } from '@/lib/v3-model/note'
 import type { ResearchProposalRef, ResearchProposalReview } from '@/lib/research-map/types'
+import type { ReadItem } from '@/lib/proposals/read-items'
 
 // Fork（almanac ALMNC-8）：收集頁的資料型別。全是純資料，不碰 I/O，方便單元測試。
 
@@ -60,6 +61,11 @@ export interface Proposal {
   people?: string[]
   /** 所屬專案。 */
   project?: string
+  /**
+   * Fork（almanac ALMNC-122.8）：夥伴產生這則提案時讀過的內容（搜尋、資料源、筆記、MOC、日誌），工作台提案詳情攤成 chip。
+   * 舊提案沒有這個欄位（不顯示那一區）；空陣列＝記了、但這次沒讀任何東西。
+   */
+  readItems?: ReadItem[]
   /** Fork（almanac ALMNC-69.3）：指揮官對這個片段的判斷理由（一行）與信心。 */
   rationale?: { reason?: string, confidence?: 'high' | 'low' }
   /**

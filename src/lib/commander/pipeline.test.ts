@@ -130,6 +130,14 @@ describe('analyzeSource', () => {
     expect(activity).toEqual([expect.objectContaining({ sourceId: 's1', batchId: 'commander:s1', status: 'analyzed' })])
   })
 
+  // Fork（almanac ALMNC-122.8）：分析讀過的資料源記進提案（工作台提案詳情顯示成 chip）。
+  it('記下這次分析讀過的資料源', async () => {
+    const sources = memorySources([src('s1', { content: '明天要寄報價單' })])
+    const { deps: d, batches } = deps(sources, fakeModel({ fragments: [{ kind: 'task', title: '寄報價單' }] }))
+    await analyzeSource('s1', d)
+    expect(batches[0].proposals[0].readItems).toEqual([{ kind: 'source', sourceId: 's1', label: '明天要寄報價單' }])
+  })
+
   it('一則會議紀錄拆成多個片段，分給專家（C1）、指揮官（C2）、秘書（C3），不採用的只記錄', async () => {
     const sources = memorySources([src('s1', { kind: 'transcript', content: '會議逐字稿…' })])
     const { deps: d, batches } = deps(sources, fakeModel(MEETING))
@@ -254,9 +262,11 @@ describe('analyzeSource', () => {
     if (edit.kind !== 'versioned') throw new Error(edit.kind)
     const sources = memorySources([first, edit.source])
     const ask = fakeModel({ fragments: [{ kind: 'task', title: '新增一行' }] })
-    const { deps: d } = deps(sources, ask)
+    const { deps: d, batches } = deps(sources, ask)
     await analyzeSource('v2', d)
     expect(ask.calls[0]).toContain('--- 上一版 ---\n舊內容')
+    // Fork（almanac ALMNC-122.8）：讀過的上一版也記下。
+    expect(batches[0]?.proposals[0].readItems?.map(item => item.kind === 'source' && item.sourceId)).toEqual(['v2', 'v1'])
   })
 
   it('找不到資料源就跳過', async () => {

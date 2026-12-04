@@ -79,6 +79,8 @@ export interface DecideItem {
   sourceIds?: string[]
   /** Fork（almanac ALMNC-65.2）：新增筆記的筆記類型（只有知識筆記合批）。 */
   noteType?: Proposal['noteType']
+  /** Fork（almanac ALMNC-122.8）：夥伴產生這則提案時讀過的內容；舊提案沒有（提案詳情不顯示那一區）。 */
+  readItems?: Proposal['readItems']
   /** Fork（almanac ALMNC-96.8）：研究提案。一般的決策流程不能處理它；接受在 P09 開放。 */
   research?: Proposal['research']
   researchReview?: Proposal['researchReview']
@@ -313,6 +315,7 @@ function projectCollect(items: CollectItemLike[], journal: JournalSnapshot | nul
         ...(proposal.rationale ? { rationale: proposal.rationale } : {}),
         ...(proposal.journalTag ? { journalTag: proposal.journalTag } : {}),
         ...(proposal.sourceIds?.length ? { sourceIds: [...proposal.sourceIds] } : {}),
+        ...(proposal.readItems ? { readItems: proposal.readItems } : {}),
         ...(proposal.noteType ? { noteType: proposal.noteType } : {}),
         ...(proposal.edits?.length ? { notePaths: Array.from(new Set(proposal.edits.map(item => item.path))) } : {}),
         ...(changes.length ? { changes } : {}),
