@@ -57,7 +57,7 @@ async function injectProbe(host: Locator): Promise<Locator> {
   return host.page().getByTestId('scroll-probe-end')
 }
 
-async function scrollToBottomAndCheck(page: Page, region: Locator, host: Locator) {
+async function scrollToBottomAndCheck(page: Page, region: Locator, host: Locator, { headerFixed = true } = {}) {
   const end = await injectProbe(host)
   const viewport = page.viewportSize()!
 
@@ -99,13 +99,13 @@ async function scrollToBottomAndCheck(page: Page, region: Locator, host: Locator
   const statusBox = await statusBar.boundingBox()
   expect(Math.round((statusBox?.y ?? 0) + (statusBox?.height ?? 0))).toBe(viewport.height)
 
-  // 頁首（h1）還在畫面內
-  await expect(region.getByRole('heading', { level: 1 }).first()).toBeInViewport()
+  // 頁首（h1）還在畫面內；總覽的問候語是內容的一部分，跟著內容捲走（headerFixed: false）
+  if (headerFixed) await expect(region.getByRole('heading', { level: 1 }).first()).toBeInViewport()
 }
 
-test('總覽：捲到底後頂列、狀態列與頁首都固定，只有內容區在捲', async ({ page }) => {
+test('總覽：捲到底後頂列、狀態列固定，只有內容區在捲（問候語屬於內容，跟著捲）', async ({ page }) => {
   const region = await openPage(page, '總覽')
-  await scrollToBottomAndCheck(page, region, region.getByTestId('overview'))
+  await scrollToBottomAndCheck(page, region, region.getByTestId('overview'), { headerFixed: false })
 })
 
 test('工作台：審核清單捲到底，頁首、分頁與狀態列不動', async ({ page }) => {
