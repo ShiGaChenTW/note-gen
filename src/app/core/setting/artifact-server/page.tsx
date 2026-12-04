@@ -22,7 +22,7 @@ export default function ArtifactServerSettingPage() {
   return v3 ? <ArtifactServerSettings /> : null
 }
 
-export function ArtifactServerSettings() {
+function ArtifactServerSettings() {
   const t = useTranslations('settings.artifactServer')
   const loaded = useArtifactServerStore(state => state.loaded)
   const init = useArtifactServerStore(state => state.init)
