@@ -1,5 +1,8 @@
 mod ai;
 mod article_search;
+// Fork（almanac ALMNC-121）：Artifact Server 待審清單與審閱視窗（只做桌面版）。
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod artifact_server;
 #[cfg(target_os = "android")]
 mod android_cloud_folder;
 #[cfg(target_os = "android")]
@@ -331,6 +334,16 @@ pub fn run() {
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             self_hosted_security::self_hosted_secure_clear_session,
             self_hosted_security::self_hosted_secure_retry_access,
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            artifact_server::artifact_server_config,
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            artifact_server::artifact_server_save,
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            artifact_server::artifact_server_delete_key,
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            artifact_server::artifact_server_insights,
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            artifact_server::artifact_server_open_review,
             self_hosted_files::self_hosted_portable_path,
             self_hosted_files::self_hosted_move_source_path,
             self_hosted_files::self_hosted_import_object_id,

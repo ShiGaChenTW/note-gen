@@ -21,6 +21,34 @@ struct SecureStoreState {
 
 #[tauri::command]
 pub async fn self_hosted_secure_set(app_handle: AppHandle, key: String, value: String) -> Result<(), String> {
+    reject_reserved_key(&key)?;
+    secure_set(app_handle, key, value).await
+}
+
+#[tauri::command]
+pub async fn self_hosted_secure_get(app_handle: AppHandle, key: String) -> Result<Option<String>, String> {
+    reject_reserved_key(&key)?;
+    secure_get(app_handle, key).await
+}
+
+#[tauri::command]
+pub async fn self_hosted_secure_delete(app_handle: AppHandle, key: String) -> Result<(), String> {
+    reject_reserved_key(&key)?;
+    secure_delete(app_handle, key).await
+}
+
+// Fork（almanac ALMNC-121）：artifact-server.* 只給 Rust 端的 artifact_server 模組讀寫（API 金鑰不回到 webview），
+// 前端透過通用的 self_hosted_secure_* 指令碰不到這些名稱。
+const RESERVED_KEY_PREFIXES: [&str; 1] = ["artifact-server."];
+
+fn reject_reserved_key(key: &str) -> Result<(), String> {
+    if RESERVED_KEY_PREFIXES.iter().any(|prefix| key.starts_with(prefix)) {
+        return Err("Secure storage key is reserved".to_string());
+    }
+    Ok(())
+}
+
+pub(crate) async fn secure_set(app_handle: AppHandle, key: String, value: String) -> Result<(), String> {
     let key = namespaced_key(&key)?;
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     return apple_sync_credentials::set(&app_handle, &key, Some(value)).await.map_err(storage_unavailable);
@@ -33,8 +61,7 @@ pub async fn self_hosted_secure_set(app_handle: AppHandle, key: String, value: S
     }
 }
 
-#[tauri::command]
-pub async fn self_hosted_secure_get(app_handle: AppHandle, key: String) -> Result<Option<String>, String> {
+pub(crate) async fn secure_get(app_handle: AppHandle, key: String) -> Result<Option<String>, String> {
     let key = namespaced_key(&key)?;
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     return apple_sync_credentials::get(&app_handle, &key).await.map_err(storage_unavailable);
@@ -45,8 +72,7 @@ pub async fn self_hosted_secure_get(app_handle: AppHandle, key: String) -> Resul
     }
 }
 
-#[tauri::command]
-pub async fn self_hosted_secure_delete(app_handle: AppHandle, key: String) -> Result<(), String> {
+pub(crate) async fn secure_delete(app_handle: AppHandle, key: String) -> Result<(), String> {
     let key = namespaced_key(&key)?;
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     return apple_sync_credentials::set(&app_handle, &key, None).await.map_err(storage_unavailable);

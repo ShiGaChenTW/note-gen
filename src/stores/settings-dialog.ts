@@ -27,6 +27,7 @@ export type BuiltinSettingSection =
   | 'imageMethod'
   | 'audio'
   | 'eink'
+  | 'artifactServer'
 
 export type PluginSettingSection = `plugin:${string}`
 export type SettingSection = BuiltinSettingSection | PluginSettingSection
@@ -61,11 +62,13 @@ export const settingSections: SettingSection[] = [
   'imageHosting',
   'file',
   'eink',
+  'artifactServer',
 ]
 
 // Fork（almanac ALMNC-45）：只在新介面（V3）出現的設定分頁；classic 下不列在選單、也不會停在這頁。
 // ALMNC-83.5：夥伴（夥伴名單、Agent 設定區、調研與回顧、自動整理、自動接受）從常規設定搬出來的獨立分頁。
-export const v3OnlySettingSections: readonly BuiltinSettingSection[] = ['eink', 'partners']
+// ALMNC-121：Artifact Server（連本機服務、在總覽列出 Artifact 審閱）只在新介面。
+export const v3OnlySettingSections: readonly BuiltinSettingSection[] = ['eink', 'partners', 'artifactServer']
 
 export function isV3OnlySettingSection(section: string): boolean {
   return (v3OnlySettingSections as readonly string[]).includes(section)
