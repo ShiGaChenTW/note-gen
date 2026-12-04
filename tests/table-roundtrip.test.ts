@@ -120,7 +120,7 @@ const surrounded = 'before\n\n| a |\n|---|\n| 1 |\n\nafter\n'
 const crlf = 'before\r\n\r\n| a | b |\r\n|---|---|\r\n| 1 | 2 |\r\n\r\nafter\r\n'
 const uneven = '|a|b|\n|-|-|\n|longer cell|x|\n|  spaced  |  y  |\n'
 const marksInside = '| **bold** | `code` | *em* |\n|---|---|---|\n| ~~del~~ | plain | a \\| b |\n'
-// personal/make-test-vault.mjs: `60 Notes/雙鏈表格.md`
+// scripts/make-test-vault.mjs: `60 Notes/雙鏈表格.md`
 const vaultSample = '# 雙鏈表格\n\n| 欄位 | 連結 |\n|---|---|\n| 表格別名 | [[雙鏈目標\\|表格]] |\n| 表格一般 | [[同名]] |\n'
 
 describe('A-3: untouched tables are saved byte-for-byte', () => {

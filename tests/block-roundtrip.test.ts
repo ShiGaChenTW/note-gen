@@ -86,7 +86,7 @@ function blocks(editor: Editor): JSONContent[] {
   return editor.getJSON().content ?? []
 }
 
-// personal/make-test-vault.mjs: `00 System/05 templates/Daily.md`
+// scripts/make-test-vault.mjs: `00 System/05 templates/Daily.md`
 const DAILY = `---
 date: "{{date}}"
 tags: [daily]

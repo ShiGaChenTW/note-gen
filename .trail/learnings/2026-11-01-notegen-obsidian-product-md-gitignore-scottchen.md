@@ -10,7 +10,7 @@ status: active
 src: agent
 touches:
   - PRODUCT.md
-  - personal/PLAN.md
+  - PLAN.md（fork 初期計畫，已移出 repo）
   - GLOSSARY.md
   - README.md
 ---
@@ -21,7 +21,7 @@ touches:
 
 ## Tried and ruled out
 - 定位不採「先捕捉、後整理」（上游主張）或「AI 知識管家」：Scott 選了取代 Obsidian。
-- 平台不採「只做 macOS」（`personal/PLAN.md` 的 D5）或「桌面與行動都維護」：改為 macOS 為主、行動版不能壞。
+- 平台不採「只做 macOS」（`PLAN.md（fork 初期計畫，已移出 repo）` 的 D5）或「桌面與行動都維護」：改為 macOS 為主、行動版不能壞。
 - 建置方式不採 code-first：Scott 選了先產圖定標準。
 
 ## Watch out

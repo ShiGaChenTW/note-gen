@@ -8,7 +8,7 @@ scope: repo
 status: active
 src: agent
 touches:
-  - backlog/tasks/task-1 - Unify-desktop-record-inputs.md
+  - NOTEG-1（舊 backlog，已移出 repo）
   - src/lib/shortcut/quick-record-text.ts
 ---
 

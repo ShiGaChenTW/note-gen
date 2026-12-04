@@ -1,5 +1,5 @@
 // Fork（#33）：對話摘要的純函式——逐字稿、AI 回傳解析、Markdown 輸出、找既有摘要。
-// 術語見 GLOSSARY.md「對話摘要」；規格 personal/specs/11 §4。
+// 術語見 GLOSSARY.md「對話摘要」；規格 規劃文件 specs/11（已移出本 repo） §4。
 import type OpenAI from 'openai'
 import YAML from 'yaml'
 import type { Chat } from '@/db/chats'

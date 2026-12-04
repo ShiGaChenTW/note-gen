@@ -1,5 +1,5 @@
 // Fork（#34）：主題清單——vault 裡的一則筆記（報告/主題清單.md），Obsidian 手機版也能直接改。
-// 術語見 GLOSSARY.md「主題」；規格 personal/specs/11 §3.1。
+// 術語見 GLOSSARY.md「主題」；規格 規劃文件 specs/11（已移出本 repo） §3.1。
 //
 // 格式：每個 `## 名稱` 是一個主題，底下用 `- 欄位：值` 界定範圍。
 //   ## Rust

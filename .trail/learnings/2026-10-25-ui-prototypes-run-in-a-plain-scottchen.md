@@ -17,13 +17,13 @@ touches:
   - src/components/prototype-switcher.tsx
   - src/app/core/layout.tsx
   - src/app/layout.tsx
-  - personal/notegen-obsidian-baseline.css
+  - notegen-obsidian-baseline.css（Scott 的自訂 CSS，已移出 repo）
   - src/lib/check.ts
 ---
 
 ## Decided
 - Throwaway UI routes go under `src/app/<name>/` (not `src/app/core/`), because `src/app/core/layout.tsx` runs the Tauri startup chain (DB init, memory maintenance, sync). The root layout (`src/app/layout.tsx`) guards Tauri calls with `isTauri()`, so such a route renders in Chrome with `next dev --turbopack -p 3456` alone, without `tauri dev` or the worker esbuild steps.
-- Theme fidelity: scope the dark amber vars from `personal/notegen-obsidian-baseline.css` on a wrapper class; `globals.css` defaults are not the fork's look.
+- Theme fidelity: scope the dark amber vars from `notegen-obsidian-baseline.css（Scott 的自訂 CSS，已移出 repo）` on a wrapper class; `globals.css` defaults are not the fork's look.
 
 ## Watch out
 - Next's dev overlay shows "1 Issue: Cannot read properties of undefined (reading 'platform')" from `src/lib/check.ts` `isMobileDevice` in a plain browser; it is the Tauri OS plugin missing, harmless for prototypes.

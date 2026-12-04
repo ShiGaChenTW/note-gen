@@ -7,7 +7,7 @@
 // 產生 NoteGen fork 的測試用 vault：日期一律以「執行當下」為準，所以隔天重跑就會是新的「今天」。
 // 涵蓋 F1 frontmatter、D1 模板、D2 今日頁、D3 導航、D4/D5/D6/D7/D8 時間管理要看的情境。
 //
-//   node personal/make-test-vault.mjs [目標資料夾] [--force]
+//   node scripts/make-test-vault.mjs [目標資料夾] [--force]
 //
 // 預設寫到 ~/Documents/NoteGen-Test-Vault。資料夾已存在時要加 --force，
 // 而且只會刪除本腳本建立的 vault（根目錄有 .notegen-test-vault 標記檔）。
@@ -534,8 +534,8 @@ written.push('60 Notes/附件.png')
 
 write('README.md', `# NoteGen 測試 vault
 
-由 \`personal/make-test-vault.mjs\` 在 ${ymd(now)} ${pad(now.getHours())}:${pad(now.getMinutes())} 產生，日期都以那天為「今天」。
-隔天要測試請重跑：\`node personal/make-test-vault.mjs --force\`。
+由 \`scripts/make-test-vault.mjs\` 在 ${ymd(now)} ${pad(now.getHours())}:${pad(now.getMinutes())} 產生，日期都以那天為「今天」。
+隔天要測試請重跑：\`node scripts/make-test-vault.mjs --force\`。
 
 | 要測的 | 看哪裡 |
 |---|---|

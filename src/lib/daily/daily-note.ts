@@ -1,5 +1,5 @@
 // Daily Note 解析與早晨 / 復盤標記，純函式、無 I/O。
-// 移植自 personal/plugin-skeleton/notegen-today/entry.js，該檔再移植自 command-center_v2；來源以註解標示。
+// 移植自外掛原型 notegen-today/entry.js（已移出本 repo），該檔再移植自 command-center_v2；來源以註解標示。
 import { TASK_CHECKBOX_RE } from './tasks'
 
 export interface DailyBullet {

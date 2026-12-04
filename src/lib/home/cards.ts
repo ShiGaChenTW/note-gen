@@ -1,5 +1,5 @@
 // Fork（#31）：首頁卡片的開關與排序。純函式，存在 store.json 的 homeCards。
-// 術語見 GLOSSARY.md「首頁卡片」；版面見 personal/specs/11 §2.1a（版型 D）。
+// 術語見 GLOSSARY.md「首頁卡片」；版面見 規劃文件 specs/11（已移出本 repo） §2.1a（版型 D）。
 
 /** 卡片放進版型 D 的哪些位置：頂部列、頂部指令區、主欄、右欄。 */
 export type HomeSlot = 'header' | 'top' | 'main' | 'side'

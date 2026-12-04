@@ -254,6 +254,7 @@ npx pnpm@9 install --frozen-lockfile
 | 2026-11-26 | `src/app/core/main/sidebar-v3/{v3-entry-inventory.ts,v3-entry-inventory.test.tsx}` | 新增 V3 入口清單 `V3_ENTRY_INVENTORY` 與元件層回歸測試（`mainNav`、整理分頁含「畫布」、`+` 選單與命令面板），使用真實元件與 ARIA role 查詢，並含待實作的「新增畫布」`skip` 規格 | ALMNC-94.2：鎖定 V3 入口清單避免重構遺漏 |
 | 2026-11-26 | `AGENTS.md` | 補齊 `### UI 元件測試與 TDD 規則（ALMNC-94）`，規範適用 TDD 的 UI 驗收條件、例外、ARIA role 查詢與不 mock Radix 限制、送審證據與示範寫法 | ALMNC-94.3：UI 驗收條件先寫成測試的規則 |
 | 2026-11-26 | `src/db/trash.ts`、`src/db/{index,conversations,memories,v3-sources}.ts`、`src/lib/trash/{types,service,runtime}.ts`、`src/lib/ops/types.ts`、`src/config/sync-exclusions.ts`、`src/lib/self-hosted-sync/*.ts`、`src-tauri/src/{cloud_folder_sync,backup_manager,plugins}.rs`、`src/app/{core,mobile}/layout.tsx`、`messages/{zh-TW,zh,en}.json` | 建立 App 內「最近刪除」核心（`.almanac-trash/` 與 SQLite `trash_items` 索引）、對話／記憶軟刪除欄位、檔案與 DB 物件還原／永久刪除與啟動／每日 30 天自動清除排程，統一 `UNDO_WINDOW_MS` 與文案為 30 天，並在同步、備份與外掛掃描排除 `.almanac-trash/` | ALMNC-84.4：建立跨平台可復原「最近刪除」核心 |
+| 2026-12-04 | `personal/`、`backlog/`（刪除）、`docs/FORK-CHANGES.md`、`scripts/make-test-vault.mjs` | 規劃檔（計畫、規格、示意稿、自訂 CSS、外掛原型）與舊 NOTEG Backlog 移出公開 repo；本檔移到 `docs/`、測試 vault 產生器移到 `scripts/`，程式註解改指「規劃文件（已移出本 repo）」 | ALMNC-125：規劃檔不放公開 repo |
 
 ## 刻意不改的東西
 
@@ -284,7 +285,7 @@ npx pnpm@9 tauri dev
 
 第一次啟動會由 `build.rs` 編譯行事曆小工具，需要幾分鐘。
 
-**測試前**：勾選、帶入、標記都會直接寫進 vault。建議改用測試 vault：`node personal/make-test-vault.mjs`（已存在時加 `--force` 重建），再到設定把工作區切到 `~/Documents/NoteGen-Test-Vault`。
+**測試前**：勾選、帶入、標記都會直接寫進 vault。建議改用測試 vault：`node scripts/make-test-vault.mjs`（已存在時加 `--force` 重建），再到設定把工作區切到 `~/Documents/NoteGen-Test-Vault`。
 
 **今日頁**
 
@@ -353,7 +354,7 @@ npx pnpm@9 tauri dev
 
 ### Phase 2-1 基本雙鏈（L1 wikilink、L2 自動完成、L3 反向連結）
 
-啟動方式同上。測試 vault：`node personal/make-test-vault.mjs --force`，雙鏈樣本在 `60 Notes/`（見該 vault 的 README）。
+啟動方式同上。測試 vault：`node scripts/make-test-vault.mjs --force`，雙鏈樣本在 `60 Notes/`（見該 vault 的 README）。
 
 **L1 wikilink**
 
@@ -387,7 +388,7 @@ npx pnpm@9 tauri dev
 
 ### Phase 2-2 知識庫整理（L5 屬性面板、L7 改名改寫連結、L6 筆記標籤、L4 未連結提及）
 
-啟動方式同上。測試 vault：`node personal/make-test-vault.mjs --force`，樣本在 `60 Notes/`，預期數字見該 vault 的 README。驗收前先在 Obsidian 開同一個 vault 一次，確認 `.obsidian/types.json` 是腳本放的那份（Obsidian 可能會改寫它）。
+啟動方式同上。測試 vault：`node scripts/make-test-vault.mjs --force`，樣本在 `60 Notes/`，預期數字見該 vault 的 README。驗收前先在 Obsidian 開同一個 vault 一次，確認 `.obsidian/types.json` 是腳本放的那份（Obsidian 可能會改寫它）。
 
 **L5 屬性面板**
 
@@ -430,7 +431,7 @@ npx pnpm@9 tauri dev
 
 ### Phase 2-3a 嵌入與跳轉、local graph、索引標題與區塊、表格原文往返
 
-啟動方式同上。測試 vault：`node personal/make-test-vault.mjs --force`，樣本在 `60 Notes/`。第一次啟動索引會因版本升到 3 整份重建。
+啟動方式同上。測試 vault：`node scripts/make-test-vault.mjs --force`，樣本在 `60 Notes/`。第一次啟動索引會因版本升到 3 整份重建。
 
 **表格原文往返**
 
@@ -470,7 +471,7 @@ npx pnpm@9 tauri dev
 
 ### Phase 2-3b Bases 子集、.canvas 相容、大 vault 效能
 
-啟動方式同上。測試 vault：`node personal/make-test-vault.mjs --force`（要量大 vault 加 `--big 3000`），樣本在 `60 Notes/`。
+啟動方式同上。測試 vault：`node scripts/make-test-vault.mjs --force`（要量大 vault 加 `--big 3000`），樣本在 `60 Notes/`。
 
 **Bases**
 
@@ -489,7 +490,7 @@ npx pnpm@9 tauri dev
 
 **大 vault 效能**
 
-1. `node personal/make-test-vault.mjs --force --big 3000` 後啟動：Console 的 `[vault-index]` 第一次掃描時間（目標 3 秒內，含讀檔）；第二次啟動（快取命中）1 秒內。
+1. `node scripts/make-test-vault.mjs --force --big 3000` 後啟動：Console 的 `[vault-index]` 第一次掃描時間（目標 3 秒內，含讀檔）；第二次啟動（快取命中）1 秒內。
 2. 開任一 `90 Big/` 筆記：反向連結、關聯圖 2 層、`[[` 自動完成、筆記標籤樹都應即時（不到 0.1 秒）。
 3. 改一篇筆記存檔：索引 1 秒內更新，不會卡住輸入。
 4. `--big 10000` 仍可用，上述時間 4 倍以內。

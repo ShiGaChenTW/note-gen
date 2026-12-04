@@ -1,5 +1,5 @@
 // Fork（#34）：把筆記、每日筆記、對話摘要、PDF、本週足跡與記憶彙整成每個主題的行為訊號與掌握度。純函式。
-// 規格 personal/specs/11 §3.3；記憶只讀 active、不寫回（ADR 0002）。
+// 規格 規劃文件 specs/11（已移出本 repo） §3.3；記憶只讀 active、不寫回（ADR 0002）。
 import type { ActivityLog } from '@/lib/home/activity'
 import { dayKey } from '@/lib/home/activity'
 import { parseDailyNotePath } from '@/lib/daily/format'

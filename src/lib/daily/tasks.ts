@@ -1,5 +1,5 @@
 // 任務行解析（Obsidian Tasks / dataview 格式），純函式、無 I/O；now / today 由參數注入。
-// 移植自 personal/plugin-skeleton/notegen-today/entry.js，該檔再移植自 command-center_v2；來源以註解標示。
+// 移植自外掛原型 notegen-today/entry.js（已移出本 repo），該檔再移植自 command-center_v2；來源以註解標示。
 
 export type TaskPriority = 'high' | 'mid' | 'low'
 export type TaskBucket = 'overdue' | 'today' | 'other'

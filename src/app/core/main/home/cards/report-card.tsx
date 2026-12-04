@@ -1,7 +1,7 @@
 'use client'
 
 // Fork（#35）：知識報告卡（主題掌握度膠囊、立即產生／建立基準、優化建議進「需要你處理」）、
-// 知識庫健康卡，以及在背景註冊執行器與排程的 ReportService。規格 personal/specs/11 §2.1a、§3.4–§3.5。
+// 知識庫健康卡，以及在背景註冊執行器與排程的 ReportService。規格 規劃文件 specs/11（已移出本 repo） §2.1a、§3.4–§3.5。
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowDown, ArrowUp, Loader2, Sparkles } from 'lucide-react'
