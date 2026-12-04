@@ -69,7 +69,10 @@ async function addSourceAndWaitForProposal(page: Page, text: string) {
   await dialog.getByRole('textbox').fill(text)
   await dialog.getByRole('button', { name: /儲存文字/ }).click()
   const workbench = page.getByRole('region', { name: '工作台' })
-  await expect(workbench.getByRole('tab', { name: /審核\s*1/ })).toBeVisible({ timeout: 20_000 })
+  const reviewTab = workbench.getByRole('tab', { name: /^審核\s*\d+/ })
+  await expect(reviewTab).toBeVisible({ timeout: 20_000 })
+  // 新增資料源後工作台停在「資料源」分頁，切到審核
+  await reviewTab.click()
   return workbench
 }
 
@@ -119,7 +122,7 @@ test('提案視窗按接受：交回主視窗用工作台的動作執行，卡�
 
   // 模擬提案視窗送來的要求（mock 只有一個頁面，emit_to 會在同一頁派送）
   await mock.emitEvent(page, 'proposal-window:decide', { label: 'proposal-e2e', key, action: 'accept' })
-  await expect(workbench.getByRole('tab', { name: /審核\s*1/ })).toBeHidden({ timeout: 15_000 })
+  await expect(card).toHaveCount(0, { timeout: 15_000 })
   await expect(page.getByText(/已接受「.*E2E 視窗接受提案.*」/)).toBeVisible()
 
   // 同一張提案再送一次（已經處理掉）：不重複寫入，工作台維持空的
