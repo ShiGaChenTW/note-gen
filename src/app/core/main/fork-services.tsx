@@ -15,6 +15,7 @@ import { HomeService } from './home/home-service'
 import { ConversationSummaryDialog } from './conversation-summary/summary-dialog'
 import { OrganizeService } from './organize/organize-service'
 import { AnywhereService } from './anywhere/anywhere-service'
+import { AppCommandService } from './app-commands/app-command-service'
 import { RssService } from './rss/rss-service'
 import { AlmanacSyncReloadService } from './almanac-sync-reload-service'
 import { SourceArchiveService } from './decide/source-archive-service'
@@ -57,6 +58,7 @@ export function ForkServices() {
       <HomeService />
       <ConversationSummaryDialog />
       <AnywhereService />
+      <AppCommandService />
       <RssService />
       <AlmanacSyncReloadService />
       <SourceArchiveService />

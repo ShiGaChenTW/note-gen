@@ -117,6 +117,7 @@ export default function ShortcutsInput({ name, disabled }: { name: string; disab
             setRecordingShortcut(null)
           }}
           onKeyDown={handleKeyDown}
+          data-shortcut-recorder
           className="h-auto min-h-9 min-w-40 justify-start whitespace-normal"
         >
           <span className="flex flex-wrap items-center gap-1">

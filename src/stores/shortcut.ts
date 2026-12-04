@@ -5,7 +5,7 @@ import { globalShortcutIdentity, normalizeGlobalShortcut } from '@/lib/global-sh
 import emitter from '@/lib/emitter'
 import { readAppBuild } from '@/lib/research-map/poc-isolation'
 
-interface Shortcut {
+export interface Shortcut {
   key: string
   value: string
 }
@@ -30,11 +30,34 @@ interface SettingState {
   resetDefault: (key: string) => Promise<void>
 }
 
-const defaultShortcuts: Shortcut[] = [
-  { key: 'openWindow', value: 'CommandOrControl+Shift+W' },
-  { key: 'screenshotRecord', value: 'CommandOrControl+Shift+S' },
-  { key: 'quickRecordText', value: 'CommandOrControl+Shift+T' },
+// Fork（almanac ALMNC-122.6）：全域快捷鍵一律用 ⌃⌥，不搶其他 App 的 ⌘⇧S（另存新檔）、⌘⇧T（重開分頁）。
+export const DEFAULT_GLOBAL_SHORTCUTS: Shortcut[] = [
+  { key: 'openWindow', value: 'Control+Alt+A' },
+  { key: 'screenshotRecord', value: 'Control+Alt+S' },
+  { key: 'quickRecordText', value: 'Control+Alt+N' },
 ]
+const defaultShortcuts = DEFAULT_GLOBAL_SHORTCUTS
+
+/** 舊預設值：第一次啟動時整組存進 store.json，所以存的值等於舊預設就視為沒自訂過，換成新預設。 */
+const LEGACY_DEFAULTS: Record<string, string> = {
+  openWindow: 'CommandOrControl+Shift+W',
+  screenshotRecord: 'CommandOrControl+Shift+S',
+  quickRecordText: 'CommandOrControl+Shift+T',
+}
+
+export function migrateGlobalShortcuts(stored: Shortcut[] | null | undefined): { shortcuts: Shortcut[], migrated: boolean } {
+  let migrated = false
+  const shortcuts = defaultShortcuts.map((shortcut) => {
+    const saved = stored?.find((item) => item.key === shortcut.key)
+    if (!saved) return shortcut
+    if (saved.value === LEGACY_DEFAULTS[shortcut.key]) {
+      migrated = true
+      return shortcut
+    }
+    return saved
+  })
+  return { shortcuts, migrated }
+}
 
 let pendingUpdate = Promise.resolve()
 
@@ -69,9 +92,7 @@ const useShortcutStore = create<SettingState>((set, get) => ({
     const canRegister = await readAppBuild() === 'standard'
     const store = await Store.load('store.json')
     const storedShortcuts = await store.get<Shortcut[]>('shortcuts')
-    const shortcuts = defaultShortcuts.map((shortcut) => (
-      storedShortcuts?.find((item) => item.key === shortcut.key) ?? shortcut
-    ))
+    const { shortcuts, migrated } = migrateGlobalShortcuts(storedShortcuts)
     const activeShortcuts: Shortcut[] = []
     const registrationErrors: Record<string, ShortcutErrorCode> = {}
 
@@ -99,7 +120,7 @@ const useShortcutStore = create<SettingState>((set, get) => ({
     }
 
     set({ shortcuts, activeShortcuts, registrationErrors, initialized: true })
-    if (!storedShortcuts?.length) {
+    if (!storedShortcuts?.length || migrated) {
       await store.set('shortcuts', shortcuts)
       await store.save()
     }

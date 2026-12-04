@@ -13,7 +13,10 @@ import { toast } from 'sonner'
 import {
   FileText, FolderInput, Inbox, House, MessageSquarePlus, MessageCircleQuestion, Moon, PanelLeft, PanelRight, Search, Settings, Shapes, TabletSmartphone, BookmarkPlus, Focus,
   ArrowLeftToLine, ArrowRightToLine, Columns2, SquareX, BookOpen, Library, FlaskConical,
+  ClipboardCheck, CalendarDays, NotebookPen, ListTodo, Files, FilePlus, ArrowDownToLine, Keyboard,
 } from 'lucide-react'
+import { APP_COMMANDS, paletteShortcut } from '@/lib/commands/app-commands'
+import { runAppCommand } from '@/lib/commands/run-app-command'
 import {
   Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut,
 } from '@/components/ui/command'
@@ -53,6 +56,13 @@ const LivePagesDialog = dynamic(() => import('../live-pages/live-pages-dialog'),
 
 type CoreCommandId = 'ask' | 'newChat' | 'home' | 'collect' | 'inbox' | 'searchSidebar' | 'leftSidebar' | 'rightSidebar' | 'theme' | 'settings'
   | 'organize' | 'einkPin' | 'einkUnpin' | 'readLater' | 'focusMode' | 'newCanvas' | 'livePages' | BookSpineCommand
+  | V3CommandId
+
+// Fork（almanac ALMNC-122.6）：指令清單（app-commands.ts）裡有 paletteId 的指令，執行交給 runAppCommand。
+type V3CommandId = 'workbench' | 'calendar' | 'journal' | 'todos' | 'knowledge' | 'allNotes' | 'newNote' | 'addSource' | 'shortcuts'
+const V3_PALETTE_COMMANDS = APP_COMMANDS.filter(command => command.paletteId).map(command => ({ paletteId: command.paletteId!, id: command.id }))
+const V3_ONLY_PALETTE_IDS: readonly V3CommandId[] = ['workbench', 'calendar', 'journal', 'todos', 'knowledge', 'allNotes', 'newNote', 'addSource', 'shortcuts']
+const isV3CommandId = (id: string): id is V3CommandId => (V3_ONLY_PALETTE_IDS as readonly string[]).includes(id)
 
 const CORE_COMMAND_ICONS: Record<CoreCommandId, typeof Search> = {
   ask: MessageCircleQuestion,
@@ -78,8 +88,16 @@ const CORE_COMMAND_ICONS: Record<CoreCommandId, typeof Search> = {
   newBookSpinePane: Columns2,
   closeBookSpinePane: SquareX,
   toggleBookSpinePanes: BookOpen,
+  workbench: ClipboardCheck,
+  calendar: CalendarDays,
+  journal: NotebookPen,
+  todos: ListTodo,
+  knowledge: Library,
+  allNotes: Files,
+  newNote: FilePlus,
+  addSource: ArrowDownToLine,
+  shortcuts: Keyboard,
 }
-const CORE_COMMAND_SHORTCUT: Partial<Record<CoreCommandId, string>> = { ask: '⌘⇧A', home: '⌘⇧H', focusMode: '⌘⇧D' }
 const CORE_COMMAND_ORDER: CoreCommandId[] = ['ask', 'newChat', 'home', 'collect', 'inbox', 'searchSidebar', 'leftSidebar', 'rightSidebar', 'theme', 'settings', 'newCanvas']
 const SHORTCUT_SYMBOLS: Record<string, string> = { Mod: '⌘', Shift: '⇧', Alt: '⌥', Ctrl: '⌃', Meta: '⌘' }
 /** 快捷鍵設定的值（Mod+Alt+[）換成面板顯示的符號（⌘⌥[）。 */
@@ -130,6 +148,8 @@ export function AnywhereCommandPalette() {
     const coreIds: CoreCommandId[] = [...CORE_COMMAND_ORDER]
     if (einkPinTarget) coreIds.push(einkPinned ? 'einkUnpin' : 'einkPin')
     // Fork（almanac ALMNC-46）：開啟稍後讀清單（設定 > 電子紙）
+    // Fork（almanac ALMNC-122.6）：V3 的頁面、新增筆記、新增資料源、快捷鍵一覽（來自指令清單）
+    if (v3) coreIds.push(...V3_ONLY_PALETTE_IDS)
     if (v3) coreIds.push('readLater', 'organize')
     // Fork（almanac ALMNC-63）：開著 Markdown 筆記時才有專注模式（同 ⌘⇧D）
     if (v3 && activeFilePath?.toLowerCase().endsWith('.md')) coreIds.push('focusMode')
@@ -204,6 +224,11 @@ export function AnywhereCommandPalette() {
       case 'newCanvas': await createAndOpenCanvas(tCanvas('templates.blank')); break
       case 'livePages': if (livePagesEnabled) setLivePagesOpen(true); break
       default:
+        if (isV3CommandId(id)) {
+          const command = V3_PALETTE_COMMANDS.find(item => item.paletteId === id)
+          if (command) await runAppCommand(command.id)
+          break
+        }
         if (isBookSpineCommand(id)) {
           await sidebar.showCenterPanel()
           router.push('/core/main')
@@ -251,7 +276,8 @@ export function AnywhereCommandPalette() {
                   const bookSpineShortcut = coreId && isBookSpineCommand(coreId)
                     ? editorShortcuts.find(item => item.id === coreId)?.value
                     : undefined
-                  const shortcut = bookSpineShortcut ? shortcutSymbols(bookSpineShortcut) : coreId ? CORE_COMMAND_SHORTCUT[coreId] : undefined
+                  // Fork（almanac ALMNC-122.6）：鍵位一律來自指令清單；書背讀使用者自訂的鍵位設定
+                  const shortcut = bookSpineShortcut ? shortcutSymbols(bookSpineShortcut) : coreId && v3 ? paletteShortcut(coreId) : undefined
                   return (
                     <CommandItem key={item.id} value={item.id} onSelect={() => void run(item)}>
                       <Icon aria-hidden className="text-muted-ink" />

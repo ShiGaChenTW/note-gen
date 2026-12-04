@@ -11,6 +11,7 @@ import { ArrowUp, MessageCircleQuestion, MessagesSquare, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ShortcutKbd } from '@/components/fork/shortcut-kbd'
+import { paletteShortcut } from '@/lib/commands/app-commands'
 import emitter from '@/lib/emitter'
 import { describeAnywhereContext } from '@/lib/anywhere/context'
 import { useAnywhereStore } from '@/lib/anywhere/store'
@@ -115,7 +116,7 @@ function PanelBody() {
         </div>
         <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-faint v3:text-xs v3:text-muted-ink">
           <span>{t('hint')}</span>
-          <ShortcutKbd shortcut="⌘⇧A" />
+          <ShortcutKbd shortcut={paletteShortcut('ask') ?? ''} />
         </div>
       </div>
     </motion.div>

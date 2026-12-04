@@ -3,19 +3,22 @@ import { defaultEditorShortcuts } from '@/config/editor-shortcuts'
 import { adjacentBookSpine, matchBookSpineShortcut } from './book-spine-shortcuts'
 
 describe('book-spine shortcuts', () => {
-  it('辨識 macOS Option 產生的字元、五個預設鍵與改綁後的新鍵', () => {
+  it('辨識五個預設鍵（⌃⌘，ALMNC-122.6）與改綁後的新鍵', () => {
     // unit 專案跑在 node，沒有 KeyboardEvent；比對只看這幾個欄位
     const key = (value: string, code: string, modifiers: Partial<KeyboardEvent> = {}) =>
-      ({ key: value, code, altKey: true, shiftKey: false, metaKey: false, ctrlKey: false, ...modifiers }) as KeyboardEvent
-    const mod = /Mac/i.test(globalThis.navigator?.platform ?? '') ? { metaKey: true } : { ctrlKey: true }
-    expect(matchBookSpineShortcut(key('“', 'BracketLeft', mod), defaultEditorShortcuts)).toBe('pullNextPane')
-    expect(matchBookSpineShortcut(key('‘', 'BracketRight', mod), defaultEditorShortcuts)).toBe('pushActivePane')
-    expect(matchBookSpineShortcut(key('ˇ', 'KeyT', { shiftKey: true }), defaultEditorShortcuts)).toBe('newBookSpinePane')
-    expect(matchBookSpineShortcut(key('„', 'KeyW', { shiftKey: true }), defaultEditorShortcuts)).toBe('closeBookSpinePane')
-    expect(matchBookSpineShortcut(key('Í', 'KeyS', { shiftKey: true }), defaultEditorShortcuts)).toBe('toggleBookSpinePanes')
+      ({ key: value, code, altKey: false, shiftKey: false, metaKey: false, ctrlKey: false, ...modifiers }) as KeyboardEvent
+    const mac = /Mac/i.test(globalThis.navigator?.platform ?? '')
+    const ctrlMod = mac ? { metaKey: true, ctrlKey: true } : { ctrlKey: true }
+    expect(matchBookSpineShortcut(key('[', 'BracketLeft', ctrlMod), defaultEditorShortcuts)).toBe('pullNextPane')
+    expect(matchBookSpineShortcut(key(']', 'BracketRight', ctrlMod), defaultEditorShortcuts)).toBe('pushActivePane')
+    expect(matchBookSpineShortcut(key('t', 'KeyT', ctrlMod), defaultEditorShortcuts)).toBe('newBookSpinePane')
+    expect(matchBookSpineShortcut(key('w', 'KeyW', ctrlMod), defaultEditorShortcuts)).toBe('closeBookSpinePane')
+    expect(matchBookSpineShortcut(key('s', 'KeyS', ctrlMod), defaultEditorShortcuts)).toBe('toggleBookSpinePanes')
+    // 舊預設 ⇧⌥T 不再是書背
+    expect(matchBookSpineShortcut(key('ˇ', 'KeyT', { altKey: true, shiftKey: true }), defaultEditorShortcuts)).toBeUndefined()
     const rebound = defaultEditorShortcuts.map(shortcut => shortcut.id === 'newBookSpinePane' ? { ...shortcut, value: 'Alt+P' } : shortcut)
-    expect(matchBookSpineShortcut(key('π', 'KeyP'), rebound)).toBe('newBookSpinePane')
-    expect(matchBookSpineShortcut(key('ˇ', 'KeyT', { shiftKey: true }), rebound)).toBeUndefined()
+    expect(matchBookSpineShortcut(key('π', 'KeyP', { altKey: true }), rebound)).toBe('newBookSpinePane')
+    expect(matchBookSpineShortcut(key('t', 'KeyT', ctrlMod), rebound)).toBeUndefined()
   })
 
   it('拉推只切換相鄰窗格，到兩端停止', () => {
@@ -28,14 +31,14 @@ describe('book-spine shortcuts', () => {
 })
 
 describe('bookSpineClaimsKey', () => {
-  it('並排書背窗格時才搶走拉／推鍵，其他時候讓給日記切換', async () => {
+  it('並排書背窗格時才認得拉／推鍵（ALMNC-122.6 起改 ⌃⌘，不再和日記切換共用）', async () => {
     const { bookSpineClaimsKey, registerBookSpinesActive } = await import('./book-spine-shortcuts')
-    const mod = /Mac/i.test(globalThis.navigator?.platform ?? '') ? { metaKey: true } : { ctrlKey: true }
-    const event = { key: '“', code: 'BracketLeft', altKey: true, shiftKey: false, metaKey: false, ctrlKey: false, ...mod } as KeyboardEvent
+    const mod = /Mac/i.test(globalThis.navigator?.platform ?? '') ? { metaKey: true, ctrlKey: true } : { ctrlKey: true }
+    const event = { key: '[', code: 'BracketLeft', altKey: false, shiftKey: false, metaKey: false, ...mod } as KeyboardEvent
     expect(bookSpineClaimsKey(event)).toBe(false)
     registerBookSpinesActive(() => true)
     expect(bookSpineClaimsKey(event)).toBe(true)
-    expect(bookSpineClaimsKey({ ...event, code: 'KeyQ', key: 'œ' } as KeyboardEvent)).toBe(false)
+    expect(bookSpineClaimsKey({ ...event, code: 'KeyQ', key: 'q' } as KeyboardEvent)).toBe(false)
     registerBookSpinesActive(null)
     expect(bookSpineClaimsKey(event)).toBe(false)
   })

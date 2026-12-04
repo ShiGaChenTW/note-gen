@@ -70,6 +70,7 @@ test('減少動態效果：點標籤直接切換，底板不滑動、內容不�
 })
 
 // ⇧⌘7/8/9（清單格式）在 headless E2E 裡本來就不會觸發（未按 ⌘2 前也一樣），這裡只驗 ⌘2；切換器只攔 ⌃Tab、Esc、放開 ⌃。
+// ALMNC-122.6：V3 的 ⌘2 是「前往工作台」，不會切到第二張分頁。
 test('⌘2 不會切到第二張分頁', async ({ page }) => {
   for (const name of ['原子習慣', '番茄鐘', '卡片盒']) await openNote(page, name)
   const title = page.getByRole('textbox', { name: '標題', exact: true })

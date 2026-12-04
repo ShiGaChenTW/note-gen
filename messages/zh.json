@@ -9178,7 +9178,7 @@
       },
       "collect": {
         "title": "打开资料源",
-        "keywords": "资料源,新增资料源"
+        "keywords": "资料源,收集"
       },
       "inbox": {
         "title": "打开旧记录",
@@ -9247,6 +9247,42 @@
       "toggleBookSpinePanes": {
         "title": "切换滑动书脊",
         "keywords": "pane,spine,sliding"
+      },
+      "workbench": {
+        "title": "前往工作台",
+        "keywords": "workbench,decide,工作台,提案"
+      },
+      "calendar": {
+        "title": "前往日历",
+        "keywords": "calendar,week,日历"
+      },
+      "journal": {
+        "title": "前往日志",
+        "keywords": "journal,daily,日志"
+      },
+      "todos": {
+        "title": "前往待办事项",
+        "keywords": "todo,tasks,待办"
+      },
+      "knowledge": {
+        "title": "前往知识",
+        "keywords": "knowledge,知识"
+      },
+      "allNotes": {
+        "title": "全部笔记",
+        "keywords": "notes,all notes,全部笔记"
+      },
+      "newNote": {
+        "title": "新建笔记",
+        "keywords": "new note,新建,笔记"
+      },
+      "addSource": {
+        "title": "新增资料源",
+        "keywords": "add source,资料源"
+      },
+      "shortcuts": {
+        "title": "快捷键一览",
+        "keywords": "shortcuts,keyboard,快捷键"
       }
     },
     "chat": {
@@ -11131,6 +11167,74 @@
       "title": "入门指南",
       "description": "练习记录和整理笔记，或调整工作区、对话模型、知识库和同步方式。",
       "action": "打开指南"
+    }
+  },
+  "appCommands": {
+    "titles": {
+      "goOverview": "总览",
+      "goWorkbench": "工作台",
+      "goCalendar": "日历",
+      "goJournal": "日志",
+      "goTodos": "待办事项",
+      "goKnowledge": "知识",
+      "goAllNotes": "全部笔记",
+      "toggleWorkspace": "切换全页画面",
+      "toggleLeftSidebar": "开关左侧栏",
+      "openPalette": "命令面板",
+      "openPaletteAnywhere": "命令面板（任何焦点）",
+      "openShortcuts": "快捷键一览",
+      "openChat": "打开对话面板",
+      "focusMode": "专注模式",
+      "openSettings": "设置…",
+      "newNote": "新建笔记",
+      "addSource": "新增资料源…"
+    },
+    "listed": {
+      "back": "上一页",
+      "forward": "下一页",
+      "previousDay": "前一天的日志",
+      "nextDay": "后一天的日志",
+      "switchDocument": "切换最近打开的笔记",
+      "search": "搜索",
+      "closeTab": "关闭标签页"
+    },
+    "global": {
+      "openWindow": "显示／隐藏 almanac 窗口",
+      "screenshotRecord": "截图",
+      "quickRecordText": "快速记一笔"
+    },
+    "workbench": {
+      "move": "移动",
+      "expand": "展开",
+      "undo": "撤销",
+      "putAside": "先放着",
+      "choose": "选选项",
+      "cardActions": "卡片动作",
+      "sourceActions": "资料源动作",
+      "addSource": "新增资料源",
+      "newThread": "新对话"
+    },
+    "groups": {
+      "global": "全局（App 不在前台也有效）",
+      "navigate": "导航",
+      "command": "命令与新建",
+      "bookSpine": "书脊（打开两栏以上）",
+      "workbench": "工作台（单键，设置开启时）",
+      "editor": "编辑器"
+    },
+    "overview": {
+      "title": "快捷键一览",
+      "description": "所有快捷键按范围分组。全局、书脊与编辑器的键位可在设置的「快捷键」页修改。",
+      "unbound": "未设置",
+      "openSettings": "修改快捷键"
+    },
+    "menus": {
+      "file": "文件",
+      "edit": "编辑",
+      "view": "显示",
+      "window": "窗口",
+      "help": "帮助",
+      "closeTab": "关闭标签页"
     }
   }
 }

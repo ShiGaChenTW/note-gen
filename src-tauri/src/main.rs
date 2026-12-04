@@ -217,6 +217,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         // 注册命令处理器
         .invoke_handler(tauri::generate_handler![
+            window::set_app_menu,
             research_scope::inspect_research_root,
             research_poc::assert_research_poc_workspace,
             get_desktop_update_target,

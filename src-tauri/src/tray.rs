@@ -192,7 +192,7 @@ fn saved_screenshot_shortcut<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
                     .flatten()
             })
         })
-        .or_else(|| Some("CommandOrControl+Shift+S".to_string()))
+        .or_else(|| Some("Control+Alt+S".to_string()))
         .filter(|value| !value.is_empty())
 }
 

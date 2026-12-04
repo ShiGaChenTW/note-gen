@@ -34,8 +34,35 @@ fn forward_editor_history(window: &tauri::Window, redo: bool) {
     }
 }
 
+/// Fork（almanac ALMNC-122.6）：前端指令清單（src/lib/commands/app-commands.ts）產生的選單項目。
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppMenuItemSpec {
+    pub id: String,
+    pub label: String,
+    pub accelerator: String,
+    /// app | file | view | help
+    pub menu: String,
+    pub separator_before: bool,
+}
+
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppMenuTitles {
+    pub file: Option<String>,
+    pub edit: Option<String>,
+    pub view: Option<String>,
+    pub window: Option<String>,
+    pub help: Option<String>,
+    pub close_tab: Option<String>,
+}
+
 #[cfg(target_os = "macos")]
-pub fn setup_editor_menu(app: &AppHandle) -> tauri::Result<()> {
+fn build_app_menu(
+    app: &AppHandle,
+    items: &[AppMenuItemSpec],
+    titles: &AppMenuTitles,
+) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 
     let menu = Menu::default(app)?;
@@ -59,7 +86,7 @@ pub fn setup_editor_menu(app: &AppHandle) -> tauri::Result<()> {
     let close_tab = MenuItem::with_id(
         app,
         "close-editor-tab",
-        "Close",
+        titles.close_tab.as_deref().unwrap_or("Close"),
         true,
         Some("CommandOrControl+W"),
     )?;
@@ -97,24 +124,126 @@ pub fn setup_editor_menu(app: &AppHandle) -> tauri::Result<()> {
         }
     }
 
+    // Menu::default 在 macOS 的順序：App、File、Edit、View、Window、Help。
+    let submenus: Vec<_> = menu
+        .items()?
+        .into_iter()
+        .filter_map(|item| item.as_submenu().cloned())
+        .collect();
+    if submenus.len() < 6 {
+        return Ok(menu);
+    }
+    let [app_menu, file_menu, edit_menu, view_menu, window_menu, help_menu] = [
+        &submenus[0],
+        &submenus[1],
+        &submenus[2],
+        &submenus[3],
+        &submenus[4],
+        &submenus[5],
+    ];
+    for (submenu, title) in [
+        (file_menu, &titles.file),
+        (edit_menu, &titles.edit),
+        (view_menu, &titles.view),
+        (window_menu, &titles.window),
+        (help_menu, &titles.help),
+    ] {
+        if let Some(title) = title {
+            submenu.set_text(title)?;
+        }
+    }
+
+    let build = |spec: &AppMenuItemSpec| {
+        MenuItem::with_id(
+            app,
+            spec.id.as_str(),
+            spec.label.as_str(),
+            true,
+            Some(spec.accelerator.as_str()),
+        )
+    };
+
+    // App 選單：「關於」之後接設定
+    let mut position = 1;
+    for spec in items.iter().filter(|spec| spec.menu == "app") {
+        app_menu.insert(&PredefinedMenuItem::separator(app)?, position)?;
+        app_menu.insert(&build(spec)?, position + 1)?;
+        position += 2;
+    }
+    // 檔案、顯示：清單項目放最前面，和原本的項目之間加分隔線
+    for (submenu, name) in [(file_menu, "file"), (view_menu, "view")] {
+        let mut position = 0;
+        for spec in items.iter().filter(|spec| spec.menu == name) {
+            if spec.separator_before && position > 0 {
+                submenu.insert(&PredefinedMenuItem::separator(app)?, position)?;
+                position += 1;
+            }
+            submenu.insert(&build(spec)?, position)?;
+            position += 1;
+        }
+        if position > 0 && !submenu.items()?.is_empty() && submenu.items()?.len() > position {
+            submenu.insert(&PredefinedMenuItem::separator(app)?, position)?;
+        }
+    }
+    for spec in items.iter().filter(|spec| spec.menu == "help") {
+        help_menu.append(&build(spec)?)?;
+    }
+    Ok(menu)
+}
+
+#[cfg(target_os = "macos")]
+pub fn setup_editor_menu(app: &AppHandle) -> tauri::Result<()> {
+    let menu = build_app_menu(app, &[], &AppMenuTitles::default())?;
     app.set_menu(menu)?;
     app.on_menu_event(|app, event| {
         let id = event.id().as_ref();
+        let Some(window) = app
+            .windows()
+            .values()
+            .find(|window| window.is_focused().unwrap_or(false))
+            .cloned()
+        else {
+            return;
+        };
+        // 指令清單的項目：交回主視窗的前端，在目前焦點上重送同樣的按鍵（app-command-service.tsx）
+        if id.starts_with("app-command:") {
+            if window.label() == "main" {
+                let _ = window.emit_to("main", "app-menu-command", id.to_string());
+            }
+            return;
+        }
         if !matches!(id, "close-editor-tab" | "editor-undo" | "editor-redo") {
             return;
         }
-        if let Some(window) = app.windows().values().find(|window| window.is_focused().unwrap_or(false)) {
-            if id == "editor-undo" || id == "editor-redo" {
-                forward_editor_history(window, id == "editor-redo");
-                return;
-            }
-            if window.label() == "main" {
-                let _ = window.emit_to("main", "editor-close-tab-requested", ());
-            } else {
-                let _ = window.close();
-            }
+        if id == "editor-undo" || id == "editor-redo" {
+            forward_editor_history(&window, id == "editor-redo");
+            return;
+        }
+        if window.label() == "main" {
+            let _ = window.emit_to("main", "editor-close-tab-requested", ());
+        } else {
+            let _ = window.close();
         }
     });
+    Ok(())
+}
+
+/// Fork（almanac ALMNC-122.6）：前端依指令清單重建原生選單（V3 才有清單項目；classic 傳空清單回到預設）。
+#[tauri::command]
+pub fn set_app_menu(
+    app: AppHandle,
+    items: Vec<AppMenuItemSpec>,
+    titles: AppMenuTitles,
+) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        let menu = build_app_menu(&app, &items, &titles).map_err(|error| error.to_string())?;
+        app.set_menu(menu).map_err(|error| error.to_string())?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, items, titles);
+    }
     Ok(())
 }
 

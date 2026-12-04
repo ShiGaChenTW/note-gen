@@ -72,16 +72,23 @@ export function HomeService() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      // Fork（almanac ALMNC-122.6）：V3 改用 ⌘0（指令清單），讓出 ⇧⌘H 給編輯器的螢光標記；這裡只剩 classic。
+      if (isUiV3()) return
       if (!(event.metaKey || event.ctrlKey) || !event.shiftKey || event.altKey) return
       // 注音等輸入法下 key 可能不是 h，所以也看實體鍵位。
       if (event.code !== 'KeyH' && event.key.toLowerCase() !== 'h' && event.keyCode !== 72) return
       event.preventDefault()
       // Fork（ALMNC-22）：新介面沒有「回到工作區」按鈕，⌘⇧H 負責在全頁畫面與編輯器之間切換
-      if (isUiV3()) toggleWorkspace(ALL_OVERLAYS, () => useHomeStore.getState().show())
-      else useHomeStore.getState().toggle()
+      useHomeStore.getState().toggle()
     }
+    // V3 的 ⌘0／選單「切換全頁畫面」：在全頁畫面與編輯器之間切換
+    const onToggleWorkspace = () => { if (isUiV3()) toggleWorkspace(ALL_OVERLAYS, () => useHomeStore.getState().show()) }
     window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
+    emitter.on('toggle-workspace', onToggleWorkspace)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true)
+      emitter.off('toggle-workspace', onToggleWorkspace)
+    }
   }, [])
 
   useEffect(() => {
