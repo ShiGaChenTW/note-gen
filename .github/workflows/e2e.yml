@@ -26,9 +26,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
-      # `next build --turbopack` peaks around 20 GB RSS (measured locally, ALMNC-103); the 16 GB runner gets
-      # OOM-killed mid-build ("runner has received a shutdown signal"). turbopackMemoryLimit did not lower it,
-      # so give the runner enough swap on /mnt to get through the peak.
+      # The production build used to be `next build --turbopack`, which peaked around 20 GB RSS (ALMNC-103).
+      # ALMNC-123 switched it to webpack (~6 GB, 78 s locally). Swap is kept as a safety margin on the 16 GB runner.
       - name: Enlarge swap for next build
         run: |
           swapfile=/mnt/swapfile

@@ -1,16 +1,9 @@
 'use client'
 
-import { BotMessageSquare } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+// Fork（almanac ALMNC-123）：Next 的頁面預設匯出不能帶自訂 props（webpack 建置的型別檢查會擋）；
+// 內容移到 settings-page.tsx，手機版設定頁直接用具名匯出並傳 mobile。
+import { AiPage } from './settings-page'
 
-import { SettingType } from '../components/setting-base'
-import { AiSettings } from './ai-settings'
-
-export default function AiPage({ mobile = false }: { mobile?: boolean }) {
-  const t = useTranslations('settings.ai')
-  return (
-    <SettingType id="ai" icon={<BotMessageSquare />} title={t('title')} desc={t('desc')}>
-      <AiSettings mobile={mobile} />
-    </SettingType>
-  )
+export default function Page() {
+  return <AiPage />
 }

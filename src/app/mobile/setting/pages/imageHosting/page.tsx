@@ -1,6 +1,6 @@
 'use client';
 
-import SettingImageHosting from "@/app/core/setting/imageHosting/page";
+import { ImageHostingPage as SettingImageHosting } from "@/app/core/setting/imageHosting/settings-page";
 
 export default function ImageHostingPage() {
   return <SettingImageHosting mobile />
