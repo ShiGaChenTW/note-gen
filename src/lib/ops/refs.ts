@@ -1,5 +1,5 @@
 // Fork（almanac ALMNC-69.9）：從檔案取操作要用的編號與名稱（純函式）。
-import { parseV3Note } from '@/lib/v3-model/note'
+import { parseV3Note, writeV3NoteFields } from '@/lib/v3-model/note'
 import type { RecordInput } from './service'
 
 /** 筆記 frontmatter 的 N／M 編號；沒有或讀不懂是 undefined。 */
@@ -9,6 +9,22 @@ export function idOfContent(raw: string | null | undefined): string | undefined 
     return parseV3Note(raw).fields.id
   } catch {
     return undefined
+  }
+}
+
+/**
+ * Fork（almanac ALMNC-122.11）：current 是不是只比 expected 多了掃描補號（ALMNC-69.5，lib/v3-model/id-scan.ts）補上的 N／M 編號。
+ * 掃描對沒有編號的 V3 筆記做的就是 writeV3NoteFields(raw, { id })，所以用同一個轉換比對：原本沒有編號、補上之後剛好等於現在的內容才算。
+ * 復原時這種系統修復不算「之後的修改」，連同編號一起退回寫入前的原文。
+ */
+export function onlyNoteIdAdded(expected: string | null | undefined, current: string | null | undefined): boolean {
+  if (typeof expected !== 'string' || typeof current !== 'string' || expected === current || idOfContent(expected)) return false
+  const id = idOfContent(current)
+  if (!id) return false
+  try {
+    return writeV3NoteFields(expected, { id }) === current
+  } catch {
+    return false
   }
 }
 

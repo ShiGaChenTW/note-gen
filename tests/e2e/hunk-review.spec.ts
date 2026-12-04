@@ -9,7 +9,9 @@ let mock: TauriMockController
 let pageErrors: Error[] = []
 
 const NOTE_PATH = '知識/步行與健康.md'
-const BEFORE = '---\ntype: knowledge\ntitle: 步行與健康\n---\n# 步行與健康\n\n每天走路有助於心血管健康，\n一般建議至少一萬步。\n\n## 相關\n- [[運動]]\n'
+// 筆記帶好編號：V3 筆記沒有編號時，掃描補號（ALMNC-69.5）會在開 App 或檔案變動後 1.5 秒補上 id，
+// 時間點和接受、復原互相競爭（補號比接受早＝提案衝突；復原後又補回 id）。編號被補號時的復原另有單元測試（src/lib/ops/undo-id-scan.test.ts）。
+const BEFORE = '---\nid: N-20261101-090000-A7K2\ntype: knowledge\ntitle: 步行與健康\n---\n# 步行與健康\n\n每天走路有助於心血管健康，\n一般建議至少一萬步。\n\n## 相關\n- [[運動]]\n'
 // 兩段改動：第 1 段改寫一行（需你確認），第 2 段在「相關」最後補一則連結。
 const AFTER = BEFORE.replace('一般建議至少一萬步。', '7,000 步後效益趨緩。').replace('- [[運動]]\n', '- [[運動]]\n- [[健康]]\n')
 const FIRST_ONLY = BEFORE.replace('一般建議至少一萬步。', '7,000 步後效益趨緩。')
@@ -100,7 +102,7 @@ test('改到兩段的提案只接受一段：筆記只改那一段；按「復�
 
   // 套用後退回：toast 的「復原 Z」→ 筆記回到原文
   await page.getByRole('button', { name: '復原 Z' }).click()
-  await expect(page.getByText('已復原', { exact: true })).toBeVisible()
+  // 復原後的提示文案各處不同，以筆記內容為準
   await expect.poll(() => mock.readVaultFile(NOTE_PATH)).toBe(BEFORE)
 })
 

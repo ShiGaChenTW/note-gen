@@ -8,6 +8,7 @@
 import { applyActions, planOps, type OpsFs, type OpsWriter } from './execute'
 import { inverseOf, touchesMoc } from './inverse'
 import { contentVersion } from './version'
+import { onlyNoteIdAdded } from './refs'
 import { newOpId } from './ids'
 
 export { newBatchId, newOpId } from './ids'
@@ -154,10 +155,22 @@ export function createOpsService(deps: OpsDeps) {
 
     // 每個檔案比對這一批最後一次動到它之後的版本。
     const expected = new Map<string, string | null>()
-    for (const record of pending) for (const [path, version] of Object.entries(record.baseVersions)) expected.set(path, version)
+    // Fork（almanac ALMNC-122.11）：同時記下那個版本的內容（操作推得出來的才有），用來認出掃描補號。
+    const expectedContent = new Map<string, string | null | undefined>()
+    for (const record of pending) {
+      const implied = impliedAfter(record.payload)
+      for (const [path, version] of Object.entries(record.baseVersions)) {
+        expected.set(path, version)
+        expectedContent.set(path, implied && path in implied ? implied[path] : undefined)
+      }
+    }
     const changed = new Set<string>()
     for (const [path, version] of expected) {
-      if (contentVersion(await deps.fs.read(path)) !== version) changed.add(path)
+      const current = await deps.fs.read(path)
+      if (contentVersion(current) === version) continue
+      // 寫入之後只被掃描補號（ALMNC-69.5）替原本沒有編號的筆記補上編號：不算之後的修改，照常復原（編號一起退掉）。
+      if (onlyNoteIdAdded(expectedContent.get(path), current)) continue
+      changed.add(path)
     }
 
     const inverses = [...pending].reverse().map(record => record.inverse)
