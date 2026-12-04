@@ -1976,8 +1976,8 @@
       }
     },
     "uploadStore": {
-      "uploadConfirm": "上傳設定請確保同步版本庫為私有，否則資料將會洩露！",
-      "downloadConfirm": "下載設定將會覆蓋本機設定，並且重新啟動生效！",
+      "uploadConfirm": "上傳設定請確保同步版本庫為私有，否則資料將會洩露。",
+      "downloadConfirm": "下載設定將會覆蓋本機設定，並且重新啟動生效。",
       "uploadSuccess": "上傳成功",
       "uploadFailed": "上傳設定失敗",
       "downloadSuccess": "下載成功",
@@ -2048,7 +2048,7 @@
       },
       "listTitle": "我的記憶",
       "addMemory": "新增記憶",
-      "empty": "目前沒有記憶，新增第一則記憶吧！",
+      "empty": "目前沒有記憶",
       "emptyHint": "你可以手動新增記憶，也可以說「請記住……」「以後都……」「預設……」讓 AI 立即記住。",
       "noMatches": "找不到符合條件的記憶",
       "noMatchesHint": "請嘗試更換關鍵詞或清除篩選條件。",
@@ -3738,7 +3738,7 @@
           "desc": "從 .zip 檔案恢復應用程式資料，將覆蓋目前所有資料。",
           "button": "選擇檔案並匯入",
           "importing": "匯入中...",
-          "warning": "匯入操作將覆蓋所有目前資料，請確保已備份重要內容！"
+          "warning": "匯入操作將覆蓋所有目前資料，請確保已備份重要內容。"
         },
         "exportDialog": {
           "title": "選擇備份檔案儲存位置"
@@ -3746,11 +3746,11 @@
         "importDialog": {
           "title": "選擇要匯入的備份檔案"
         },
-        "exportSuccess": "備份匯出成功！",
+        "exportSuccess": "已匯出備份",
         "exportError": "備份匯出失敗",
-        "importSuccess": "備份匯入成功！應用程式將重新啟動以套用變更。",
+        "importSuccess": "已匯入備份，應用程式將重新啟動以套用變更。",
         "importError": "備份匯入失敗",
-        "restartConfirm": "匯入完成！要立即重新啟動應用程式以套用變更嗎？"
+        "restartConfirm": "匯入完成。要立即重新啟動應用程式以套用變更嗎？"
       }
     },
     "template": {
@@ -5359,7 +5359,7 @@
         "moveTag": "轉移標籤",
         "convertTo": "轉換為{type}",
         "copyLink": "複製連結",
-        "copied": "已複製到剪貼簿！",
+        "copied": "已複製到剪貼簿",
         "regenerateDesc": "重新產生描述",
         "viewFolder": "查看目錄",
         "viewFile": "查看原檔案",
@@ -6222,7 +6222,7 @@
       "preview": {
         "close": "關閉",
         "copy": "複製",
-        "copied": "已複製！",
+        "copied": "已複製",
         "image": "圖片預覽",
         "numberedImage": "圖片 {number}"
       },
@@ -6809,12 +6809,12 @@
     "setting": "設定",
     "files": "筆記",
     "outline": "大綱",
-    "showLeftSidebar": "顯示左側邊欄",
-    "hideLeftSidebar": "隱藏左側邊欄",
+    "showLeftSidebar": "顯示左側欄",
+    "hideLeftSidebar": "隱藏左側欄",
     "showCenterPanel": "顯示編輯器",
     "hideCenterPanel": "隱藏編輯器",
-    "showRightSidebar": "顯示右側邊欄",
-    "hideRightSidebar": "隱藏右側邊欄",
+    "showRightSidebar": "顯示右側欄",
+    "hideRightSidebar": "隱藏右側欄",
     "searchPlaceholder": "搜尋筆記、記錄或畫布...",
     "navigate": "導覽",
     "noteTags": "筆記標籤"
@@ -7024,7 +7024,7 @@
       "collapseFolder": "摺疊資料夾",
       "search": {
         "label": "搜尋檔案",
-        "placeholder": "搜尋檔案...",
+        "placeholder": "搜尋檔案…",
         "clear": "清除搜尋",
         "resultCount": "{count} 項",
         "searchingLocal": "正在搜尋本機檔案…",
@@ -7158,8 +7158,8 @@
         "viewDirectory": "查看目錄",
         "cut": "剪下",
         "copy": "複製",
-        "paste": "黏貼",
-        "rename": "重命名",
+        "paste": "貼上",
+        "rename": "重新命名",
         "deleteSyncFile": "刪除同步檔案",
         "deleteLocalFile": "刪除本機檔案",
         "deleteLocalFolder": "刪除本機資料夾",
@@ -7204,11 +7204,11 @@
         "newFolder": "新增資料夾",
         "duplicate": "建立副本",
         "uploadFile": "上傳檔案",
-        "uploadFileProgress": "正在上傳檔案...",
+        "uploadFileProgress": "正在上傳檔案…",
         "uploadFileSuccess": "檔案上傳成功",
         "uploadFileError": "檔案上傳失敗",
         "uploadFolder": "上傳資料夾",
-        "uploadFolderProgress": "正在上傳資料夾...",
+        "uploadFolderProgress": "正在上傳資料夾…",
         "uploadFolderSuccess": "資料夾上傳完成",
         "uploadFolderResult": "上傳 {uploaded} 個，失敗 {failed} 個",
         "uploadFolderError": "資料夾上傳失敗",
@@ -7224,7 +7224,7 @@
         "syncFolderDesc": "下載目前遠端資料夾下的全部檔案",
         "syncFolderSuccess": "資料夾下載完成",
         "syncFolderError": "資料夾下載失敗",
-        "syncFolderProgress": "正在下載資料夾...",
+        "syncFolderProgress": "正在下載資料夾…",
         "deleteSyncFileSuccess": "刪除成功",
         "deleteSyncFileError": "刪除失敗",
         "knowledgeBase": "知識庫",
@@ -7309,8 +7309,8 @@
       "clipboard": {
         "copied": "已複製到剪貼簿",
         "cut": "已剪下到剪貼簿",
-        "pasted": "已黏貼成功",
-        "pasteFailed": "黏貼操作失敗",
+        "pasted": "已貼上",
+        "pasteFailed": "無法貼上，請再試一次",
         "empty": "剪貼簿為空",
         "confirmOverwrite": "檔案已存在，是否覆蓋？",
         "notSupported": "不支援此操作"
@@ -8128,7 +8128,7 @@
     "splitDown": "向下拆分",
     "openInNewWindow": "在新視窗開啟",
     "moveToNewWindow": "移動到新視窗",
-    "openWindowFailed": "無法開啟獨立編輯視窗",
+    "openWindowFailed": "無法開啟獨立編輯視窗，請再試一次",
     "maximizeGroup": "最大化編輯器群組",
     "restoreGroup": "還原編輯器群組",
     "closeGroup": "關閉編輯器群組",
@@ -8145,7 +8145,7 @@
     "browserReload": "重新整理",
     "browserOpenExternal": "在系統瀏覽器中開啟",
     "browserStartTitle": "開始瀏覽",
-    "browserSearchPlaceholder": "搜尋網頁或輸入網址",
+    "browserSearchPlaceholder": "搜尋網頁或輸入網址…",
     "browserSearch": "搜尋",
     "browserSearchEngine": "搜尋引擎",
     "browserViewAll": "查看全部",
@@ -9325,7 +9325,7 @@
     "palette": {
       "title": "命令面板",
       "description": "搜尋筆記與指令",
-      "placeholder": "搜尋筆記或下指令",
+      "placeholder": "搜尋筆記或下指令…",
       "empty": "找不到符合的筆記或指令",
       "openCanvas": "開啟畫布：{title}",
       "canvasKeywords": "畫布,canvas,白板",
@@ -9343,7 +9343,7 @@
         "switchHint": "Tab 換夥伴",
         "sent": "已交給 {name}，提案好了會出現在工作台",
         "openWorkbench": "打開工作台",
-        "failed": "沒有交給 {name}"
+        "failed": "沒有交給 {name}，請再試一次"
       }
     },
     "commands": {
@@ -9372,7 +9372,7 @@
         "keywords": "資料源,收集"
       },
       "inbox": {
-        "title": "開啟舊記錄",
+        "title": "開啟未整理",
         "keywords": "舊記錄,未整理"
       },
       "searchSidebar": {
@@ -9404,7 +9404,7 @@
         "keywords": "eink,unpin,電子紙,取消釘選"
       },
       "focusMode": {
-        "title": "專注模式",
+        "title": "切換專注模式",
         "keywords": "專注,寫作,全螢幕,focus,zen"
       },
       "readLater": {
@@ -9460,7 +9460,7 @@
         "keywords": "knowledge,知識"
       },
       "allNotes": {
-        "title": "全部筆記",
+        "title": "前往全部筆記",
         "keywords": "notes,all notes,全部筆記,筆記"
       },
       "newNote": {
@@ -9472,7 +9472,7 @@
         "keywords": "add source,資料源,收集"
       },
       "shortcuts": {
-        "title": "快捷鍵一覽",
+        "title": "開啟快捷鍵一覽",
         "keywords": "shortcuts,keyboard,快捷鍵,鍵盤"
       }
     },
@@ -9484,7 +9484,7 @@
       "contextNone": "沒有開啟的筆記",
       "moveToSidebar": "移到側欄",
       "close": "收起",
-      "placeholder": "問 AI，會帶上目前的筆記或選取",
+      "placeholder": "問 AI…（會帶上目前的筆記或選取）",
       "noModel": "請先在設定裡選一個主要模型",
       "send": "送出",
       "hint": "Enter 送出，Shift+Enter 換行"
@@ -9671,10 +9671,10 @@
       "tabHint": "按 Tab 切換到「問」",
       "note": "記",
       "ask": "問",
-      "notePlaceholder": "新增資料源，或按 Tab 切到「問」",
-      "noteOnlyPlaceholder": "新增資料源",
-      "askPlaceholder": "問問題，例如「下午的空檔怎麼排」",
-      "notePlaceholderToday": "新增至今天的資料源（目前查看 {date}）",
+      "notePlaceholder": "新增資料源…（按 Tab 切到「問」）",
+      "noteOnlyPlaceholder": "新增資料源…",
+      "askPlaceholder": "問問題…（例如「下午的空檔怎麼排」）",
+      "notePlaceholderToday": "新增至今天的資料源…（目前查看 {date}）",
       "toToday": "加到今天",
       "submitNote": "新增資料源",
       "submitAsk": "問",
@@ -11397,7 +11397,7 @@
       "openPaletteAnywhere": "指令面板（任何焦點）",
       "openShortcuts": "快捷鍵一覽",
       "openChat": "打開對話面板",
-      "focusMode": "專注模式",
+      "focusMode": "切換專注模式",
       "openSettings": "設定…",
       "newNote": "新增筆記",
       "addSource": "新增資料源…"
@@ -11412,7 +11412,7 @@
       "closeTab": "關閉分頁"
     },
     "global": {
-      "openWindow": "顯示／隱藏 almanac 視窗",
+      "openWindow": "顯示／隱藏 Almanac 視窗",
       "screenshotRecord": "截圖",
       "quickRecordText": "快速記一筆"
     },

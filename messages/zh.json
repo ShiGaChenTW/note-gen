@@ -9306,7 +9306,7 @@
         "keywords": "资料源,收集"
       },
       "inbox": {
-        "title": "打开旧记录",
+        "title": "打开未整理",
         "keywords": "旧记录,未整理"
       },
       "searchSidebar": {
@@ -11346,7 +11346,7 @@
       "closeTab": "关闭标签页"
     },
     "global": {
-      "openWindow": "显示／隐藏 almanac 窗口",
+      "openWindow": "显示／隐藏 Almanac 窗口",
       "screenshotRecord": "截图",
       "quickRecordText": "快速记一笔"
     },
