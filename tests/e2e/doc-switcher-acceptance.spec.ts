@@ -248,7 +248,9 @@ for (const style of ['stack', 'folder', 'fan'] as const) {
     const line = page.getByText('卡片盒的內容。', { exact: true })
     await expect(line).toBeVisible()
     // 等切換的淡入動畫跑完再量 computed style（動畫中內容會短暫 translateX）。
-    await page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running'))
+    // 捲動驅動的動畫（例如對話區的 scroll-fade，timeline 是 ScrollTimeline）會一直是 running，只等一般時間軸的動畫。
+    // Fork（almanac ALMNC-123）：Turbopack 的 CSS 輸出把 animation-timeline 蓋掉，這類動畫以前 1ms 就跑完；webpack 輸出正確。
+    await page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running' || !(animation.timeline instanceof DocumentTimeline)))
     const offenders = await line.evaluate(el => {
       const found: string[] = []
       for (let node = el.parentElement; node && node !== document.documentElement; node = node.parentElement) {
