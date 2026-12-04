@@ -9175,8 +9175,18 @@
       "group": {
         "command": "Commands",
         "plugin": "Plugin commands",
+        "proposal": "Pending proposals",
         "canvas": "Canvases",
-        "note": "Notes"
+        "note": "Notes",
+        "handOff": "Hand off to a partner"
+      },
+      "handOff": {
+        "title": "Ask {name} for a proposal",
+        "label": "Ask {name} for a proposal: {query}",
+        "switchHint": "Tab to switch partner",
+        "sent": "Sent to {name}. The proposal will appear in the workbench",
+        "openWorkbench": "Open workbench",
+        "failed": "Could not hand off to {name}"
       }
     },
     "commands": {

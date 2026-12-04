@@ -2,7 +2,8 @@
 // 同一個輸入框同時查筆記與指令（含外掛命令）：先算每一項的分數，再依分數分組排序。
 
 // Fork（almanac ALMNC-93）：canvas＝既有畫布（「開啟畫布：<名稱>」）。
-export type PaletteKind = 'command' | 'plugin' | 'canvas' | 'note'
+// Fork（almanac ALMNC-122.7）：proposal＝工作台的待審提案（只在有查詢時列出）。
+export type PaletteKind = 'command' | 'plugin' | 'proposal' | 'canvas' | 'note'
 
 export interface PaletteItem {
   id: string
@@ -14,6 +15,8 @@ export interface PaletteItem {
   keywords?: string[]
   /** 毫秒；筆記與畫布用來在分數相同時排新的在前，空查詢時當「最近」 */
   mtime?: number
+  /** Fork（almanac ALMNC-122.7）：選中時行內展開的摘要（提案摘要）；筆記的前幾行由面板另外讀 */
+  detail?: string
 }
 
 export interface PaletteSection {
@@ -26,12 +29,16 @@ export interface PaletteOptions {
   limits?: Partial<Record<PaletteKind, number>>
 }
 
-const DEFAULT_LIMITS: Record<PaletteKind, number> = { command: 7, plugin: 6, canvas: 6, note: 8 }
+const DEFAULT_LIMITS: Record<PaletteKind, number> = { command: 7, plugin: 6, proposal: 5, canvas: 6, note: 8 }
 /** 空查詢時筆記只列最近幾則 */
 const RECENT_NOTE_LIMIT = 5
 /** 空查詢時畫布只列最近幾張 */
 const RECENT_CANVAS_LIMIT = 3
-const KIND_ORDER: PaletteKind[] = ['command', 'plugin', 'canvas', 'note']
+const KIND_ORDER: PaletteKind[] = ['command', 'plugin', 'proposal', 'canvas', 'note']
+/** Fork（almanac ALMNC-122.7）：「>」開頭只列指令（含外掛命令） */
+const COMMAND_KINDS: readonly PaletteKind[] = ['command', 'plugin']
+/** 只列指令時每個區塊最多幾項（指令清單不長，全部列出） */
+const COMMAND_MODE_LIMIT = 100
 const RECENT_LIMITS: Partial<Record<PaletteKind, number>> = { canvas: RECENT_CANVAS_LIMIT, note: RECENT_NOTE_LIMIT }
 
 function norm(value: string): string {
@@ -92,14 +99,34 @@ function byScoreThenRecency(a: { item: PaletteItem, score: number }, b: { item: 
   return a.item.title.localeCompare(b.item.title)
 }
 
-export function buildPaletteSections(items: PaletteItem[], query: string, options: PaletteOptions = {}): PaletteSection[] {
-  const limits = { ...DEFAULT_LIMITS, ...options.limits }
+/**
+ * Fork（almanac ALMNC-122.7）：拆查詢。「>」開頭＝只列指令，其餘字才是搜尋詞。
+ */
+export interface ParsedPaletteQuery {
+  mode: 'all' | 'commands'
+  text: string
+}
+
+export function parsePaletteQuery(query: string): ParsedPaletteQuery {
   const trimmed = query.trim()
+  if (trimmed.startsWith('>')) return { mode: 'commands', text: trimmed.slice(1).trim() }
+  return { mode: 'all', text: trimmed }
+}
+
+export function buildPaletteSections(items: PaletteItem[], query: string, options: PaletteOptions = {}): PaletteSection[] {
+  const { mode, text: trimmed } = parsePaletteQuery(query)
+  const commandsOnly = mode === 'commands'
+  const limits = commandsOnly
+    ? { ...DEFAULT_LIMITS, ...options.limits, command: COMMAND_MODE_LIMIT, plugin: COMMAND_MODE_LIMIT }
+    : { ...DEFAULT_LIMITS, ...options.limits }
+  const pool = commandsOnly ? items.filter(item => COMMAND_KINDS.includes(item.kind)) : items
 
   if (!trimmed) {
     const sections: PaletteSection[] = []
     for (const kind of KIND_ORDER) {
-      const own = items.filter(item => item.kind === kind)
+      // 待審提案只在有查詢時列出（空查詢維持指令＋最近）
+      if (kind === 'proposal') continue
+      const own = pool.filter(item => item.kind === kind)
       const recent = RECENT_LIMITS[kind]
       const picked = recent !== undefined
         ? [...own].sort((a, b) => (b.mtime ?? 0) - (a.mtime ?? 0)).slice(0, recent)
@@ -110,7 +137,7 @@ export function buildPaletteSections(items: PaletteItem[], query: string, option
   }
 
   const grouped = new Map<PaletteKind, Array<{ item: PaletteItem, score: number }>>()
-  for (const item of items) {
+  for (const item of pool) {
     const score = scorePaletteItem(item, trimmed)
     if (score <= 0) continue
     const list = grouped.get(item.kind) ?? []
@@ -124,9 +151,53 @@ export function buildPaletteSections(items: PaletteItem[], query: string, option
       const ranked = grouped.get(kind)!.sort(byScoreThenRecency)
       return { kind, top: ranked[0].score, items: ranked.slice(0, limits[kind]).map(entry => entry.item) }
     })
-  // 最相符的區塊排最前；同分時維持 指令 > 外掛 > 畫布 > 筆記
+  // 最相符的區塊排最前；同分時維持 指令 > 外掛 > 待審提案 > 畫布 > 筆記
   sections.sort((a, b) => b.top - a.top || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
   return sections.map(({ kind, items: picked }) => ({ kind, items: picked }))
+}
+
+/**
+ * Fork（almanac ALMNC-122.7）：最後一列「交給夥伴」要送出的文字；只列指令（>）或空查詢時沒有這一列。
+ */
+export function handOffText(query: string): string | null {
+  const { mode, text } = parsePaletteQuery(query)
+  return mode === 'all' && text ? text : null
+}
+
+/** 交給哪位夥伴：記住的那位還在（且啟用）就用他，否則用清單第一位（指揮官排最前）。 */
+export function pickPartner<T extends { id: string }>(partners: readonly T[], preferredId: string | null): T | null {
+  return partners.find(partner => partner.id === preferredId) ?? partners[0] ?? null
+}
+
+/** 鍵盤切換夥伴：step=1 下一位、-1 上一位，頭尾相接。回傳新的夥伴 id；沒有夥伴回傳 null。 */
+export function cyclePartner(partners: readonly { id: string }[], currentId: string | null, step: 1 | -1): string | null {
+  if (partners.length === 0) return null
+  const at = partners.findIndex(partner => partner.id === currentId)
+  const from = at < 0 ? 0 : at
+  return partners[(from + step + partners.length) % partners.length]!.id
+}
+
+const PREVIEW_LINE_CHARS = 120
+
+/**
+ * Fork（almanac ALMNC-122.7）：選中筆記時行內展開的前幾行。去掉 frontmatter、空行、和標題相同的第一個標題列，
+ * 標題井號與清單記號拿掉，每行最多 120 字。
+ */
+export function notePreviewLines(content: string, title: string, maxLines = 3): string[] {
+  let body = content.replace(/^\uFEFF/, '')
+  if (body.startsWith('---\n') || body.startsWith('---\r\n')) {
+    const end = body.search(/\r?\n---\s*(?:\r?\n|$)/)
+    if (end >= 0) body = body.slice(end).replace(/^\r?\n---\s*/, '')
+  }
+  const lines: string[] = []
+  for (const raw of body.split(/\r?\n/)) {
+    const line = raw.trim().replace(/^#{1,6}\s+/, '').replace(/^(?:[-*+]\s+(?:\[[ xX]\]\s+)?|>\s*)/, '').trim()
+    if (!line) continue
+    if (lines.length === 0 && /^#{1,6}\s/.test(raw.trim()) && line === title) continue
+    lines.push(line.length > PREVIEW_LINE_CHARS ? `${Array.from(line).slice(0, PREVIEW_LINE_CHARS).join('')}…` : line)
+    if (lines.length >= maxLines) break
+  }
+  return lines
 }
 
 /** 把筆記路徑轉成面板用的標題與資料夾 */

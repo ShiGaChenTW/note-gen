@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { buildPaletteSections, noteTitleParts, scorePaletteItem, type PaletteItem } from './palette-search'
+import {
+  buildPaletteSections, cyclePartner, handOffText, notePreviewLines, noteTitleParts, parsePaletteQuery, pickPartner, scorePaletteItem, type PaletteItem,
+} from './palette-search'
 
 const cmd = (id: string, title: string, extra: Partial<PaletteItem> = {}): PaletteItem => ({ id, kind: 'command', title, ...extra })
 const note = (path: string, mtime = 0, extra: Partial<PaletteItem> = {}): PaletteItem => ({ id: `note:${path}`, kind: 'note', title: noteTitleParts(path).title, subtitle: noteTitleParts(path).folder, mtime, ...extra })
@@ -93,5 +95,82 @@ describe('noteTitleParts', () => {
     expect(noteTitleParts('a/b/c.md')).toEqual({ title: 'c', folder: 'a/b' })
     expect(noteTitleParts('root.md')).toEqual({ title: 'root', folder: '' })
     expect(noteTitleParts('.hidden')).toEqual({ title: '.hidden', folder: '' })
+  })
+})
+
+// Fork（almanac ALMNC-122.7）：待審提案分組、「>」只列指令、交給夥伴、行內摘要
+describe('palette proposals, command mode and hand-off (ALMNC-122.7)', () => {
+  const proposal = (key: string, title: string, at: number, extra: Partial<PaletteItem> = {}): PaletteItem => ({ id: `proposal:${key}`, kind: 'proposal', title, mtime: at, ...extra })
+  const items = [
+    cmd('c1', '開啟設定'),
+    cmd('c2', '新增筆記', { keywords: ['預算'] }),
+    plugin('p1', '預算匯出'),
+    proposal('a', '預算複盤', 5, { detail: 'Mia 建議新增一篇知識筆記' }),
+    proposal('b', '旅行清單', 9),
+    note('專案/預算表.md', 100),
+  ]
+
+  it('lists matching proposals in their own group only when there is a query', () => {
+    expect(buildPaletteSections(items, '').map(s => s.kind)).not.toContain('proposal')
+    const sections = buildPaletteSections(items, '預算')
+    const group = sections.find(s => s.kind === 'proposal')
+    expect(group?.items.map(i => i.id)).toEqual(['proposal:a'])
+  })
+
+  it('matches proposals by their summary keywords too', () => {
+    const withKeywords = [proposal('k', '旅行清單', 1, { keywords: ['京都'] })]
+    expect(buildPaletteSections(withKeywords, '京都')[0].items.map(i => i.id)).toEqual(['proposal:k'])
+  })
+
+  it('parses the > prefix as commands only', () => {
+    expect(parsePaletteQuery('  > 設定 ')).toEqual({ mode: 'commands', text: '設定' })
+    expect(parsePaletteQuery('預算')).toEqual({ mode: 'all', text: '預算' })
+    expect(parsePaletteQuery('a > b')).toEqual({ mode: 'all', text: 'a > b' })
+  })
+
+  it('lists only commands and plugin commands after >', () => {
+    const kinds = buildPaletteSections(items, '>預算').map(s => s.kind)
+    expect(kinds.sort()).toEqual(['command', 'plugin'])
+    const all = buildPaletteSections(items, '>')
+    expect(all.map(s => s.kind)).toEqual(['command', 'plugin'])
+    expect(all[0].items).toHaveLength(2)
+  })
+
+  it('lists every command after a bare > instead of the first seven', () => {
+    const many = Array.from({ length: 12 }, (_, i) => cmd(`c${i}`, `指令 ${i}`))
+    expect(buildPaletteSections(many, '')[0].items).toHaveLength(7)
+    expect(buildPaletteSections(many, '>')[0].items).toHaveLength(12)
+  })
+
+  it('offers the hand-off row only for a non-command query', () => {
+    expect(handOffText('  幫我整理京都行程 ')).toBe('幫我整理京都行程')
+    expect(handOffText('   ')).toBeNull()
+    expect(handOffText('> 設定')).toBeNull()
+  })
+
+  it('keeps the remembered partner and falls back to the first one', () => {
+    const partners = [{ id: 'mia' }, { id: 'leo' }, { id: 'nora' }]
+    expect(pickPartner(partners, 'leo')?.id).toBe('leo')
+    expect(pickPartner(partners, 'gone')?.id).toBe('mia')
+    expect(pickPartner(partners, null)?.id).toBe('mia')
+    expect(pickPartner([], 'leo')).toBeNull()
+  })
+
+  it('cycles partners in both directions and wraps around', () => {
+    const partners = [{ id: 'mia' }, { id: 'leo' }, { id: 'nora' }]
+    expect(cyclePartner(partners, 'mia', 1)).toBe('leo')
+    expect(cyclePartner(partners, 'nora', 1)).toBe('mia')
+    expect(cyclePartner(partners, 'mia', -1)).toBe('nora')
+    expect(cyclePartner(partners, 'gone', 1)).toBe('leo')
+    expect(cyclePartner([], 'mia', 1)).toBeNull()
+  })
+
+  it('takes the first lines of a note without frontmatter, blanks or the title heading', () => {
+    const content = '---\ntags: [a]\n---\n\n# 預算表\n\n- [ ] 第一項\n> 引言\n## 小節\n第四行'
+    expect(notePreviewLines(content, '預算表')).toEqual(['第一項', '引言', '小節'])
+    expect(notePreviewLines('# 別的標題\n內文', '預算表', 5)).toEqual(['別的標題', '內文'])
+    expect(notePreviewLines('', '空')).toEqual([])
+    const long = 'あ'.repeat(130)
+    expect(notePreviewLines(long, 'x')[0]).toHaveLength(121)
   })
 })

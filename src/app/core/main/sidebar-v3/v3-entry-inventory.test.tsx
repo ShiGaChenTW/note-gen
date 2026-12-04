@@ -44,11 +44,15 @@ vi.mock('../editor/markdown/outline', () => ({
   Outline: () => null,
 }))
 
+// ALMNC-122.7：命令面板的「待審提案」讀工作台投影；測試裡用固定的提案卡（預設沒有）
+const reviewMock = vi.hoisted(() => ({ cards: [] as import('@/lib/workbench/cards').WorkbenchCard[] }))
+
 vi.mock('@/lib/workbench/use-workbench', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/workbench/use-workbench')>()
   return {
     ...actual,
     useWorkbenchCount: () => 0,
+    useReviewData: () => ({ all: reviewMock.cards, visible: reviewMock.cards, aside: [], now: 0 }),
   }
 })
 
@@ -101,6 +105,12 @@ const { KnowledgePage } = await import('../knowledge/knowledge-page')
  */
 function stripShortcutSuffix(label: string): string {
   return label.replace(/\s*[⌘⇧⌥⌃][A-Z0-9⌘⇧⌥⌃+\[\]\\/,\s]*$/u, '').trim()
+}
+
+/** ALMNC-122.7：有查詢時最後一列「交給夥伴」不是固定指令，比對指令清單時另外檢查。 */
+const HAND_OFF_PREFIX = `${V3_ENTRY_INVENTORY.commandPaletteHandOff[0]}：`
+function paletteCommandLabels(): string[] {
+  return getAccessibleLabels('option', undefined, stripShortcutSuffix).filter(label => !label.startsWith(HAND_OFF_PREFIX))
 }
 
 /**
@@ -265,7 +275,9 @@ describe('V3 entry inventory', () => {
         label.includes(query),
       )
       await screen.findAllByRole('option')
-      const filteredActual = getAccessibleLabels('option', undefined, stripShortcutSuffix)
+      // ALMNC-122.7：每個查詢的最後一列都是「交給夥伴」（預設指揮官）
+      expect(await screen.findByRole('option', { name: `${HAND_OFF_PREFIX}${query}` })).toBeInTheDocument()
+      const filteredActual = paletteCommandLabels()
 
       expect(filteredActual).toHaveLength(filteredExpected.length)
       expect(new Set(filteredActual)).toEqual(new Set(filteredExpected))
@@ -279,6 +291,50 @@ describe('V3 entry inventory', () => {
     expect(seen).toEqual(new Set(V3_ENTRY_INVENTORY.commandPalette))
   })
 
+  it('命令面板的「交給夥伴」可用 Tab／⇧Tab 換夥伴，「>」開頭只列指令（ALMNC-122.7）', async () => {
+    useAnywhereStore.setState({ paletteOpen: true })
+    const { user } = renderV3(<AnywhereCommandPalette />)
+    const input = await screen.findByRole('combobox')
+    await user.type(input, '京都行程')
+    expect(await screen.findByRole('option', { name: '交給 Mia · 指揮官 產生提案：京都行程' })).toBeInTheDocument()
+    await user.keyboard('{Tab}')
+    expect(await screen.findByRole('option', { name: '交給 Leo · 秘書 產生提案：京都行程' })).toBeInTheDocument()
+    expect(input).toHaveFocus()
+    await user.keyboard('{Shift>}{Tab}{/Shift}{Shift>}{Tab}{/Shift}')
+    expect(await screen.findByRole('option', { name: '交給 Nora · 研究員 產生提案：京都行程' })).toBeInTheDocument()
+
+    await user.clear(input)
+    await user.type(input, '>開啟')
+    expect(screen.queryByRole('group', { name: '交給夥伴' })).not.toBeInTheDocument()
+    expect(paletteCommandLabels().every(label => V3_ENTRY_INVENTORY.commandPalette.includes(label as never))).toBe(true)
+    expect(paletteCommandLabels().length).toBeGreaterThan(0)
+  })
+
+  it('命令面板有查詢時列出待審提案，選中行內展開摘要，選了打開工作台那張提案（ALMNC-122.7）', async () => {
+    const card = {
+      key: 'collect:e2e:1', kind: 'proposal', group: 'proposal', label: 'note', verb: 'add',
+      title: '京都楓葉筆記', summary: 'Mia 建議新增一篇知識筆記', by: 'Mia', at: 1, actions: [],
+    } as const satisfies import('@/lib/workbench/cards').WorkbenchCard
+    reviewMock.cards = [card]
+    try {
+      useAnywhereStore.setState({ paletteOpen: true })
+      const { user } = renderV3(<AnywhereCommandPalette />)
+      const input = await screen.findByRole('combobox')
+      expect(screen.queryByRole('group', { name: '待審提案' })).not.toBeInTheDocument()
+      await user.type(input, '楓葉')
+      const group = await screen.findByRole('group', { name: '待審提案' })
+      const option = within(group).getByRole('option', { name: /京都楓葉筆記/ })
+      expect(option).toHaveAccessibleDescription('Mia 建議新增一篇知識筆記')
+      await user.keyboard('{Enter}')
+      expect(useDecideStore.getState().visible).toBe(true)
+      expect(useWorkbenchStore.getState()).toMatchObject({ tab: 'review', cursor: card.key, expanded: card.key })
+    } finally {
+      reviewMock.cards = []
+      useDecideStore.getState().hide()
+      useWorkbenchStore.setState({ cursor: null, expanded: null })
+    }
+  })
+
   it('即時頁面指令預設隱藏，開啟實驗旗標後可從命令面板打開', async () => {
     useAnywhereStore.setState({ paletteOpen: true })
     const { user } = renderV3(<AnywhereCommandPalette />)
@@ -288,7 +344,7 @@ describe('V3 entry inventory', () => {
     const [name] = V3_ENTRY_INVENTORY.experimentalCommandPalette
     try {
       act(() => useSettingStore.setState({ almanacLivePagesV1: true }))
-      expect(getAccessibleLabels('option')).toEqual([name])
+      expect(paletteCommandLabels()).toEqual([name])
       await user.click(screen.getByRole('option', { name }))
       expect(await screen.findByRole('dialog', { name })).toBeInTheDocument()
     } finally {
