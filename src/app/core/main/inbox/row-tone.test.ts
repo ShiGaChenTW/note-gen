@@ -34,9 +34,14 @@ describe('recordRowTone', () => {
       const [r, g, b, a] = /rgba\(([^)]*)\)/.exec(value)![1].split(',').map(Number)
       return [r, g, b, a]
     }
+    // Fork（almanac ALMNC-122.10）：色值拆成原始層 --raw-* 與語意層；找定義 --bg 的語意區塊，再把 var(--raw-*) 換成原始色值
     for (const block of [':root:where([data-ui="v3"]) {', '.dark:where([data-ui="v3"]) {']) {
-      const body = theme.slice(theme.indexOf(block), theme.indexOf('}', theme.indexOf(block)))
-      const token = (name: string) => new RegExp(`--${name}:\\s*([^;]+);`).exec(body)![1].trim()
+      const body = theme.split(block).slice(1).map(rest => rest.slice(0, rest.indexOf('}'))).find(text => /--bg:/.test(text))!
+      const raw = (value: string) => {
+        const ref = /^var\((--raw-[\w-]+)\)$/.exec(value)
+        return ref ? new RegExp(`${ref[1]}:\\s*([^;]+);`).exec(theme)![1].trim() : value
+      }
+      const token = (name: string) => raw(new RegExp(`--${name}:\\s*([^;]+);`).exec(body)![1].trim())
       const bg = rgb(token('bg'))
       const distance = (name: string) => {
         const [r, g, b, a] = rgb(token(name))
