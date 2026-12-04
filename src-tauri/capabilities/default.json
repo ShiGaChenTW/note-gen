@@ -6,7 +6,8 @@
     "main",
     "screenshot",
     "pdf-print-*",
-    "editor-*"
+    "editor-*",
+    "proposal-*"
   ],
   "permissions": [
     "core:default",

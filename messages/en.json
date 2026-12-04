@@ -10197,6 +10197,15 @@
     "listLabel": "Things waiting for you",
     "more": "+{count} more",
     "onDesk": "On desk",
+    "window": {
+      "open": "Open in new window",
+      "openFailed": "Couldn't open a new window",
+      "missing": "This proposal's data is missing. Reopen it from the workbench.",
+      "working": "Working…",
+      "gone": "This proposal was already handled or is no longer on the workbench.",
+      "failed": "Didn't finish: {message}",
+      "close": "Close window"
+    },
     "by": "Suggested by {name}",
     "age": {
       "now": "just now",

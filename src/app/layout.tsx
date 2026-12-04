@@ -20,6 +20,8 @@ import { UiModeSync } from '@/components/fork/ui-mode'
 import { UI_MODE_BOOT_SCRIPT } from '@/lib/fork-ui'
 // Fork（almanac ALMNC-72）：撤回成立領域提案時的詢問（全 App 一個）。
 import { DomainUndoAskHost } from '@/components/ops/domain-undo-dialog'
+// Fork（almanac ALMNC-122.12）：同步推送佇列只在主視窗啟動。
+import { isMainWindow } from '@/lib/window-role'
 
 const WikiRelatedFiles = dynamic(() => import("@/components/wiki/wiki-related-files"))
 
@@ -29,7 +31,7 @@ function AppRuntime({ children }: { children: React.ReactNode }) {
     setRelatedFiles(current => current === relatedFiles ? null : current)
   }, [relatedFiles])
   useEffect(() => {
-    if (['/editor-window', '/quick-record', '/print', '/screenshot'].some(path => window.location.pathname.startsWith(path))) return
+    if (!isMainWindow() || ['/editor-window', '/proposal-window', '/quick-record', '/print', '/screenshot'].some(path => window.location.pathname.startsWith(path))) return
     getSyncPushQueue()
     emitter.on('wiki-show-related-files', setRelatedFiles)
     return () => { emitter.off('wiki-show-related-files', setRelatedFiles) }
