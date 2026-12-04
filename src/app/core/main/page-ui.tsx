@@ -53,8 +53,11 @@ export function PageSurface({ label, children, className, onDismiss }: {
         event.stopPropagation()
         onDismiss()
       })}
+      // Fork（almanac ALMNC-122.2）：外框不捲動，只有各頁自己的內容區捲。用 overflow-clip 而不是 overflow-hidden：
+      // hidden 仍是捲動容器，焦點移動或 scrollIntoView 會把它捲走（頁首跟著不見）；clip 完全不能捲。
+      data-page-surface
       className={cn(
-        'absolute top-(--page-top) right-(--page-right) bottom-(--page-bottom) left-(--page-left) z-30 flex flex-col overflow-hidden rounded-(--page-radius) bg-card',
+        'absolute top-(--page-top) right-(--page-right) bottom-(--page-bottom) left-(--page-left) z-30 flex flex-col overflow-clip rounded-(--page-radius) bg-card',
         className,
       )}
     >

@@ -196,8 +196,8 @@ function Detail({ row, commanderName, onDesk }: { row: SourceListRow, commanderN
   const inJudgement = row.status === 'wait'
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-testid="source-detail">
-      <div className="flex flex-wrap items-center gap-2.5 border-b border-line-soft px-8 py-3.5 text-xs text-muted-ink max-md:px-4">
+    <div className="flex min-h-0 flex-1 flex-col" data-testid="source-detail">
+      <div className="flex shrink-0 flex-wrap items-center gap-2.5 border-b border-line-soft px-8 py-3.5 text-xs text-muted-ink max-md:px-4">
         <button type="button" aria-label={t('back')} onClick={() => selectRow(null)} className="grid size-7 cursor-pointer place-items-center rounded-(--r-kbd) hover:bg-hover md:hidden"><ArrowLeft className="size-4" aria-hidden /></button>
         <span className="font-semibold text-ink">{t(`kind.${row.kind}`)}</span>
         <StatusTag status={row.status} />
@@ -210,35 +210,38 @@ function Detail({ row, commanderName, onDesk }: { row: SourceListRow, commanderN
         ))}
         {editable && <button type="button" data-source-action="edit" className={BTN} onClick={() => setEditing(true)}>{t('edit')}<ButtonKbd>E</ButtonKbd></button>}
       </div>
-      <article className="mx-auto w-full max-w-ui-reading px-8 py-6 max-md:px-4">
-        <h2 className="text-xl leading-7 font-semibold tracking-tight break-words text-ink">{row.title}</h2>
-        <div className="mt-1 flex flex-wrap gap-3 text-ui-compact text-muted-ink">
-          {row.from && <span className="truncate">{row.from}</span>}
-          <span className="tabular-nums">{new Date(row.at).toLocaleString()}</span>
-        </div>
-        {row.status === 'ing' && <p className="mt-4 rounded-(--r) bg-hover px-3 py-2 text-ui-compact text-muted-ink">{t('analysing', { name: commanderName })}</p>}
-        {row.status === 'todo' && sourceId && <p className="mt-4 rounded-(--r) bg-hover px-3 py-2 text-ui-compact text-muted-ink">{t('queued', { name: commanderName })}</p>}
-        {inJudgement && (
-          <section className="mt-4 rounded-(--r-md) border border-line px-4 py-3" data-testid="source-judgement">
-            <div className="flex items-baseline gap-2 text-ui-compact"><b className="font-semibold text-ink">{t('judgement')}</b><span className="text-xs text-faint">{t('judgementHint')}</span></div>
-            <p className="mt-1.5 text-sm text-muted-ink" data-testid="judgement-line">
-              {row.captureFailed ? t('captureFailedHint') : row.judgement ? <b className="font-medium text-ink">{row.judgement}</b> : t('noJudgement')}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {actions.map(action => (
-                <button key={action.key} type="button" data-source-action={action.key} className={cn(BTN, action.primary && BTN_PRIMARY)} onClick={action.run}>{action.label}{action.kbd && <ButtonKbd>{action.kbd}</ButtonKbd>}</button>
-              ))}
-            </div>
-          </section>
-        )}
-        <div className="mt-5 text-sm leading-7 whitespace-pre-wrap break-words text-note-ink">{row.content}</div>
-        {(row.status === 'done' || row.status === 'no') && (
-          <p className="mt-6 flex items-center gap-1.5 text-xs text-faint"><Lock className="size-3.5" aria-hidden />{t('locked', { name: commanderName })}</p>
-        )}
-        {row.status === 'done' && row.outputs > 0 && (
-          <p className="mt-4 text-ui-compact text-muted-ink"><b className="mr-2 font-semibold text-ink">{t('outputsTitle')}</b>{t('outputs', { count: row.outputs })}</p>
-        )}
-      </article>
+      {/* Fork（almanac ALMNC-122.2）：動作列固定在上方，只有內文捲動。 */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <article className="mx-auto w-full max-w-ui-reading px-8 py-6 max-md:px-4">
+          <h2 className="text-xl leading-7 font-semibold tracking-tight break-words text-ink">{row.title}</h2>
+          <div className="mt-1 flex flex-wrap gap-3 text-ui-compact text-muted-ink">
+            {row.from && <span className="truncate">{row.from}</span>}
+            <span className="tabular-nums">{new Date(row.at).toLocaleString()}</span>
+          </div>
+          {row.status === 'ing' && <p className="mt-4 rounded-(--r) bg-hover px-3 py-2 text-ui-compact text-muted-ink">{t('analysing', { name: commanderName })}</p>}
+          {row.status === 'todo' && sourceId && <p className="mt-4 rounded-(--r) bg-hover px-3 py-2 text-ui-compact text-muted-ink">{t('queued', { name: commanderName })}</p>}
+          {inJudgement && (
+            <section className="mt-4 rounded-(--r-md) border border-line px-4 py-3" data-testid="source-judgement">
+              <div className="flex items-baseline gap-2 text-ui-compact"><b className="font-semibold text-ink">{t('judgement')}</b><span className="text-xs text-faint">{t('judgementHint')}</span></div>
+              <p className="mt-1.5 text-sm text-muted-ink" data-testid="judgement-line">
+                {row.captureFailed ? t('captureFailedHint') : row.judgement ? <b className="font-medium text-ink">{row.judgement}</b> : t('noJudgement')}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {actions.map(action => (
+                  <button key={action.key} type="button" data-source-action={action.key} className={cn(BTN, action.primary && BTN_PRIMARY)} onClick={action.run}>{action.label}{action.kbd && <ButtonKbd>{action.kbd}</ButtonKbd>}</button>
+                ))}
+              </div>
+            </section>
+          )}
+          <div className="mt-5 text-sm leading-7 whitespace-pre-wrap break-words text-note-ink">{row.content}</div>
+          {(row.status === 'done' || row.status === 'no') && (
+            <p className="mt-6 flex items-center gap-1.5 text-xs text-faint"><Lock className="size-3.5" aria-hidden />{t('locked', { name: commanderName })}</p>
+          )}
+          {row.status === 'done' && row.outputs > 0 && (
+            <p className="mt-4 text-ui-compact text-muted-ink"><b className="mr-2 font-semibold text-ink">{t('outputsTitle')}</b>{t('outputs', { count: row.outputs })}</p>
+          )}
+        </article>
+      </div>
     </div>
   )
 }

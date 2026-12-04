@@ -42,7 +42,7 @@ export function KnowledgePage() {
     <PageSurface label={title} onDismiss={hide} className="bg-bg text-ink">
       <PageHeader title={title} subtitle={t('knowledgePage.subtitle')} onBack={hide} actions={<NewDomainButton />} />
       {/* data-left-sidebar：在這裡開筆記時沿用「從左側欄開檔就收起覆蓋層」的規則 */}
-      <div className="flex min-h-0 flex-1 overflow-hidden" data-left-sidebar>
+      <div className="flex min-h-0 flex-1 overflow-clip" data-left-sidebar>
         <nav className="w-60 shrink-0 overflow-y-auto border-r border-line-soft" aria-label={t('knowledgePage.tree')}>
           {state === 'ready' && <DomainList tree={tree} onOpen={openDomain} selectedId={showUnassigned ? null : domainId} />}
           <div className="border-t border-line-soft p-2">

@@ -561,7 +561,8 @@ export default function RootLayout({
         <TitleBar minimal={showSetup} />
         {!showSetup && <UnifiedRecordDialog />}
         {!showSetup && <DesktopRecordControls />}
-        <main inert={showSetup} aria-hidden={showSetup} className={`flex flex-1 flex-col overflow-hidden w-full ${v3MacFrame ? 'h-screen mt-0' : 'h-[calc(100vh-36px)] mt-9'}`}>
+        {/* Fork（almanac ALMNC-122.2）：App 外框用 overflow-clip，焦點或 scrollIntoView 不會把整個畫面（頂列、狀態列）捲走。 */}
+        <main inert={showSetup} aria-hidden={showSetup} className={`flex flex-1 flex-col overflow-clip w-full ${v3MacFrame ? 'h-screen mt-0' : 'h-[calc(100vh-36px)] mt-9'}`}>
           {children}
         </main>
         {!showSetup && <SettingsDialog />}
