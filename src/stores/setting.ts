@@ -167,6 +167,10 @@ interface SettingState {
   workbenchSingleKeys: boolean
   setWorkbenchSingleKeys: (enabled: boolean) => Promise<void>
 
+  /** Fork（almanac ALMNC-109）：A2UI 即時頁面實驗開關，只在這台裝置生效。 */
+  almanacLivePagesA2uiV1: boolean
+  setAlmanacLivePagesA2uiV1: (enabled: boolean) => Promise<void>
+
   developerMode: boolean
   setDeveloperMode: (enabled: boolean) => Promise<void>
 
@@ -1114,6 +1118,14 @@ const useSettingStore = create<SettingState>((set, get) => ({
     set({ workbenchSingleKeys })
     const store = await Store.load('store.json')
     await store.set('workbenchSingleKeys', workbenchSingleKeys)
+    await store.save()
+  },
+
+  almanacLivePagesA2uiV1: false,
+  setAlmanacLivePagesA2uiV1: async (almanacLivePagesA2uiV1) => {
+    set({ almanacLivePagesA2uiV1 })
+    const store = await Store.load('store.json')
+    await store.set('almanacLivePagesA2uiV1', almanacLivePagesA2uiV1)
     await store.save()
   },
 

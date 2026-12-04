@@ -19,7 +19,12 @@ const nextConfig: NextConfig = {
     silenceDeprecations: ['legacy-js-api'],
   },
   reactStrictMode: false,
-  turbopack: {},
+  turbopack: {
+    // Fork（almanac ALMNC-109）：@a2ui/agent 入口 import 'fs'，瀏覽器端改用空模組（見 fs-browser-stub.ts）。
+    resolveAlias: {
+      fs: { browser: './src/lib/live-pages-a2ui/fs-browser-stub.ts' },
+    },
+  },
   devIndicators: false,
 };
 

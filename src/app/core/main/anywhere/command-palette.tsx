@@ -4,6 +4,7 @@
 // 外觀沿用 ui/command.tsx 在 v3 下的 Dialog 樣式（560px、距頂 16vh、輸入列 48px、清單 320px）；
 // 搜尋合併與排序在 src/lib/anywhere/palette-search.ts（純函式、有單元測試），這裡只負責取資料與執行。
 // Fork（almanac ALMNC-93）：加「新增畫布」指令與「開啟畫布：<名稱>」（空查詢列最近 3 張），不經過整理頁就能開畫布。
+// Fork（almanac ALMNC-109）：A2UI 即時頁面實驗開關打開時，多一個「即時頁面 A2UI（實驗）」；對話框由 LivePagesA2uiHost 掛載。
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -11,7 +12,7 @@ import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 import {
   FileText, FolderInput, Inbox, House, MessageSquarePlus, MessageCircleQuestion, Moon, PanelLeft, PanelRight, Search, Settings, Shapes, TabletSmartphone, BookmarkPlus, Focus,
-  ArrowLeftToLine, ArrowRightToLine, Columns2, SquareX, BookOpen,
+  ArrowLeftToLine, ArrowRightToLine, Columns2, SquareX, BookOpen, LayoutDashboard,
 } from 'lucide-react'
 import {
   Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut,
@@ -43,9 +44,13 @@ import { createAndOpenCanvas, openCanvas } from '../canvas/open-canvas'
 import useEditorShortcutStore from '@/stores/editor-shortcut'
 import { BOOK_SPINE_COMMANDS, runBookSpineCommand, type BookSpineCommand } from '@/stores/book-spine'
 import { formatShortcutForDisplay } from '@/lib/editor-shortcut-utils'
+import useSettingStore from '@/stores/setting'
+import { useLivePagesA2uiSupported } from '@/lib/live-pages-a2ui/availability'
+import { useLivePagesA2uiStore } from '@/lib/live-pages-a2ui/store'
 
 type CoreCommandId = 'ask' | 'newChat' | 'home' | 'collect' | 'inbox' | 'searchSidebar' | 'leftSidebar' | 'rightSidebar' | 'theme' | 'settings'
   | 'einkPin' | 'einkUnpin' | 'readLater' | 'focusMode' | 'newCanvas' | BookSpineCommand
+  | 'livePagesA2ui'
 
 const CORE_COMMAND_ICONS: Record<CoreCommandId, typeof Search> = {
   ask: MessageCircleQuestion,
@@ -69,6 +74,8 @@ const CORE_COMMAND_ICONS: Record<CoreCommandId, typeof Search> = {
   newBookSpinePane: Columns2,
   closeBookSpinePane: SquareX,
   toggleBookSpinePanes: BookOpen,
+  // Fork（almanac ALMNC-109）
+  livePagesA2ui: LayoutDashboard,
 }
 const CORE_COMMAND_SHORTCUT: Partial<Record<CoreCommandId, string>> = { ask: '⌘⇧A', home: '⌘⇧H', focusMode: '⌘⇧D' }
 const CORE_COMMAND_ORDER: CoreCommandId[] = ['ask', 'newChat', 'home', 'collect', 'inbox', 'searchSidebar', 'leftSidebar', 'rightSidebar', 'theme', 'settings', 'newCanvas']
@@ -102,6 +109,9 @@ export function AnywhereCommandPalette() {
   const einkPinTarget = v3 && activeFilePath && !isRecordTabPath(activeFilePath) && !isCanvasTabPath(activeFilePath) ? activeFilePath : null
   const einkPinned = useEinkStore(state => Boolean(einkPinTarget) && isPinned(state.pins, einkPinTarget!))
   useEffect(() => { if (v3 && open) void useEinkStore.getState().init() }, [v3, open])
+  const livePagesA2uiSupported = useLivePagesA2uiSupported()
+  const livePagesA2uiFlag = useSettingStore(state => state.almanacLivePagesA2uiV1)
+  const livePagesA2uiEnabled = livePagesA2uiSupported && livePagesA2uiFlag === true
 
   useEffect(() => subscribePluginCommands(() => setPluginCommands(getPluginCommands())), [])
   useEffect(() => { if (open) setQuery('') }, [open])
@@ -120,6 +130,7 @@ export function AnywhereCommandPalette() {
     if (v3 && activeFilePath?.toLowerCase().endsWith('.md')) coreIds.push('focusMode')
     // Fork（almanac ALMNC-101）：V3 滑動書背窗格的五個快捷動作
     if (v3) coreIds.push(...BOOK_SPINE_COMMANDS)
+    if (livePagesA2uiEnabled) coreIds.push('livePagesA2ui')
     const core: PaletteItem[] = coreIds.map(id => ({
       id: `${CORE_PREFIX}${id}`,
       kind: 'command',
@@ -155,7 +166,7 @@ export function AnywhereCommandPalette() {
       mtime: project.updatedAt,
     }))
     return [...core, ...plugins, ...canvasItems, ...noteItems]
-  }, [notes, pluginCommands, canvases, t, einkPinTarget, einkPinned, v3, activeFilePath])
+  }, [notes, pluginCommands, canvases, t, einkPinTarget, einkPinned, v3, activeFilePath, livePagesA2uiEnabled])
 
   const sections = useMemo(() => buildPaletteSections(items, query), [items, query])
   const byId = useMemo(() => new Map(pluginCommands.map(command => [`${PLUGIN_PREFIX}${command.id}`, command])), [pluginCommands])
@@ -183,6 +194,7 @@ export function AnywhereCommandPalette() {
       case 'readLater': useSettingsDialogStore.getState().openSettings('eink'); break
       case 'focusMode': useEditorFocusStore.getState().toggleFocusMode(); break
       case 'newCanvas': await createAndOpenCanvas(tCanvas('templates.blank')); break
+      case 'livePagesA2ui': useLivePagesA2uiStore.getState().setOpen(true); break
       default:
         if (isBookSpineCommand(id)) {
           await sidebar.showCenterPanel()

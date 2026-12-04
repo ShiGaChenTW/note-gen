@@ -9045,6 +9045,10 @@
       "toggleBookSpinePanes": {
         "title": "切换滑动书脊",
         "keywords": "pane,spine,sliding"
+      },
+      "livePagesA2ui": {
+        "title": "即时页面 A2UI（实验）",
+        "keywords": "a2ui,live page,即時頁面,即时页面,实验"
       }
     },
     "chat": {
@@ -10756,6 +10760,43 @@
       "title": "入门指南",
       "description": "练习记录和整理笔记，或调整工作区、对话模型、知识库和同步方式。",
       "action": "打开指南"
+    }
+  },
+  "livePagesA2ui": {
+    "title": "即时页面 A2UI（实验）",
+    "setting": "在命令面板启用 A2UI 版即时页面，和 OpenUI 版对照试用。",
+    "intro": "输入需求让 AI 生成 A2UI 页面，或粘贴 A2UI JSONL 预览。页面只读笔记库，不会改动任何笔记。",
+    "instruction": "页面需求",
+    "generate": "生成",
+    "cancel": "停止",
+    "source": "A2UI 页面文件（JSONL）",
+    "example": "载入示例",
+    "preview": "预览",
+    "pageName": "页面名称",
+    "save": "保存新页面",
+    "saved": "已保存 {name}",
+    "savedPages": "已保存的页面",
+    "choosePage": "选择页面",
+    "open": "打开页面",
+    "close": "关闭",
+    "noModel": "请先设置主要模型，或粘贴 A2UI JSONL 手动预览。",
+    "generating": "正在生成页面…",
+    "querying": "正在查询笔记库…",
+    "generationError": "页面生成失败：{detail}",
+    "vaultError": "无法访问页面。请确认笔记库可读写，且名称有效、未被使用。",
+    "invalidPage": "页面不合规格（{reason}）：{detail}",
+    "sourceError": "查不到 {path}：{detail}",
+    "answered": "已记录选择：{choice}（只存在这个页面）",
+    "usage": "输入 {input}／输出 {output} tokens",
+    "modelOutput": "模型输出（A2UI Express）",
+    "renderError": "界面绘制失败，请检查页面文件。",
+    "errors": {
+      "empty": "没有内容",
+      "tooLarge": "页面太大",
+      "invalidJson": "有一行不是 JSON",
+      "invalidStructure": "消息结构不对",
+      "invalidMessages": "组件或属性不在组件目录里",
+      "invalidDataSource": "数据来源声明不对"
     }
   }
 }

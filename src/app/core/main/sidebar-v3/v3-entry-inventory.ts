@@ -13,6 +13,8 @@ export const V3_ENTRY_INVENTORY = {
   /** 領域頁裡的操作按鈕（DomainActions，研究圖需開實驗開關）。 */
   domainActions: ['研究圖'],
   quickMenu: ['新增資料源', '新增對話', '新增畫布'],
+  /** 開了 A2UI 即時頁面實驗開關才出現在命令面板（ALMNC-109）。 */
+  experimentalCommandPaletteA2ui: ['即時頁面 A2UI（實驗）'],
   commandPalette: [
     '問 AI（隨處對話）',
     '開始新對話',

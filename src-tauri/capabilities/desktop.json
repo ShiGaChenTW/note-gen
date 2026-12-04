@@ -46,6 +46,14 @@
         { "url": "ms-settings:notifications" },
         { "url": "ms-settings:privacy-microphone" }
       ]
+    },
+    {
+      "identifier": "fs:scope",
+      "allow": [
+        { "path": "**/.notegen" },
+        { "path": "**/.notegen/live-pages-a2ui" },
+        { "path": "**/.notegen/live-pages-a2ui/*.a2ui.jsonl" }
+      ]
     }
   ]
 }

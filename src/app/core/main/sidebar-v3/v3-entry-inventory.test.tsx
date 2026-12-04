@@ -85,6 +85,7 @@ const { DomainActions } = await import('../research-map/domain-actions')
 const { SidebarV3 } = await import('./sidebar-v3')
 const { KnowledgeScreen } = await import('./knowledge-screen')
 const { AnywhereCommandPalette } = await import('../anywhere/command-palette')
+const { LivePagesA2uiHost } = await import('../live-pages-a2ui/live-pages-a2ui-host')
 
 /**
  * Strip trailing shortcut badges (e.g. `⌘⇧A`, `⌘⇧H`) from an option's
@@ -238,5 +239,27 @@ describe('V3 entry inventory', () => {
         name: (accessibleName) => stripShortcutSuffix(accessibleName) === '新增畫布',
       }),
     ).toBeInTheDocument()
+  })
+
+  it('A2UI 即時頁面指令預設隱藏，開啟實驗旗標後可從命令面板打開（ALMNC-109）', async () => {
+    useAnywhereStore.setState({ paletteOpen: true })
+    const { user } = renderV3(
+      <>
+        <AnywhereCommandPalette />
+        <LivePagesA2uiHost />
+      </>,
+    )
+    await user.type(screen.getByRole('combobox'), 'A2UI')
+    const [name] = V3_ENTRY_INVENTORY.experimentalCommandPaletteA2ui
+    expect(screen.queryByRole('option', { name })).not.toBeInTheDocument()
+
+    try {
+      act(() => useSettingStore.setState({ almanacLivePagesA2uiV1: true }))
+      expect(getAccessibleLabels('option')).toEqual([name])
+      await user.click(screen.getByRole('option', { name }))
+      expect(await screen.findByRole('dialog', { name })).toBeInTheDocument()
+    } finally {
+      act(() => useSettingStore.setState({ almanacLivePagesA2uiV1: false }))
+    }
   })
 })

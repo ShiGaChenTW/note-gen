@@ -9045,6 +9045,10 @@
       "toggleBookSpinePanes": {
         "title": "Toggle sliding book spines",
         "keywords": "pane,spine,sliding,stacked"
+      },
+      "livePagesA2ui": {
+        "title": "Live page A2UI (experimental)",
+        "keywords": "a2ui,live page,即時頁面,即时页面,experimental"
       }
     },
     "chat": {
@@ -10756,6 +10760,43 @@
       "title": "Getting started",
       "description": "Practice capturing and organizing notes, or adjust your workspace, chat model, knowledge base, and sync settings.",
       "action": "Open guide"
+    }
+  },
+  "livePagesA2ui": {
+    "title": "Live page A2UI (experimental)",
+    "setting": "Enable the A2UI live page in the command palette, to compare with the OpenUI version.",
+    "intro": "Describe a page for AI to generate as A2UI, or paste A2UI JSONL to preview it. Pages only read your vault and never change notes.",
+    "instruction": "Page request",
+    "generate": "Generate",
+    "cancel": "Stop",
+    "source": "A2UI page file (JSONL)",
+    "example": "Load example",
+    "preview": "Preview",
+    "pageName": "Page name",
+    "save": "Save new page",
+    "saved": "Saved {name}",
+    "savedPages": "Saved pages",
+    "choosePage": "Choose a page",
+    "open": "Open page",
+    "close": "Close",
+    "noModel": "Set a primary model first, or paste A2UI JSONL to preview manually.",
+    "generating": "Generating page…",
+    "querying": "Querying vault…",
+    "generationError": "Page generation failed: {detail}",
+    "vaultError": "Couldn't access the page. Check that the vault is writable and the name is valid and unused.",
+    "invalidPage": "Invalid page ({reason}): {detail}",
+    "sourceError": "Couldn't load {path}: {detail}",
+    "answered": "Recorded choice: {choice} (kept in this page only)",
+    "usage": "{input} input / {output} output tokens",
+    "modelOutput": "Model output (A2UI Express)",
+    "renderError": "The page couldn't be drawn. Check the page file.",
+    "errors": {
+      "empty": "empty",
+      "tooLarge": "page too large",
+      "invalidJson": "a line is not JSON",
+      "invalidStructure": "wrong message structure",
+      "invalidMessages": "component or property not in the catalog",
+      "invalidDataSource": "invalid data source"
     }
   }
 }

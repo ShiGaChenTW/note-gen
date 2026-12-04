@@ -9111,6 +9111,10 @@
       "toggleBookSpinePanes": {
         "title": "切換滑動書背",
         "keywords": "pane,spine,sliding"
+      },
+      "livePagesA2ui": {
+        "title": "即時頁面 A2UI（實驗）",
+        "keywords": "a2ui,live page,即時頁面,即时页面,實驗"
       }
     },
     "chat": {
@@ -10822,6 +10826,43 @@
       "title": "入門指南",
       "description": "練習記錄和整理筆記，或調整工作區、對話模型、知識庫和同步方式。",
       "action": "開啟指南"
+    }
+  },
+  "livePagesA2ui": {
+    "title": "即時頁面 A2UI（實驗）",
+    "setting": "在命令面板啟用 A2UI 版即時頁面，和 OpenUI 版對照試用。",
+    "intro": "輸入需求讓 AI 產生 A2UI 頁面，或貼上 A2UI JSONL 預覽。頁面只讀筆記庫，不會改動任何筆記。",
+    "instruction": "頁面需求",
+    "generate": "產生",
+    "cancel": "停止",
+    "source": "A2UI 頁面檔（JSONL）",
+    "example": "載入範例",
+    "preview": "預覽",
+    "pageName": "頁面名稱",
+    "save": "儲存新頁面",
+    "saved": "已儲存 {name}",
+    "savedPages": "已儲存的頁面",
+    "choosePage": "選擇頁面",
+    "open": "開啟頁面",
+    "close": "關閉",
+    "noModel": "請先設定主要模型，或貼上 A2UI JSONL 手動預覽。",
+    "generating": "正在產生頁面…",
+    "querying": "正在查詢筆記庫…",
+    "generationError": "頁面產生失敗：{detail}",
+    "vaultError": "無法存取頁面。請確認筆記庫可讀寫，且名稱有效、未被使用。",
+    "invalidPage": "頁面不合規格（{reason}）：{detail}",
+    "sourceError": "查不到 {path}：{detail}",
+    "answered": "已記錄選擇：{choice}（只存在這個頁面）",
+    "usage": "輸入 {input}／輸出 {output} tokens",
+    "modelOutput": "模型輸出（A2UI Express）",
+    "renderError": "畫面繪製失敗，請檢查頁面檔。",
+    "errors": {
+      "empty": "沒有內容",
+      "tooLarge": "頁面太大",
+      "invalidJson": "有一行不是 JSON",
+      "invalidStructure": "訊息結構不對",
+      "invalidMessages": "元件或屬性不在元件目錄裡",
+      "invalidDataSource": "資料來源宣告不對"
     }
   }
 }

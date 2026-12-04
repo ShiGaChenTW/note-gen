@@ -19,6 +19,7 @@ import { useToast } from '@/hooks/use-toast'
 import { openDeveloperTools, supportsNativeDeveloperTools } from '@/lib/developer-tools'
 import useSettingStore from '@/stores/setting'
 import { ResearchMapSetting } from './research-map-setting'
+import { LivePagesA2uiSetting } from './live-pages-a2ui-setting'
 import { ConfigFileActions } from './config-file-actions'
 import { Code2, Gauge, MonitorCog, Network } from 'lucide-react'
 import { SettingSection } from '../components/setting-base'
@@ -150,6 +151,8 @@ export function AdvancedSettings({ showConfigFileActions = true }: { showConfigF
           </Item>
 
           <ResearchMapSetting />
+          {/* Fork（almanac ALMNC-109）：A2UI 即時頁面實驗開關 */}
+          <LivePagesA2uiSetting />
 
           {developerMode ? (
             <div className="flex flex-col gap-2">

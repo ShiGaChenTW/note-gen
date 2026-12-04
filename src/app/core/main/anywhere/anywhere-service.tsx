@@ -11,6 +11,7 @@ import { useAnywhereStore } from '@/lib/anywhere/store'
 import { isAnywhereChatShortcut, isCommandPaletteShortcut, isEditorTarget, isPaletteShortcut } from '@/lib/anywhere/context'
 import { AnywhereCommandPalette } from './command-palette'
 import { AnywhereChatPanel } from './chat-panel'
+import { LivePagesA2uiHost } from '../live-pages-a2ui/live-pages-a2ui-host'
 
 export function AnywhereService() {
   const isUiV3 = useUiV3()
@@ -54,6 +55,8 @@ export function AnywhereService() {
     <>
       <AnywhereCommandPalette />
       <AnywhereChatPanel />
+      {/* Fork（almanac ALMNC-109）：A2UI 即時頁面（實驗旗標） */}
+      <LivePagesA2uiHost />
     </>
   )
 }
