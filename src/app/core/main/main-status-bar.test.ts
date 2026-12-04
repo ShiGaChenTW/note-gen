@@ -26,6 +26,8 @@ vi.mock('@tauri-apps/plugin-store', () => ({ Store: { load: async () => ({ get: 
 vi.mock('./file/file-footer', () => ({ FileFooter: () => 'workspace' }))
 vi.mock('./chat/chat-footer', () => ({ ChatFooter: () => 'model and writing assistant' }))
 vi.mock('./unified-sync-status', () => ({ UnifiedSyncStatus: () => 'sync' }))
+// Fork（almanac ALMNC-122.9）：V3 狀態列多了背景作業項目。
+vi.mock('./background-ops-status', () => ({ BackgroundOpsStatus: () => 'background ops' }))
 vi.mock('./today/today-status-item', () => ({ TodayStatusItem: () => 'today' }))
 vi.mock('./daily/daily-calendar', () => ({ DailyNavStatusItem: () => 'date' }))
 vi.mock('@/components/plugins/plugin-embedded-views', () => ({
@@ -112,7 +114,7 @@ it('hides editor controls only while the Today page is loaded and visible in v3'
   act(() => useHomeStore.setState({ loaded: true }))
   expect(host.textContent).not.toContain('copy editor text')
   expect(host.textContent).not.toContain('editor stats')
-  for (const label of ['workspace', 'sync', 'model and writing assistant', 'date', 'global plugins']) {
+  for (const label of ['workspace', 'sync', 'background ops', 'model and writing assistant', 'date', 'global plugins']) {
     expect(host.textContent).toContain(label)
   }
   // Fork（almanac ALMNC-56.7，P05）：V3 的狀態列不放「需處理」。

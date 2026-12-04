@@ -8011,7 +8011,31 @@
     "redo": "重做"
   },
   "statusBar": {
-    "settingsErrorHint": "{reason}。点击前往设置。"
+    "settingsErrorHint": "{reason}。点击前往设置。",
+    "backgroundOps": {
+      "title": "后台作业",
+      "empty": "目前没有后台作业。",
+      "failedCount": "{count} 项后台作业失败",
+      "syncing": "同步中",
+      "partnerRunning": "伙伴进行中",
+      "rssRunning": "RSS 抓取中",
+      "running": "进行中",
+      "progress": "{done} / {total}",
+      "lastSuccess": "最后成功 {time}",
+      "failedAt": "失败于 {time}",
+      "retrying": "重试中…",
+      "retry": "重试",
+      "retryLabel": "重试{name}",
+      "openSettings": "前往设置",
+      "openSettingsLabel": "前往{name}的设置",
+      "dismiss": "忽略",
+      "dismissLabel": "忽略{name}的失败",
+      "kinds": {
+        "sync": "同步",
+        "rss": "RSS 抓取",
+        "partner": "伙伴生成提案"
+      }
+    }
   },
   "syncOverview": {
     "selfHostedConflict": {
