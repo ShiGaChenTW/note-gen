@@ -122,7 +122,8 @@ test('⌘K 最後一列交給夥伴：Tab 換夥伴，夥伴產生的提案出�
   const sent = page.getByText('已交給 Nora · 研究員，提案好了會出現在工作台')
   await expect(sent).toBeVisible()
   await expect.poll(() => prompts.join('\n')).toContain('幫我整理京都行程')
-  await page.getByRole('button', { name: '打開工作台' }).click()
+  // 夥伴開始工作後可能再疊一則 toast 擋住這顆按鈕（sonner 疊放，滑鼠移上去才展開），直接觸發按鈕的 click。
+  await page.getByRole('button', { name: '打開工作台' }).dispatchEvent('click')
 
   const workbench = page.getByRole('region', { name: '工作台' })
   await expect(workbench).toBeVisible()
