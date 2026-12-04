@@ -8011,7 +8011,31 @@
     "redo": "Redo"
   },
   "statusBar": {
-    "settingsErrorHint": "{reason}. Click to open settings."
+    "settingsErrorHint": "{reason}. Click to open settings.",
+    "backgroundOps": {
+      "title": "Background tasks",
+      "empty": "No background tasks right now.",
+      "failedCount": "{count, plural, one {# background task failed} other {# background tasks failed}}",
+      "syncing": "Syncing",
+      "partnerRunning": "Partners working",
+      "rssRunning": "Fetching RSS",
+      "running": "In progress",
+      "progress": "{done} / {total}",
+      "lastSuccess": "Last succeeded {time}",
+      "failedAt": "Failed at {time}",
+      "retrying": "Retrying…",
+      "retry": "Retry",
+      "retryLabel": "Retry {name}",
+      "openSettings": "Open settings",
+      "openSettingsLabel": "Open settings for {name}",
+      "dismiss": "Dismiss",
+      "dismissLabel": "Dismiss {name} failure",
+      "kinds": {
+        "sync": "Sync",
+        "rss": "RSS fetch",
+        "partner": "Partner proposals"
+      }
+    }
   },
   "syncOverview": {
     "selfHostedConflict": {

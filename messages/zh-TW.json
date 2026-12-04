@@ -8077,7 +8077,31 @@
     "redo": "重做"
   },
   "statusBar": {
-    "settingsErrorHint": "{reason}。點一下前往設定。"
+    "settingsErrorHint": "{reason}。點一下前往設定。",
+    "backgroundOps": {
+      "title": "背景作業",
+      "empty": "目前沒有背景作業。",
+      "failedCount": "{count} 項背景作業失敗",
+      "syncing": "同步中",
+      "partnerRunning": "夥伴進行中",
+      "rssRunning": "RSS 抓取中",
+      "running": "進行中",
+      "progress": "{done} / {total}",
+      "lastSuccess": "最後成功 {time}",
+      "failedAt": "失敗於 {time}",
+      "retrying": "重試中…",
+      "retry": "重試",
+      "retryLabel": "重試{name}",
+      "openSettings": "前往設定",
+      "openSettingsLabel": "前往{name}的設定",
+      "dismiss": "略過",
+      "dismissLabel": "略過{name}的失敗",
+      "kinds": {
+        "sync": "同步",
+        "rss": "RSS 抓取",
+        "partner": "夥伴產生提案"
+      }
+    }
   },
   "syncOverview": {
     "selfHostedConflict": {

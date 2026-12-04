@@ -10,6 +10,7 @@ import { UnifiedSyncStatus } from './unified-sync-status'
 import { StatusBarItem, StatusBarSpacer, useStatusBarOrder } from './status-bar-order'
 import { TodayStatusItem } from './today/today-status-item'
 import { DailyNavStatusItem } from './daily/daily-calendar'
+import { BackgroundOpsStatus } from './background-ops-status'
 import { useUiV3 } from '@/lib/fork-ui'
 import { cn } from '@/lib/utils'
 
@@ -30,6 +31,8 @@ export function MainStatusBar({ workspaceCovered = false, className, style }: { 
       {settingsReady && primaryBackupMethod !== 'local' && (
         <StatusBarItem id="system:sync" rank={0}><UnifiedSyncStatus /></StatusBarItem>
       )}
+      {/* Fork（almanac ALMNC-122.9）：V3 背景作業（同步、RSS、夥伴產生提案）；失敗紅色常駐，點開是作業清單。 */}
+      {isV3 && <StatusBarItem id="fork:background-ops" rank={5}><BackgroundOpsStatus /></StatusBarItem>}
       <StatusBarItem id="system:workspace" rank={10}>
         <FileFooter />
       </StatusBarItem>

@@ -47,6 +47,7 @@ import { useSelfHostedConflictStore } from '@/stores/self-hosted-conflicts'
 import type { SelfHostedNoteConflictSummary } from '@/lib/self-hosted-sync/conflicts'
 import { prepareActiveEditorDeactivationDurably, editorPathsReferToSameFile, workspaceRootsReferToSameLocation } from '@/lib/editor-deactivation'
 import { getCurrentWorkspaceRoot } from '@/lib/self-hosted-sync/workspaces'
+import { setBackgroundOpRetry, useBackgroundOpsStore } from '@/stores/background-ops'
 
 type SyncType = 'markdown' | AutoDataSyncDomain
 const ENGINE_REVISION_CONFLICT = 'SELF_HOSTED_REVISION_CONFLICT'
@@ -217,9 +218,11 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
         ? { label: t('selfHostedStatus.viewStatus'), onClick: () => setOpen(true) }
         : { label: t('retry'), onClick: () => void retryAction.current() },
     }
+    // Fork（almanac ALMNC-122.9）：V3 的同步失敗寫進背景作業清單（狀態列紅色常駐到重試成功或略過），不再跳一閃即逝的 toast。
+    if (isV3) return
     if (failureToast.current) failureToast.current.update(options)
     else failureToast.current = toast(options)
-  }, [t, p, method])
+  }, [t, p, method, isV3])
 
   useEffect(() => subscribeAutoDataSyncState(setDataState), [])
   useEffect(() => { void restorePlatformSwitchRecovery() }, [])
@@ -330,6 +333,8 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
     if (retryingRef.current || syncInProgress || (method === 'selfHosted' && useSyncStore.getState().selfHostedSyncRunning)) return
     retryingRef.current = true
     setRetrying(true)
+    // Fork（almanac ALMNC-122.9）：同步面板的重試也算使用者重試，這次成功就清掉背景作業清單裡的失敗。
+    if (isV3) useBackgroundOpsStore.getState().markRetry('sync')
     lastEngineErrors.current = ''
     notifiedErrors.current.clear()
     setErrorMessages([])
@@ -403,9 +408,55 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
       retryingRef.current = false
       setRetrying(false)
     }
-  }, [availability.refresh, method, workspacePath, notifyFailure, t, mobile, onNavigate, router, syncInProgress])
+  }, [availability.refresh, method, workspacePath, notifyFailure, t, mobile, onNavigate, router, syncInProgress, isV3])
 
   useEffect(() => { retryAction.current = retrySync }, [retrySync])
+
+  // Fork（almanac ALMNC-122.9）：同步回報到背景作業。失敗訊息照抄這裡的錯誤清單；進行中＝同步中或重試中；
+  // 結束時沒有失敗就記成功（使用者從清單按過重試時，這次成功才清掉失敗）。重試沿用這裡的 retrySync。
+  const syncOpRunning = useRef(false)
+  const syncBusy = syncInProgress || retrying
+  useEffect(() => {
+    if (!isV3 || !errorMessages.length) return
+    useBackgroundOpsStore.getState().fail('sync', errorMessages.join('\n'))
+  }, [isV3, errorMessages])
+  useEffect(() => {
+    if (!isV3) return
+    const ops = useBackgroundOpsStore.getState()
+    if (syncBusy) {
+      syncOpRunning.current = true
+      ops.start('sync')
+    } else if (syncOpRunning.current) {
+      syncOpRunning.current = false
+      if (notifiedErrors.current.size) ops.idle('sync')
+      else ops.succeed('sync')
+    }
+  }, [isV3, syncBusy])
+  useEffect(() => {
+    if (!isV3) return
+    return setBackgroundOpRetry('sync', async () => {
+      // 自架模式的 V3 同步（almanac 領域）另有排程：重試時也排一輪。
+      if (useSettingStore.getState().primaryBackupMethod === 'selfHosted') {
+        const { getSelfHostedAlmanacSyncError, scheduleSelfHostedAlmanacSync } = await import('@/lib/almanac-sync/runtime')
+        if (getSelfHostedAlmanacSyncError()) scheduleSelfHostedAlmanacSync('manual-retry', 0)
+      }
+      await retryAction.current()
+    })
+  }, [isV3])
+  useEffect(() => {
+    if (!isV3 || method !== 'selfHosted') return
+    // 自架模式的 V3 同步一輪結束（成功或失敗）都會發這個事件；失敗原因只記在 runtime，這裡轉成背景作業。
+    const onAlmanacSync = () => {
+      void import('@/lib/almanac-sync/runtime').then(({ getSelfHostedAlmanacSyncError }) => {
+        const error = getSelfHostedAlmanacSyncError()
+        const ops = useBackgroundOpsStore.getState()
+        if (error) ops.fail('sync', error)
+        else if (ops.ops.sync?.retrying) ops.succeed('sync')
+      }).catch(() => undefined)
+    }
+    emitter.on('almanac-sync-state-changed', onAlmanacSync)
+    return () => emitter.off('almanac-sync-state-changed', onAlmanacSync)
+  }, [isV3, method])
   useEffect(() => () => { failureToast.current?.dismiss() }, [])
 
   useEffect(() => {

@@ -92,6 +92,15 @@ export interface RefreshOptions {
   ids?: readonly string[]
   /** 只抓到期的（排程用）。 */
   onlyDue?: boolean
+  /** Fork（almanac ALMNC-122.9）：一輪抓取的開始、進度與結果（背景作業清單用）。 */
+  observer?: RssRoundObserver
+}
+
+/** Fork（almanac ALMNC-122.9）：觀察一輪抓取（有訂閱要抓才會呼叫）。 */
+export interface RssRoundObserver {
+  start?: (total: number) => void
+  progress?: (done: number, total: number) => void
+  end?: (results: readonly RefreshResult[]) => void
 }
 
 /** 依序抓多個訂閱。 */
@@ -102,7 +111,13 @@ export async function refreshFeeds(deps: RssDeps, options: RefreshOptions = {}):
     return options.onlyDue ? isDue(feed, now) : !feed.paused
   })
   const results: RefreshResult[] = []
-  for (const feed of targets) results.push(await refreshFeed(feed.id, deps))
+  const observer = targets.length ? options.observer : undefined
+  observer?.start?.(targets.length)
+  for (const feed of targets) {
+    results.push(await refreshFeed(feed.id, deps))
+    observer?.progress?.(results.length, targets.length)
+  }
+  observer?.end?.(results)
   return results
 }
 
@@ -125,11 +140,12 @@ export interface RssScheduler {
 /** 檢查到期的間隔；真正的抓取間隔是 6 小時（RSS_REFRESH_INTERVAL_MS），電腦睡眠醒來後最多晚這麼久補上。 */
 export const RSS_CHECK_INTERVAL_MS = 15 * 60 * 1000
 
-export function createRssScheduler(deps: RssDeps & SchedulerTimers, options: { checkEvery?: number, interval?: number } = {}): RssScheduler {
+export function createRssScheduler(deps: RssDeps & SchedulerTimers, options: { checkEvery?: number, interval?: number, observer?: RssRoundObserver } = {}): RssScheduler {
   let timer: unknown
   let started = false
   let chain: Promise<unknown> = Promise.resolve()
   const interval = options.interval ?? RSS_REFRESH_INTERVAL_MS
+  const observer = options.observer
 
   function enqueue<T>(task: () => Promise<T>): Promise<T> {
     const run = chain.then(task, task)
@@ -140,7 +156,7 @@ export function createRssScheduler(deps: RssDeps & SchedulerTimers, options: { c
   const tick = () => enqueue(async () => {
     const now = deps.now()
     const due = deps.getFeeds().filter(feed => isDue(feed, now, interval)).map(feed => feed.id)
-    return due.length ? refreshFeeds(deps, { ids: due }) : []
+    return due.length ? refreshFeeds(deps, { ids: due, observer }) : []
   }).catch(error => console.warn('[rss] scheduled refresh failed:', error))
 
   return {
@@ -148,7 +164,7 @@ export function createRssScheduler(deps: RssDeps & SchedulerTimers, options: { c
       if (started) return Promise.resolve([])
       started = true
       timer = deps.setInterval(() => void tick(), options.checkEvery ?? RSS_CHECK_INTERVAL_MS)
-      return enqueue(() => refreshFeeds(deps))
+      return enqueue(() => refreshFeeds(deps, { observer }))
     },
     stop() {
       if (timer !== undefined) deps.clearInterval(timer)
@@ -156,7 +172,7 @@ export function createRssScheduler(deps: RssDeps & SchedulerTimers, options: { c
       started = false
     },
     refreshNow(ids) {
-      return enqueue(() => refreshFeeds(deps, ids ? { ids } : {}))
+      return enqueue(() => refreshFeeds(deps, ids ? { ids, observer } : { observer }))
     },
     ingest(feedId, parsed) {
       return enqueue(() => recording(feedId, deps, () => applyParsedFeed(feedId, parsed, deps)))

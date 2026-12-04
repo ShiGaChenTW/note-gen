@@ -208,6 +208,24 @@ describe('排程', () => {
     expect(max).toBe(1)
   })
 
+  // Fork（almanac ALMNC-122.9）：背景作業清單靠 observer 知道一輪的開始、進度與失敗。
+  it('observer：回報一輪的開始、每個訂閱的進度與結果；沒有要抓的就不回報', async () => {
+    const h = harness([feed1(), { ...createFeed({ id: 'f2', url: 'https://g.example/feed', now: T0 }) }], { [URL1]: rss(numbered(1)) })
+    const events: string[] = []
+    const scheduler = createRssScheduler(h.deps, {
+      observer: {
+        start: total => events.push(`start ${total}`),
+        progress: (done, total) => events.push(`${done}/${total}`),
+        end: results => events.push(`end ${results.filter(result => !result.ok).map(result => result.feedId).join(',')}`),
+      },
+    })
+    await scheduler.start()
+    expect(events).toEqual(['start 2', '1/2', '2/2', 'end f2'])
+    events.length = 0
+    await scheduler.refreshNow(['missing'])
+    expect(events).toEqual([])
+  })
+
   it('refreshFeeds onlyDue：只抓到期的', async () => {
     const h = harness([feed1({ lastFetchedAt: T0 - H })], { [URL1]: rss(numbered(1)) })
     expect(await refreshFeeds(h.deps, { onlyDue: true })).toEqual([])

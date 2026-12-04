@@ -4,7 +4,8 @@
 import { create } from 'zustand'
 import { decodeFeedBytes, rssSourceInputs } from './rss'
 import { createFeed, normalizeFeedUrl, parseStoredFeeds, type RssFeed } from './rss-feeds'
-import { createRssScheduler, resolveFeed, RssFetchError, type RefreshResult, type RssDeps, type RssScheduler } from './rss-scheduler'
+import { createRssScheduler, resolveFeed, RssFetchError, type RefreshResult, type RssDeps, type RssRoundObserver, type RssScheduler } from './rss-scheduler'
+import { setBackgroundOpRetry, useBackgroundOpsStore } from '@/stores/background-ops'
 import { DuplicateFeedError } from './rss-errors'
 
 const KEY = 'almanacRssFeeds'
@@ -190,6 +191,28 @@ function defaultDeps(): RssDeps {
   }
 }
 
+/** Fork（almanac ALMNC-122.9）：一輪 RSS 抓取寫進背景作業；有訂閱抓不到就記成失敗，重試只重抓失敗的那幾個。 */
+function backgroundOpsObserver(): RssRoundObserver {
+  return {
+    start: total => useBackgroundOpsStore.getState().start('rss', { done: 0, total }),
+    progress: (done, total) => useBackgroundOpsStore.getState().progress('rss', { done, total }),
+    end: results => {
+      const failed = results.filter(result => !result.ok)
+      const ops = useBackgroundOpsStore.getState()
+      if (!failed.length) return ops.succeed('rss')
+      const feeds = useRssStore.getState().feeds
+      const ids = failed.map(result => result.feedId)
+      const message = failed.map(result => {
+        const name = feeds.find(feed => feed.id === result.feedId)?.name || result.feedId
+        const reason = result.error ? [result.error.code, result.error.detail].filter(Boolean).join(': ') : ''
+        return reason ? `${name}（${reason}）` : name
+      }).join('\n')
+      setBackgroundOpRetry('rss', () => useRssStore.getState().refreshNow(ids))
+      ops.fail('rss', message)
+    },
+  }
+}
+
 let shared: RssScheduler | undefined
 
 /** App 裡共用的一個 RSS 排程（第一次呼叫時建立）。 */
@@ -198,6 +221,6 @@ export function rssScheduler(): RssScheduler {
     ...defaultDeps(),
     setInterval: (fn, ms) => setInterval(fn, ms),
     clearInterval: handle => clearInterval(handle as ReturnType<typeof setInterval>),
-  })
+  }, { observer: backgroundOpsObserver() })
   return shared
 }

@@ -46,9 +46,28 @@ export async function kickCommander(options: { manual?: boolean } = {}): Promise
   }
   try {
     const { commanderQueue } = await import('@/lib/commander/default-deps')
-    void (await commanderQueue()).kick().catch(error => console.error('[workbench] commander queue failed:', error))
+    const queue = await commanderQueue()
+    const alreadyRunning = queue.running
+    const round = queue.kick()
+    // Fork（almanac ALMNC-122.9）：夥伴產生提案這一輪回報到背景作業（狀態列「夥伴進行中」、失敗停留到處理）。
+    // 跑的時候又被叫：kick() 回傳同一輪，已經在追蹤了，不再重複開始。
+    if (!alreadyRunning) void trackPartnerRound(round)
+    void round.catch(error => console.error('[workbench] commander queue failed:', error))
   } catch (error) {
     console.warn('[workbench] commander queue unavailable:', error)
+  }
+}
+
+/** Fork（almanac ALMNC-122.9）：一輪分析的結果寫進背景作業；有資料源分析失敗就記成失敗（重試＝手動再跑一輪，失敗的已退回待分析）。 */
+async function trackPartnerRound(round: Promise<import('@/lib/commander/pipeline').QueueSummary>): Promise<void> {
+  try {
+    const { trackBackgroundOp, setBackgroundOpRetry } = await import('@/stores/background-ops')
+    setBackgroundOpRetry('partner', () => kickManually())
+    await trackBackgroundOp('partner', round, summary => summary.failed.length
+      ? summary.failed.map(item => item.error).filter((message, index, all) => all.indexOf(message) === index).join('\n')
+      : null)
+  } catch {
+    // 錯誤已由 kickCommander 記在 console；背景作業清單也已記下失敗。
   }
 }
 
