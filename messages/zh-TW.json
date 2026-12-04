@@ -9241,8 +9241,18 @@
       "group": {
         "command": "指令",
         "plugin": "外掛命令",
+        "proposal": "待審提案",
         "canvas": "畫布",
-        "note": "筆記"
+        "note": "筆記",
+        "handOff": "交給夥伴"
+      },
+      "handOff": {
+        "title": "交給 {name} 產生提案",
+        "label": "交給 {name} 產生提案：{query}",
+        "switchHint": "Tab 換夥伴",
+        "sent": "已交給 {name}，提案好了會出現在工作台",
+        "openWorkbench": "打開工作台",
+        "failed": "沒有交給 {name}"
       }
     },
     "commands": {

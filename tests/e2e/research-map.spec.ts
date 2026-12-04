@@ -410,7 +410,8 @@ test('flag_off_preserves_accepted_notes_and_exportable_drafts：關掉實驗開�
   await page.keyboard.press('Meta+k')
   const palette = page.getByRole('dialog').filter({ has: page.getByRole('combobox') })
   await palette.getByRole('combobox').fill(CREATE_TITLE)
-  await palette.getByRole('option', { name: new RegExp(CREATE_TITLE) }).first().click()
+  // ALMNC-122.7：有查詢時最後一列是「交給夥伴」（名稱含查詢文字），限定在筆記分組，免得索引還沒好時點到它
+  await palette.getByRole('group', { name: '筆記' }).getByRole('option', { name: new RegExp(CREATE_TITLE) }).first().click()
   await expect(page.getByText(SUMMARY).first()).toBeVisible()
   expect(mock.readVaultFile(notePath)).toBe(accepted)
   expect(mock.readVaultFile(vault.mocPath)).toBe(before.moc)

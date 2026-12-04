@@ -20,6 +20,11 @@ export const V3_ENTRY_INVENTORY = {
   domainActions: ['研究圖'],
   quickMenu: ['新增資料源', '新增對話', '新增畫布'],
   experimentalCommandPalette: ['即時頁面（實驗）'],
+  /**
+   * ALMNC-122.7：有查詢（不是「>」開頭）時命令面板最後一列「交給夥伴」，預設是指揮官，後面接查詢文字。
+   * 「待審提案」分組來自工作台的提案，不是固定入口，不列在這裡。
+   */
+  commandPaletteHandOff: ['交給 Mia · 指揮官 產生提案'],
   commandPalette: [
     '問 AI（隨處對話）',
     '開始新對話',

@@ -4,7 +4,9 @@
 // 外觀沿用 ui/command.tsx 在 v3 下的 Dialog 樣式（560px、距頂 16vh、輸入列 48px、清單 320px）；
 // 搜尋合併與排序在 src/lib/anywhere/palette-search.ts（純函式、有單元測試），這裡只負責取資料與執行。
 // Fork（almanac ALMNC-93）：加「新增畫布」指令與「開啟畫布：<名稱>」（空查詢列最近 3 張），不經過整理頁就能開畫布。
-import { useCallback, useEffect, useMemo, useState } from 'react'
+// Fork（almanac ALMNC-122.7）：V3 有查詢時多「待審提案」分組（選了跳到工作台那張提案）、最後一列「交給夥伴」
+// （Tab／⇧Tab 換夥伴，選擇記在面板狀態）、「>」開頭只列指令、選中的提案與筆記行內展開摘要（不另開預覽窗）。
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -13,7 +15,7 @@ import { toast } from 'sonner'
 import {
   FileText, FolderInput, Inbox, House, MessageSquarePlus, MessageCircleQuestion, Moon, PanelLeft, PanelRight, Search, Settings, Shapes, TabletSmartphone, BookmarkPlus, Focus,
   ArrowLeftToLine, ArrowRightToLine, Columns2, SquareX, BookOpen, Library, FlaskConical,
-  ClipboardCheck, CalendarDays, NotebookPen, ListTodo, Files, FilePlus, ArrowDownToLine, Keyboard,
+  ClipboardCheck, CalendarDays, NotebookPen, ListTodo, Files, FilePlus, ArrowDownToLine, Keyboard, ClipboardList, Send,
 } from 'lucide-react'
 import { APP_COMMANDS, paletteShortcut } from '@/lib/commands/app-commands'
 import { runAppCommand } from '@/lib/commands/run-app-command'
@@ -25,7 +27,13 @@ import { getPluginIcon } from '@/components/plugins/plugin-icon'
 import {
   executePluginUserCommand, getPluginCommands, subscribePluginCommands, type RegisteredPluginCommand,
 } from '@/lib/plugins/command-registry'
-import { buildPaletteSections, noteTitleParts, type PaletteItem, type PaletteKind } from '@/lib/anywhere/palette-search'
+import {
+  buildPaletteSections, cyclePartner, handOffText, notePreviewLines, noteTitleParts, pickPartner, type PaletteItem, type PaletteKind,
+} from '@/lib/anywhere/palette-search'
+import { agentDisplayName } from '@/lib/agents/display'
+import { readNote } from '@/lib/daily/note-io'
+import type { WorkbenchCard } from '@/lib/workbench/cards'
+import { PaletteProposalFeed, handOffToPartner, openProposalCard, usePalettePartners } from './palette-proposals'
 import { useAnywhereStore } from '@/lib/anywhere/store'
 import { openV3Page } from '@/lib/sidebar-v3/open-page'
 import useVaultIndexStore from '@/stores/vault-index'
@@ -109,6 +117,10 @@ const CORE_PREFIX = 'core:'
 const PLUGIN_PREFIX = 'plugin:'
 const NOTE_PREFIX = 'note:'
 const CANVAS_PREFIX = 'canvas:'
+const PROPOSAL_PREFIX = 'proposal:'
+/** 最後一列「交給夥伴」的 cmdk value */
+const HAND_OFF_VALUE = 'hand-off'
+const PREVIEW_LINES = 3
 
 export function AnywhereCommandPalette() {
   const t = useTranslations('anywhere')
@@ -138,6 +150,15 @@ export function AnywhereCommandPalette() {
 
   useEffect(() => subscribePluginCommands(() => setPluginCommands(getPluginCommands())), [])
   useEffect(() => { if (open) setQuery('') }, [open])
+  // Fork（almanac ALMNC-122.7）：待審提案、夥伴、目前選中的列（行內展開用）、筆記前幾行的快取
+  const tRoles = useTranslations('agents.roles')
+  const [proposalCards, setProposalCards] = useState<WorkbenchCard[]>([])
+  const partners = usePalettePartners(open && v3)
+  const [partnerId, setPartnerId] = useState<string | null>(null)
+  const partner = pickPartner(partners, partnerId)
+  const [active, setActive] = useState('')
+  const [notePreviews, setNotePreviews] = useState<ReadonlyMap<string, string[]>>(new Map())
+  useEffect(() => { if (!open) setProposalCards([]) }, [open])
   // 畫布清單平常由整理頁的畫布分頁載入；沒進過整理頁時，打開面板再讀一次（讀不到就維持空清單）。
   useEffect(() => {
     if (!open || useCanvasStore.getState().projects.length > 0) return
@@ -192,10 +213,37 @@ export function AnywhereCommandPalette() {
       keywords: canvasKeywords,
       mtime: project.updatedAt,
     }))
-    return [...core, ...plugins, ...canvasItems, ...noteItems]
-  }, [notes, pluginCommands, canvases, t, einkPinTarget, einkPinned, v3, activeFilePath, livePagesEnabled])
+    const proposalItems: PaletteItem[] = v3 ? proposalCards.map(card => ({
+      id: `${PROPOSAL_PREFIX}${card.key}`,
+      kind: 'proposal',
+      title: card.title,
+      subtitle: card.by ?? card.path,
+      keywords: [card.summary, card.path ?? '', card.by ?? ''].filter(Boolean),
+      mtime: card.at,
+      detail: card.summary,
+    })) : []
+    return [...core, ...plugins, ...proposalItems, ...canvasItems, ...noteItems]
+  }, [notes, pluginCommands, canvases, t, einkPinTarget, einkPinned, v3, activeFilePath, livePagesEnabled, proposalCards])
 
   const sections = useMemo(() => buildPaletteSections(items, query), [items, query])
+  const handOff = v3 && partner ? handOffText(query) : null
+
+  // 選中筆記時讀前幾行（讀過的留著；讀不到就不展開）
+  useEffect(() => {
+    if (!open || !active.startsWith(NOTE_PREFIX)) return
+    const path = active.slice(NOTE_PREFIX.length)
+    if (notePreviews.has(path)) return
+    let alive = true
+    void readNote(path)
+      .then(content => {
+        if (!alive) return
+        const lines = content ? notePreviewLines(content, noteTitleParts(path).title, PREVIEW_LINES) : []
+        setNotePreviews(previous => new Map(previous).set(path, lines))
+      })
+      .catch(() => undefined)
+    return () => { alive = false }
+  }, [open, active, notePreviews])
+  useEffect(() => { if (!open) setNotePreviews(new Map()) }, [open])
   const byId = useMemo(() => new Map(pluginCommands.map(command => [`${PLUGIN_PREFIX}${command.id}`, command])), [pluginCommands])
 
   const runCore = useCallback(async (id: CoreCommandId) => {
@@ -253,45 +301,106 @@ export function AnywhereCommandPalette() {
       else if (item.id.startsWith(PLUGIN_PREFIX)) await executePluginUserCommand(item.id.slice(PLUGIN_PREFIX.length))
       else if (item.id.startsWith(CANVAS_PREFIX)) await openCanvas(item.id.slice(CANVAS_PREFIX.length))
       else if (item.id.startsWith(NOTE_PREFIX)) await openNote(item.id.slice(NOTE_PREFIX.length))
+      else if (item.id.startsWith(PROPOSAL_PREFIX)) openProposalCard(item.id.slice(PROPOSAL_PREFIX.length))
     } catch (error) {
       toast.error(item.title, { description: error instanceof Error ? error.message : String(error) })
     }
   }, [openNote, runCore, setOpen])
 
+  const partnerName = partner ? agentDisplayName(partner, tRoles) : ''
+  const runHandOff = useCallback(async () => {
+    if (!handOff || !partner) return
+    setOpen(false)
+    try {
+      await handOffToPartner(partner.id, handOff)
+      toast.success(t('palette.handOff.sent', { name: partnerName }), {
+        action: { label: t('palette.handOff.openWorkbench'), onClick: () => openProposalCard() },
+      })
+    } catch (error) {
+      toast.error(t('palette.handOff.failed', { name: partnerName }), { description: error instanceof Error ? error.message : String(error) })
+    }
+  }, [handOff, partner, partnerName, setOpen, t])
+
+  // Tab／⇧Tab：有「交給夥伴」這一列時切換夥伴（不離開輸入框）
+  const onPaletteKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab' || !handOff || partners.length < 2 || event.nativeEvent.isComposing) return
+    event.preventDefault()
+    setPartnerId(cyclePartner(partners, partner?.id ?? null, event.shiftKey ? -1 : 1))
+  }, [handOff, partners, partner])
+
   const heading = (kind: PaletteKind) => t(`palette.group.${kind}`)
+  const detailOf = (item: PaletteItem): string[] => {
+    if (item.id !== active) return []
+    if (item.kind === 'proposal') return item.detail ? [item.detail] : []
+    if (item.kind === 'note') return notePreviews.get(item.id.slice(NOTE_PREFIX.length)) ?? []
+    return []
+  }
 
   return (
     <>
       <CommandDialog open={open} onOpenChange={setOpen} title={t('palette.title')} description={t('palette.description')}>
-        <Command shouldFilter={false} loop>
+        <Command shouldFilter={false} loop value={active} onValueChange={setActive} onKeyDown={onPaletteKeyDown}>
           <CommandInput aria-label={t('palette.placeholder')} value={query} onValueChange={setQuery} placeholder={t('palette.placeholder')} />
           <CommandList>
-            {sections.length === 0 ? <CommandEmpty>{t('palette.empty')}</CommandEmpty> : null}
+            {sections.length === 0 && !handOff ? <CommandEmpty>{t('palette.empty')}</CommandEmpty> : null}
             {sections.map(section => (
               <CommandGroup key={section.kind} heading={heading(section.kind)}>
                 {section.items.map(item => {
                   const coreId = item.id.startsWith(CORE_PREFIX) ? item.id.slice(CORE_PREFIX.length) as CoreCommandId : null
                   const pluginCommand = byId.get(item.id)
-                  const Icon = coreId ? CORE_COMMAND_ICONS[coreId] : pluginCommand ? getPluginIcon(pluginCommand.icon) : item.kind === 'canvas' ? Shapes : FileText
+                  const Icon = coreId ? CORE_COMMAND_ICONS[coreId] : pluginCommand ? getPluginIcon(pluginCommand.icon)
+                    : item.kind === 'canvas' ? Shapes : item.kind === 'proposal' ? ClipboardList : FileText
                   const bookSpineShortcut = coreId && isBookSpineCommand(coreId)
                     ? editorShortcuts.find(item => item.id === coreId)?.value
                     : undefined
                   // Fork（almanac ALMNC-122.6）：鍵位一律來自指令清單；書背讀使用者自訂的鍵位設定
                   const shortcut = bookSpineShortcut ? shortcutSymbols(bookSpineShortcut) : coreId && v3 ? paletteShortcut(coreId) : undefined
+                  // Fork（almanac ALMNC-122.7）：選中的提案／筆記行內展開摘要；摘要不算進項目名稱，改用 aria-describedby
+                  const detail = detailOf(item)
+                  const detailId = detail.length > 0 ? `palette-detail-${section.kind}` : undefined
                   return (
-                    <CommandItem key={item.id} value={item.id} onSelect={() => void run(item)}>
+                    <CommandItem
+                      key={item.id}
+                      value={item.id}
+                      onSelect={() => void run(item)}
+                      aria-describedby={detailId}
+                      className={detail.length > 0 ? 'flex-wrap v3:in-data-[slot=dialog-content]:h-auto v3:in-data-[slot=dialog-content]:min-h-8 v3:in-data-[slot=dialog-content]:py-1.5' : undefined}
+                    >
                       <Icon aria-hidden className="text-muted-ink" />
                       <span className="min-w-0 truncate">{item.title}</span>
                       {item.subtitle ? <span className="min-w-0 truncate text-xs v3:text-ui-compact text-faint v3:text-muted-ink">{item.subtitle}</span> : null}
                       {shortcut ? <CommandShortcut><ShortcutKbd shortcut={shortcut} /></CommandShortcut> : null}
+                      {detailId ? (
+                        <span id={detailId} aria-hidden className="basis-full pl-6 text-xs v3:text-ui-compact text-muted-ink">
+                          {detail.map((line, index) => <span key={index} className="block truncate">{line}</span>)}
+                        </span>
+                      ) : null}
                     </CommandItem>
                   )
                 })}
               </CommandGroup>
             ))}
+            {handOff && partner ? (
+              <CommandGroup heading={t('palette.group.handOff')}>
+                <CommandItem
+                  value={HAND_OFF_VALUE}
+                  onSelect={() => void runHandOff()}
+                  aria-label={t('palette.handOff.label', { name: partnerName, query: handOff })}
+                  aria-describedby={partners.length > 1 ? 'palette-hand-off-hint' : undefined}
+                >
+                  <Send aria-hidden className="text-muted-ink" />
+                  <span className="min-w-0 truncate">{t('palette.handOff.title', { name: partnerName })}</span>
+                  <span className="min-w-0 truncate text-xs v3:text-ui-compact text-faint v3:text-muted-ink">{handOff}</span>
+                  {partners.length > 1 ? (
+                    <span id="palette-hand-off-hint" aria-hidden className="ml-auto shrink-0 text-xs v3:text-ui-compact text-muted-ink">{t('palette.handOff.switchHint')}</span>
+                  ) : null}
+                </CommandItem>
+              </CommandGroup>
+            ) : null}
           </CommandList>
         </Command>
       </CommandDialog>
+      {open && v3 ? <PaletteProposalFeed onCards={setProposalCards} /> : null}
       {livePagesEnabled && livePagesOpen ? (
         <LivePagesDialog key={workspacePath} onClose={() => setLivePagesOpen(false)} />
       ) : null}

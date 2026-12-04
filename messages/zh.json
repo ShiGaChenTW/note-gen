@@ -9175,8 +9175,18 @@
       "group": {
         "command": "命令",
         "plugin": "插件命令",
+        "proposal": "待审提案",
         "canvas": "画布",
-        "note": "笔记"
+        "note": "笔记",
+        "handOff": "交给伙伴"
+      },
+      "handOff": {
+        "title": "交给 {name} 生成提案",
+        "label": "交给 {name} 生成提案：{query}",
+        "switchHint": "Tab 切换伙伴",
+        "sent": "已交给 {name}，提案完成后会出现在工作台",
+        "openWorkbench": "打开工作台",
+        "failed": "未能交给 {name}"
       }
     },
     "commands": {
