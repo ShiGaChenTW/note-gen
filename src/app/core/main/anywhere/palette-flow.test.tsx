@@ -190,3 +190,19 @@ describe('⌘K 操作提示', () => {
     expect(screen.queryByText('內文', { selector: 'span' })).toBeNull()
   })
 })
+
+describe('⌘K 選取跟著最相符的列', () => {
+  it('結果晚到時仍選最上面那列；自己移動過就不再跳回去', async () => {
+    const { user } = await openPalette('原子')
+    await waitFor(() => expect(selected('在內文中搜尋「原子」')).toBe('true'))
+    // 筆記索引晚到：標題命中的筆記出現在最上面，選取跟著過去
+    act(() => useVaultIndexStore.getState().upsert([{
+      path: '知識/原子習慣.md', mtime: 1, frontmatter: null, tasks: [], links: [], aliases: [], tags: [], headings: [], blockIds: [],
+    }]))
+    const note = await screen.findByRole('option', { name: /^原子習慣/ })
+    await waitFor(() => expect(note.getAttribute('aria-selected')).toBe('true'))
+
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(selected('在內文中搜尋「原子」')).toBe('true'))
+  })
+})

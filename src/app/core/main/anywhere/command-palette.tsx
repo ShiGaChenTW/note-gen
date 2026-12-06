@@ -11,7 +11,7 @@
 // 「聚焦側欄搜尋」在 V3 改成直接進這個模式（外掛與 ⌘F 的請求由 search-bridge.ts 轉過來）。
 // Fork（almanac ALMNC-111.3）：V3 加「查看背景任務」（任務抽屜）與「重新掃描筆記庫索引」（maintenance-commands.ts）。
 // Fork（almanac ALMNC-111.6）：V3 加「新增瀏覽器分頁」（browser-tab-request.ts，editor-layout 開在作用中群組）。
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -157,6 +157,8 @@ const PROPOSAL_PREFIX = 'proposal:'
 /** 最後一列「交給夥伴」的 cmdk value */
 const HAND_OFF_VALUE = 'hand-off'
 const PREVIEW_LINES = 3
+/** 會移動選取的按鍵（按了就不再自動跟著第一列） */
+const NAVIGATION_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'])
 
 export function AnywhereCommandPalette() {
   const t = useTranslations('anywhere')
@@ -305,10 +307,13 @@ export function AnywhereCommandPalette() {
       ...(handOff ? [HAND_OFF_VALUE] : []),
     ]
   }, [fulltext, fulltextNoMatch, handOff, fulltextState.exact, fulltextState.related, sections, fulltextEntry])
-  // Fork（almanac 命令面板評審）：選中的列不在畫面上（例如剛從「在內文中搜尋」切進內文模式）就改選第一列，Enter 才有作用
+  // Fork（almanac 命令面板評審）：查詢或模式一變就選第一列（最相符的）；結果晚到（索引、內文還在讀）時繼續跟著第一列，
+  // 直到使用者自己用方向鍵或滑鼠移動選取。選中的列不在畫面上時也改選第一列，Enter 才有作用。
+  const followFirst = useRef(true)
+  useEffect(() => { followFirst.current = true }, [query, paletteMode, open])
   useEffect(() => {
-    if (!open || visibleValues.length === 0 || visibleValues.includes(active)) return
-    setActive(visibleValues[0])
+    if (!open || visibleValues.length === 0) return
+    if (followFirst.current ? active !== visibleValues[0] : !visibleValues.includes(active)) setActive(visibleValues[0])
   }, [open, visibleValues, active])
 
   // 選中筆記時讀前幾行（讀過的留著；讀不到就不展開）
@@ -472,6 +477,7 @@ export function AnywhereCommandPalette() {
       useAnywhereStore.getState().setPaletteMode('default')
       return
     }
+    if (NAVIGATION_KEYS.has(event.key) || (event.ctrlKey && 'njpk'.includes(event.key))) followFirst.current = false
     // Fork（almanac 命令面板評審）：清單會繞圈，但第一列按 ↑ 不繞到最後的「交給夥伴」
     if (event.key === 'ArrowUp' && active === visibleValues[0] && visibleValues.at(-1) === HAND_OFF_VALUE) {
       event.preventDefault()
@@ -544,7 +550,7 @@ export function AnywhereCommandPalette() {
               <span aria-hidden className="rounded-sm bg-hover px-1.5 py-px text-ui-compact font-medium text-ink">{t('palette.fulltext.chip')}</span>
             ) : null}
           />
-          <CommandList>
+          <CommandList onPointerMove={() => { followFirst.current = false }}>
             {!fulltext && sections.length === 0 && !handOff && !fulltextEntry ? <CommandEmpty>{t('palette.empty')}</CommandEmpty> : null}
             {fulltext && !fulltextNoMatch && fulltextState.exact.length === 0 && fulltextState.related.length === 0 ? (
               <CommandEmpty>{fulltextEmpty}</CommandEmpty>
