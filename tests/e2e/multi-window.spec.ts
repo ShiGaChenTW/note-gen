@@ -134,7 +134,7 @@ test('⌘K 選中筆記按 ⌘↩：開獨立編輯視窗，再按一次聚焦�
   const openNoteInWindow = async () => {
     const palette = await openPalette(page)
     await palette.getByRole('combobox').fill('E2E 多視窗筆記')
-    const option = palette.getByRole('group', { name: '筆記' }).getByRole('option', { name: /E2E 多視窗筆記/ })
+    const option = palette.getByRole('group', { name: '筆記', exact: true }).getByRole('option', { name: /E2E 多視窗筆記/ })
     await expect(option).toBeVisible()
     await option.hover()
     await expect(option).toHaveAttribute('aria-selected', 'true')

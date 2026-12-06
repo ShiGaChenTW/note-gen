@@ -143,15 +143,23 @@ export function PaletteFulltextGroups({ state, onOpen }: {
   )
 }
 
+/** 「在內文中搜尋「…」」那一列（不含分組）。 */
+export function PaletteFulltextEntryItem({ query, onSelect }: { query: string, onSelect: () => void }) {
+  const t = useTranslations('anywhere.palette.fulltext')
+  return (
+    <CommandItem value={FULLTEXT_ENTER_VALUE} onSelect={onSelect} aria-label={t('enter', { query })}>
+      <TextSearch aria-hidden className="text-muted-ink" />
+      <span className="min-w-0 truncate">{t('enter', { query })}</span>
+    </CommandItem>
+  )
+}
+
 /** 一般模式有查詢時，最後一組的「在內文中搜尋「…」」。 */
 export function PaletteFulltextEntry({ query, onSelect }: { query: string, onSelect: () => void }) {
   const t = useTranslations('anywhere.palette.fulltext')
   return (
     <CommandGroup heading={t('group')}>
-      <CommandItem value={FULLTEXT_ENTER_VALUE} onSelect={onSelect} aria-label={t('enter', { query })}>
-        <TextSearch aria-hidden className="text-muted-ink" />
-        <span className="min-w-0 truncate">{t('enter', { query })}</span>
-      </CommandItem>
+      <PaletteFulltextEntryItem query={query} onSelect={onSelect} />
     </CommandGroup>
   )
 }

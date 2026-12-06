@@ -9277,6 +9277,10 @@
       "description": "Search notes and commands",
       "placeholder": "Search notes or run a command",
       "empty": "No matching commands",
+      "noTitleMatch": "No titles match “{query}”",
+      "folder": {
+        "journal": "Journal"
+      },
       "openCanvas": "Open canvas: {title}",
       "canvasKeywords": "canvas,whiteboard",
       "group": {
@@ -9286,30 +9290,33 @@
         "canvas": "Canvases",
         "note": "Notes",
         "handOff": "Hand off to a partner",
+        "partners": "Partners",
         "recentNote": "Recent notes",
         "recentCanvas": "Recent canvases"
       },
       "handOff": {
         "title": "Send to {name}",
         "label": "Ask {name} for a proposal: {query}",
-        "switchHint": "Tab to switch partner",
+        "switchHint": "Tab: switch to {name}",
         "sent": "Sent to {name}. The proposal will appear in the workbench",
         "openWorkbench": "Open workbench",
         "failed": "Could not hand off to {name}",
         "confirm": "Press Enter again to send to {name}",
-        "confirmLabel": "Press Enter again to ask {name} for a proposal: {query}"
+        "confirmLabel": "Press Enter again to ask {name} for a proposal: {query}",
+        "consequence": "Creates a proposal in the workbench; nothing is written until you accept it"
       },
       "fulltext": {
         "group": "Contents",
         "enter": "Search contents for “{query}”",
-        "placeholder": "Search note contents… (⌫ to go back)",
+        "placeholder": "Search note contents…",
         "hint": "Type a keyword to search the contents of all notes",
         "searching": "Searching contents…",
         "empty": "No note contains “{query}”",
         "exact": "Matches in contents ({count})",
         "related": "Related",
         "exit": "Back to regular search for “{query}”",
-        "chip": "Contents"
+        "chip": "Contents",
+        "chipRemove": "Leave content search"
       },
       "live": {
         "fulltextMode": "Searching note contents. Press ⌫ in an empty box to go back"
@@ -9325,7 +9332,9 @@
         "open": "Open",
         "newWindow": "New window",
         "commands": "Commands only",
-        "back": "Back"
+        "back": "Back",
+        "send": "Send",
+        "cancel": "Cancel"
       }
     },
     "maintenance": {

@@ -92,7 +92,7 @@ function CommandInput({
         <CommandPrimitive.Input
           data-slot="command-input"
           className={cn(
-            "text-sm disabled:cursor-not-allowed disabled:opacity-50 w-full outline-hidden v3:min-w-0 v3:flex-1 v3:border-0 v3:bg-transparent v3:outline-none v3:ring-0 v3:placeholder:text-faint v3:in-data-[slot=dialog-content]:placeholder:text-muted-ink v3:focus-visible:outline-none v3:focus-visible:ring-0 v3:in-data-[slot=dialog-content]:text-[14.5px]",
+            "text-sm disabled:cursor-not-allowed disabled:opacity-50 w-full outline-hidden v3:min-w-0 v3:flex-1 v3:border-0 v3:bg-transparent v3:outline-none v3:ring-0 v3:placeholder:text-faint v3:in-data-[slot=dialog-content]:placeholder:text-muted-ink! v3:focus-visible:outline-none v3:focus-visible:ring-0 v3:in-data-[slot=dialog-content]:text-[14.5px]",
             className
           )}
           {...props}
@@ -193,7 +193,7 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "group/command-item relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground in-data-[slot=dialog-content]:rounded-lg! data-selected:bg-muted data-selected:text-foreground v3:z-0 v3:in-data-[slot=dialog-content]:h-8 v3:in-data-[slot=dialog-content]:rounded-md! v3:in-data-[slot=dialog-content]:px-2.5 v3:in-data-[slot=dialog-content]:py-0 v3:in-data-[slot=dialog-content]:text-[13px] v3:data-selected:bg-active v3:data-selected:text-ink v3:in-data-[slot=dialog-content]:data-selected:bg-transparent",
+        "group/command-item relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground in-data-[slot=dialog-content]:rounded-lg! data-selected:bg-muted data-selected:text-foreground v3:z-0 v3:in-data-[slot=dialog-content]:h-8 v3:in-data-[slot=dialog-content]:rounded-md! v3:in-data-[slot=dialog-content]:px-2.5 v3:in-data-[slot=dialog-content]:py-0 v3:in-data-[slot=dialog-content]:text-[13px] v3:data-selected:bg-active v3:data-selected:text-ink v3:in-data-[slot=dialog-content]:data-selected:bg-transparent v3:in-data-[slot=dialog-content]:data-selected:[&_.text-muted-ink]:text-ink/75",
         className
       )}
       {...props}

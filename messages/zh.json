@@ -9277,6 +9277,10 @@
       "description": "搜索笔记与命令",
       "placeholder": "搜索笔记或输入命令",
       "empty": "找不到匹配的指令",
+      "noTitleMatch": "没有标题匹配「{query}」",
+      "folder": {
+        "journal": "日志"
+      },
       "openCanvas": "打开画布：{title}",
       "canvasKeywords": "画布,canvas,白板",
       "group": {
@@ -9286,30 +9290,33 @@
         "canvas": "画布",
         "note": "笔记",
         "handOff": "交给伙伴",
+        "partners": "伙伴",
         "recentNote": "最近笔记",
         "recentCanvas": "最近画布"
       },
       "handOff": {
         "title": "交给 {name}",
         "label": "交给 {name} 生成提案：{query}",
-        "switchHint": "Tab 切换伙伴",
+        "switchHint": "Tab 换成 {name}",
         "sent": "已交给 {name}，提案完成后会出现在工作台",
         "openWorkbench": "打开工作台",
         "failed": "未能交给 {name}",
         "confirm": "再按一次 Enter 交给 {name}",
-        "confirmLabel": "再按一次 Enter 交给 {name} 生成提案：{query}"
+        "confirmLabel": "再按一次 Enter 交给 {name} 生成提案：{query}",
+        "consequence": "会在工作台生成一张提案，你接受后才写进笔记库"
       },
       "fulltext": {
         "group": "正文",
         "enter": "在正文中搜索「{query}」",
-        "placeholder": "搜索笔记正文…（按 ⌫ 返回）",
+        "placeholder": "搜索笔记正文…",
         "hint": "输入关键词，搜索所有笔记的正文",
         "searching": "正在搜索正文…",
         "empty": "笔记正文中找不到「{query}」",
         "exact": "正文匹配（{count}）",
         "related": "相关内容",
         "exit": "回到一般搜索「{query}」",
-        "chip": "正文"
+        "chip": "正文",
+        "chipRemove": "离开正文搜索"
       },
       "live": {
         "fulltextMode": "已切换到搜索笔记内文，输入框为空时按 ⌫ 返回"
@@ -9325,7 +9332,9 @@
         "open": "打开",
         "newWindow": "新窗口",
         "commands": "只列指令",
-        "back": "返回"
+        "back": "返回",
+        "send": "发送",
+        "cancel": "取消"
       }
     },
     "maintenance": {

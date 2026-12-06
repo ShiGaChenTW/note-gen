@@ -57,6 +57,18 @@ describe('snippetAround', () => {
   })
 })
 
+describe('snippetAround title', () => {
+  it('drops the leading title heading so the snippet does not repeat the row title', () => {
+    const content = '# 原子習慣\n\n每天進步一點點。'
+    expect(snippetAround(content, content.indexOf('進步'), 2, '原子習慣')).toBe('每天進步一點點。')
+  })
+
+  it('keeps the heading when the keyword is in it', () => {
+    const content = '# 原子習慣\n\n每天進步一點點。'
+    expect(snippetAround(content, content.indexOf('原子'), 2, '原子習慣')).toBe('原子習慣 · 每天進步一點點。')
+  })
+})
+
 describe('relatedFulltextHits', () => {
   it('keeps note results only, drops excluded and repeated paths, and uses the first fragment', () => {
     const hits = relatedFulltextHits([

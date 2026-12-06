@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buildPaletteSections, cyclePartner, handOffText, notePreviewLines, noteTitleParts, parsePaletteQuery, pickPartner, scorePaletteItem, type PaletteItem,
+  buildPaletteSections, canHandOff, looksLikeRequest, paletteFolderLabel, cyclePartner, handOffText, notePreviewLines, noteTitleParts, parsePaletteQuery, pickPartner, scorePaletteItem, type PaletteItem,
 } from './palette-search'
 
 const cmd = (id: string, title: string, extra: Partial<PaletteItem> = {}): PaletteItem => ({ id, kind: 'command', title, ...extra })
@@ -48,14 +48,18 @@ describe('buildPaletteSections', () => {
     note('專案/預算草稿.md', 200),
   ]
 
-  // Fork（almanac 命令面板評審）：空查詢只列 V3 主頁（homeRank 順序）與最近的筆記、畫布；其他指令與外掛命令要搜尋或用「>」
-  it('shows only the home pages in order, then recent notes, for an empty query', () => {
-    const withHome = [...items, cmd('h2', '前往工作台', { homeRank: 1 }), cmd('h1', '前往總覽', { homeRank: 0 })]
+  // Fork（almanac 命令面板評審）：空查詢先列最近的筆記、畫布（「我剛剛在做什麼」），最後是前三個主頁；其他指令與外掛命令要搜尋或用「>」
+  it('shows recent notes first, then the first three home pages in order, for an empty query', () => {
+    const withHome = [
+      ...items,
+      cmd('h4', '前往日誌', { homeRank: 3 }), cmd('h2', '前往工作台', { homeRank: 1 }),
+      cmd('h1', '前往總覽', { homeRank: 0 }), cmd('h3', '前往行事曆', { homeRank: 2 }),
+    ]
     const sections = buildPaletteSections(withHome, '  ')
-    expect(sections.map(s => s.kind)).toEqual(['command', 'note'])
-    expect(sections[0].group).toBe('navigate')
-    expect(sections[0].items.map(i => i.title)).toEqual(['前往總覽', '前往工作台'])
-    expect(sections[1].items.map(i => i.title)).toEqual(['2026-11-18', '預算草稿', '預算表'])
+    expect(sections.map(s => s.kind)).toEqual(['note', 'command'])
+    expect(sections[0].items.map(i => i.title)).toEqual(['2026-11-18', '預算草稿', '預算表'])
+    expect(sections[1].group).toBe('navigate')
+    expect(sections[1].items.map(i => i.title)).toEqual(['前往總覽', '前往工作台', '前往行事曆'])
   })
 
   it('merges notes and commands under one query, best section first', () => {
@@ -65,6 +69,11 @@ describe('buildPaletteSections', () => {
     expect(sections[0].kind).toBe('note')
     const notes = sections.find(s => s.kind === 'note')!
     expect(notes.items.map(i => i.title)).toEqual(['預算表', '預算草稿'])
+  })
+
+  it('ranks boosted commands first among equal matches', () => {
+    const create = [cmd('canvas', '新增畫布'), cmd('pane', '新增窗格'), cmd('note', '新增筆記', { boost: 2 })]
+    expect(buildPaletteSections(create, '新增')[0].items.map(i => i.id)).toEqual(['note', 'canvas', 'pane'])
   })
 
   it('breaks note ties by newest first', () => {
@@ -91,6 +100,20 @@ describe('buildPaletteSections', () => {
 
   it('returns nothing when nothing matches', () => {
     expect(buildPaletteSections(items, 'zzzz-no-match')).toEqual([])
+  })
+})
+
+describe('paletteFolderLabel', () => {
+  it('shows the journal name for notes in the daily-notes folder', () => {
+    expect(paletteFolderLabel('20 Journal/21 Daily', { dailyFolder: '20 Journal/21 Daily', journal: '日誌' })).toBe('日誌')
+    expect(paletteFolderLabel('20 Journal/21 Daily/2026', { dailyFolder: '20 Journal/21 Daily', journal: '日誌' })).toBe('日誌')
+  })
+
+  it('shows the last folder without a sorting-number prefix', () => {
+    expect(paletteFolderLabel('10 Projects/12 京都旅行', { dailyFolder: 'daily', journal: '日誌' })).toBe('京都旅行')
+    expect(paletteFolderLabel('想法', { dailyFolder: '', journal: '日誌' })).toBe('想法')
+    expect(paletteFolderLabel('2026', { dailyFolder: '', journal: '日誌' })).toBe('2026')
+    expect(paletteFolderLabel('', { dailyFolder: '', journal: '日誌' })).toBe('')
   })
 })
 
@@ -140,9 +163,9 @@ describe('palette proposals, command mode and hand-off (ALMNC-122.7)', () => {
     expect(all[0].items).toHaveLength(2)
   })
 
-  it('lists every command after a bare > instead of the first seven', () => {
+  it('lists every command after a bare > instead of the first three', () => {
     const many = Array.from({ length: 12 }, (_, i) => cmd(`c${i}`, `指令 ${i}`, { homeRank: i }))
-    expect(buildPaletteSections(many, '')[0].items).toHaveLength(7)
+    expect(buildPaletteSections(many, '')[0].items).toHaveLength(3)
     expect(buildPaletteSections(many, '>')[0].items).toHaveLength(12)
   })
 
@@ -173,6 +196,25 @@ describe('palette proposals, command mode and hand-off (ALMNC-122.7)', () => {
     expect(handOffText('  幫我整理京都行程 ')).toBe('幫我整理京都行程')
     expect(handOffText('   ')).toBeNull()
     expect(handOffText('> 設定')).toBeNull()
+  })
+
+  it('does not offer the hand-off row for a single Latin token (likely a typo or a name), but does for words and sentences', () => {
+    expect(canHandOff('zzqqxx')).toBe(false)
+    expect(canHandOff('budget2026')).toBe(false)
+    expect(canHandOff('週報')).toBe(true)
+    expect(canHandOff('weekly review')).toBe(true)
+    expect(canHandOff('幫我整理京都行程')).toBe(true)
+  })
+
+  it('treats sentences and requests as something to hand off, single words as a search', () => {
+    expect(looksLikeRequest('幫我整理這週的閱讀')).toBe(true)
+    expect(looksLikeRequest('整理京都')).toBe(true)
+    expect(looksLikeRequest('查週報')).toBe(true)
+    expect(looksLikeRequest('summarize last week')).toBe(true)
+    expect(looksLikeRequest('明年三月去京都的行程表')).toBe(true)
+    expect(looksLikeRequest('週報')).toBe(false)
+    expect(looksLikeRequest('不存在的詞')).toBe(false)
+    expect(looksLikeRequest('roadmap')).toBe(false)
   })
 
   it('keeps the remembered partner and falls back to the first one', () => {

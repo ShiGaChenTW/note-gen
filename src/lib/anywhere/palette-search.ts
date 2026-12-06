@@ -21,6 +21,8 @@ export interface PaletteItem {
   group?: PaletteCommandGroup
   /** Fork（almanac 命令面板評審）：空查詢時列出的指令（V3 主頁）與順序；沒有就只在搜尋時出現 */
   homeRank?: number
+  /** Fork（almanac 命令面板評審）：同樣相符時排前面的加分（常用指令，例如 ⌘N 新增筆記） */
+  boost?: number
 }
 
 /** 指令分類，順序就是「>」模式的分組順序 */
@@ -41,15 +43,15 @@ export interface PaletteOptions {
 
 // Fork（almanac 命令面板評審）：有查詢時指令最多 10 項（導覽統一用「前往」後，打「前往」要看得到全部 10 個去處）
 const DEFAULT_LIMITS: Record<PaletteKind, number> = { command: 10, plugin: 6, proposal: 5, canvas: 6, note: 8 }
-/** 空查詢時指令列幾項 */
-const EMPTY_COMMAND_LIMIT = 7
+/** 空查詢時主頁列幾項（其他主頁有側欄與 ⌘1–7，要找再打字） */
+const EMPTY_COMMAND_LIMIT = 3
 /** 空查詢時筆記只列最近幾則 */
 const RECENT_NOTE_LIMIT = 5
 /** 空查詢時畫布只列最近幾張 */
 const RECENT_CANVAS_LIMIT = 3
 const KIND_ORDER: PaletteKind[] = ['command', 'plugin', 'proposal', 'canvas', 'note']
-/** 空查詢：先列 V3 主頁，再列最近的筆記與畫布（外掛命令、其他指令要打字或用「>」才列） */
-const EMPTY_KIND_ORDER: PaletteKind[] = ['command', 'note', 'canvas']
+/** 空查詢：先列最近的筆記與畫布（「我剛剛在做什麼」），最後是前幾個 V3 主頁（外掛命令、其他指令要打字或用「>」才列） */
+const EMPTY_KIND_ORDER: PaletteKind[] = ['note', 'canvas', 'command']
 /** Fork（almanac ALMNC-122.7）：「>」開頭只列指令（含外掛命令） */
 const COMMAND_KINDS: readonly PaletteKind[] = ['command', 'plugin']
 /** 只列指令時每個區塊最多幾項（指令清單不長，全部列出） */
@@ -104,7 +106,7 @@ export function scorePaletteItem(item: PaletteItem, query: string): number {
     total += score
   }
   // 同分時短標題稍微靠前
-  return total / tokens.length - Math.min(title.length, 100) * 0.05
+  return total / tokens.length - Math.min(title.length, 100) * 0.05 + (item.boost ?? 0)
 }
 
 function byScoreThenRecency(a: { item: PaletteItem, score: number }, b: { item: PaletteItem, score: number }): number {
@@ -156,13 +158,15 @@ export function buildPaletteSections(items: PaletteItem[], query: string, option
 
   if (!trimmed) {
     const sections: PaletteSection[] = []
-    const home = pool
-      .filter(item => item.kind === 'command' && item.homeRank !== undefined)
-      .sort((a, b) => a.homeRank! - b.homeRank!)
-      .slice(0, EMPTY_COMMAND_LIMIT)
-    if (home.length > 0) sections.push({ kind: 'command', group: 'navigate', items: home })
     for (const kind of EMPTY_KIND_ORDER) {
-      if (kind === 'command') continue
+      if (kind === 'command') {
+        const home = pool
+          .filter(item => item.kind === 'command' && item.homeRank !== undefined)
+          .sort((a, b) => a.homeRank! - b.homeRank!)
+          .slice(0, EMPTY_COMMAND_LIMIT)
+        if (home.length > 0) sections.push({ kind: 'command', group: 'navigate', items: home })
+        continue
+      }
       const recent = RECENT_LIMITS[kind] ?? limits[kind]
       const picked = pool.filter(item => item.kind === kind).sort((a, b) => (b.mtime ?? 0) - (a.mtime ?? 0)).slice(0, recent)
       if (picked.length > 0) sections.push({ kind, items: picked })
@@ -196,6 +200,31 @@ export function buildPaletteSections(items: PaletteItem[], query: string, option
 export function handOffText(query: string): string | null {
   const { mode, text } = parsePaletteQuery(query)
   return mode === 'all' && text ? text : null
+}
+
+/**
+ * Fork（almanac 命令面板評審）：要不要提議「交給夥伴」。單一個英數字詞（沒有空白、沒有中日韓文字，例如亂打的 zzqqxx）
+ * 多半是打錯或找檔名，不提議；中文詞、多個詞、句子才提議。
+ */
+export function canHandOff(text: string): boolean {
+  const trimmed = text.trim()
+  if (!trimmed) return false
+  return /\s/.test(trimmed) || /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(trimmed)
+}
+
+/** 請求型開頭（幫我整理…、查…、summarize…） */
+const REQUEST_START = /^(?:幫我|帮我|請|请|整理|查|找|寫|写|安排|提醒|規劃|规划|總結|总结|摘要|翻譯|翻译|列出|比較|比较|please\b|help\b|summari[sz]e\b|draft\b|plan\b|find\b|write\b)/i
+/** 超過幾個字就當成一句話 */
+const SENTENCE_CHARS = 8
+
+/**
+ * Fork（almanac 命令面板評審）：查詢像一句話或一個請求（有空白、8 個字以上、或用「幫我」「整理」「查」這類詞開頭），
+ * 標題又都不符合時，使用者多半是要交給夥伴，不是要搜內文。
+ */
+export function looksLikeRequest(text: string): boolean {
+  const trimmed = text.trim()
+  if (!trimmed) return false
+  return /\s/.test(trimmed) || Array.from(trimmed).length >= SENTENCE_CHARS || REQUEST_START.test(trimmed)
 }
 
 /** 交給哪位夥伴：記住的那位還在（且啟用）就用他，否則用清單第一位（指揮官排最前）。 */
@@ -242,6 +271,18 @@ export function notePreviewLines(content: string, title: string, maxLines = 3): 
     if (lines.length >= maxLines) break
   }
   return lines
+}
+
+/**
+ * Fork（almanac 命令面板評審）：筆記列第二行顯示的資料夾名稱。日誌資料夾（含子資料夾）顯示「日誌」；
+ * 其他只顯示最後一層，去掉排序用的數字前綴（「10 Projects/12 京都旅行」→「京都旅行」）。搜尋仍比對完整路徑。
+ */
+export function paletteFolderLabel(folder: string, { dailyFolder, journal }: { dailyFolder: string, journal: string }): string {
+  if (!folder) return ''
+  const daily = dailyFolder.replace(/^\/+|\/+$/g, '')
+  if (daily && (folder === daily || folder.startsWith(`${daily}/`))) return journal
+  const last = folder.split('/').filter(Boolean).at(-1) ?? folder
+  return last.replace(/^\d+[\s._-]+(?=\S)/, '')
 }
 
 /** 把筆記路徑轉成面板用的標題與資料夾 */

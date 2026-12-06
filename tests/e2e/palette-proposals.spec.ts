@@ -1,6 +1,6 @@
 // Fork（almanac ALMNC-122.7）：⌘K 面板的「待審提案」分組與「交給夥伴」。
 // 1. 搜尋跳提案：新增資料源讓指揮官（mock AI）產生一張提案 → 回總覽 → ⌘K 搜尋 → 選「待審提案」那列 → 工作台展開那張提案。
-// 2. 交給夥伴：⌘K 輸入一句話 → Tab 換到研究員 → 選最後一列 → 研究員（mock AI 呼叫 note_create_file）存成草稿 → 工作台出現提案。
+// 2. 交給夥伴：⌘K 輸入一句話（標題都不符合，交給夥伴排第一列）→ Tab 換到研究員 → 選兩次 → 研究員（mock AI 呼叫 note_create_file）存成草稿 → 工作台出現提案。
 import { expect, test, type Page } from '@playwright/test'
 import { setupTauriMock, waitForMainBoot, type TauriMockController } from './tauri-mock'
 
@@ -98,7 +98,8 @@ test('⌘K 最後一列交給夥伴：Tab 換夥伴，夥伴產生的提案出�
   const palette = await openPalette(page)
   const input = palette.getByRole('combobox')
   await input.fill('幫我整理京都行程')
-  const handOffGroup = palette.getByRole('group', { name: '交給夥伴' })
+  // 標題都不符合：交給夥伴放在「沒有標題符合」那一組
+  const handOffGroup = palette.getByRole('group', { name: '沒有標題符合「幫我整理京都行程」' })
   await expect(handOffGroup.getByRole('option', { name: '交給 Mia · 指揮官 產生提案：幫我整理京都行程' })).toBeVisible()
 
   // Tab 換下一位、⇧Tab 換回上一位；焦點留在輸入框
@@ -110,7 +111,7 @@ test('⌘K 最後一列交給夥伴：Tab 換夥伴，夥伴產生的提案出�
 
   // 「>」開頭只列指令，沒有交給夥伴這一列
   await input.fill('>設定')
-  await expect(handOffGroup).toBeHidden()
+  await expect(palette.getByRole('option', { name: /^交給 / })).toHaveCount(0)
   await expect(palette.getByRole('option', { name: /開啟設定/ })).toBeVisible()
 
   await input.fill('幫我整理京都行程')

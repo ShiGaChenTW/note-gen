@@ -9343,6 +9343,10 @@
       "description": "搜尋筆記與指令",
       "placeholder": "搜尋筆記或下指令…",
       "empty": "找不到符合的指令",
+      "noTitleMatch": "沒有標題符合「{query}」",
+      "folder": {
+        "journal": "日誌"
+      },
       "openCanvas": "開啟畫布：{title}",
       "canvasKeywords": "畫布,canvas,白板",
       "group": {
@@ -9352,30 +9356,33 @@
         "canvas": "畫布",
         "note": "筆記",
         "handOff": "交給夥伴",
+        "partners": "夥伴",
         "recentNote": "最近筆記",
         "recentCanvas": "最近畫布"
       },
       "handOff": {
         "title": "交給 {name}",
         "label": "交給 {name} 產生提案：{query}",
-        "switchHint": "Tab 換夥伴",
+        "switchHint": "Tab 換成 {name}",
         "sent": "已交給 {name}，提案好了會出現在工作台",
         "openWorkbench": "打開工作台",
         "failed": "沒有交給 {name}，請再試一次",
         "confirm": "再按一次 Enter 交給 {name}",
-        "confirmLabel": "再按一次 Enter 交給 {name} 產生提案：{query}"
+        "confirmLabel": "再按一次 Enter 交給 {name} 產生提案：{query}",
+        "consequence": "會在工作台產生一張提案，你接受後才寫進筆記庫"
       },
       "fulltext": {
         "group": "內文",
         "enter": "在內文中搜尋「{query}」",
-        "placeholder": "搜尋筆記內文…（按 ⌫ 返回）",
+        "placeholder": "搜尋筆記內文…",
         "hint": "輸入關鍵字，搜尋所有筆記的內文",
         "searching": "正在搜尋內文…",
         "empty": "筆記內文裡找不到「{query}」",
         "exact": "內文符合（{count}）",
         "related": "相關內容",
         "exit": "回一般搜尋「{query}」",
-        "chip": "內文"
+        "chip": "內文",
+        "chipRemove": "離開內文搜尋"
       },
       "live": {
         "fulltextMode": "已切到搜尋筆記內文，輸入框空白時按 ⌫ 返回"
@@ -9391,7 +9398,9 @@
         "open": "打開",
         "newWindow": "新視窗",
         "commands": "只列指令",
-        "back": "返回"
+        "back": "返回",
+        "send": "送出",
+        "cancel": "取消"
       }
     },
     "maintenance": {
