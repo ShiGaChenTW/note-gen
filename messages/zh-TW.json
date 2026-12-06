@@ -401,6 +401,16 @@
     "reminders": {
       "title": "⏰ {time} 任務提醒",
       "summaryTitle": "{count} 個任務提醒"
+    },
+    "focus": {
+      "label": "今日焦點",
+      "oneThingPlaceholder": "寫下今天最重要的一件事…",
+      "mitLabel": "第 {n} 件 MIT",
+      "mitPlaceholder": "第 {n} 件 MIT…",
+      "mitDone": "第 {n} 件 MIT 已完成",
+      "mitOpen": "第 {n} 件 MIT 未完成",
+      "savedOneThing": "已更新唯一要務",
+      "savedMit": "已更新 MIT"
     }
   },
   "linkRewrite": {

@@ -202,9 +202,10 @@ export default function RootLayout({
         if (cancelled) return
         await initAutoDataSyncRuntime()
         if (cancelled) return
-        const { initWikiRuntime } = await import('@/lib/wiki/runtime')
-        const cleanupWiki = await initWikiRuntime()
-        if (cancelled) { cleanupWiki(); return }
+        // Fork（almanac ALMNC-111.8）：V3 不再啟動 Wiki 編譯佇列（資料保留），只有 Classic 才啟動。
+        const { startWikiRuntimeUnlessV3 } = await import('@/lib/wiki/shell-runtime')
+        const cleanupWiki = await startWikiRuntimeUnlessV3()
+        if (cancelled) { cleanupWiki?.(); return }
         stopWiki = cleanupWiki
         const { initTrashAutoPurgeRuntime } = await import('@/lib/trash/runtime')
         if (cancelled) return
