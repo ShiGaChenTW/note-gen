@@ -49,6 +49,39 @@ export function isPathAllowedForRag(path: string, scope: RetrievalScope = {}): b
     || includedPaths.some(prefix => matchesPathPrefix(normalizedPath, prefix));
 }
 
+// Fork（almanac ALMNC-111.10）：資料夾排除語意檢索沿用 ragExcludedPaths；
+// 判斷集中在這裡，向量計算、資料夾右鍵選單與查詢結果過濾都用同一個規則。
+export function isPathExcludedFromSemanticSearch(path: string, excluded: readonly string[] | null | undefined): boolean {
+  if (!excluded || excluded.length === 0) return false;
+  return !isPathAllowedForRag(path, { excludedPaths: excluded });
+}
+
+// Fork（almanac ALMNC-111.10）：這個資料夾本身是否明列在排除清單（大小寫與分隔符不計）。
+export function isExcludedPathListed(path: string, excluded: readonly string[] | null | undefined): boolean {
+  const target = normalizeRagPath(path).toLocaleLowerCase();
+  if (!target || !excluded) return false;
+  return excluded.some(entry => normalizeRagPath(entry).toLocaleLowerCase() === target);
+}
+
+// Fork（almanac ALMNC-111.10）：把資料夾加進／移出排除清單，其他項目保持原順序。
+export function toggleExcludedPath(excluded: readonly string[], path: string, exclude: boolean): string[] {
+  const normalized = normalizeRagPath(path);
+  if (!normalized) return [...excluded];
+  const target = normalized.toLocaleLowerCase();
+  const rest = excluded.filter(entry => normalizeRagPath(entry).toLocaleLowerCase() !== target);
+  return exclude ? [...rest, normalized] : rest;
+}
+
+// Fork（almanac ALMNC-111.10）：查詢結果層再濾一次，避免排除前殘留的舊向量被回傳。
+export function filterSemanticSearchResults<T>(
+  results: readonly T[],
+  getPath: (result: T) => string,
+  excluded: readonly string[] | null | undefined
+): T[] {
+  if (!excluded || excluded.length === 0) return [...results];
+  return results.filter(result => !isPathExcludedFromSemanticSearch(getPath(result), excluded));
+}
+
 export function getRagDisplayFilename(path: string): string {
   const normalizedPath = normalizeRagPath(path);
   return normalizedPath.split('/').pop() || normalizedPath;
