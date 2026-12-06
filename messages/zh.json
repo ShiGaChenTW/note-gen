@@ -9436,6 +9436,10 @@
       "shortcuts": {
         "title": "快捷键一览",
         "keywords": "shortcuts,keyboard,快捷键"
+      },
+      "scanTopics": {
+        "title": "找未归属笔记的主题",
+        "keywords": "主题,领域,未归属,MOC,提案,topic,domain"
       }
     },
     "chat": {
@@ -11422,6 +11426,31 @@
       "window": "窗口",
       "help": "帮助",
       "closeTab": "关闭标签页"
+    }
+  },
+  "topicDiscovery": {
+    "positioning": {
+      "new": "建议新增领域“{domain}”，收进这 {count} 篇还没归属的笔记",
+      "existing": "建议把这 {count} 篇还没归属的笔记收进现有领域“{domain}”"
+    },
+    "chapter": "“{domain}”的笔记",
+    "reason": {
+      "keyword": "和其他几篇都提到 {keywords}",
+      "vector": "内容相近，都谈到 {keywords}",
+      "keywordOnly": "标题、标签或正文和其他几篇相近",
+      "vectorOnly": "语义和其他几篇相近"
+    },
+    "scan": {
+      "running": "正在找未归属笔记的主题…",
+      "found": "找到 {count} 个主题，已放到工作台",
+      "none": "没有找到新的主题（未归属笔记 {scanned} 篇）",
+      "failed": "主题扫描失败：{error}",
+      "keywordMode": "嵌入模型不可用，改用标题、标签与正文关键词比对"
+    },
+    "settings": {
+      "title": "主题发现",
+      "schedule": "每天自动找未归属笔记的主题",
+      "scheduleDesc": "开启后每天扫描一次没有归入任何领域的笔记，找到的主题放到工作台作为提案；默认关闭。"
     }
   }
 }

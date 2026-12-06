@@ -69,7 +69,7 @@ import { useLivePagesSupported } from '@/lib/live-pages/availability'
 
 const LivePagesDialog = dynamic(() => import('../live-pages/live-pages-dialog'), { ssr: false })
 
-type CoreCommandId = 'ask' | 'newChat' | 'home' | 'collect' | 'inbox' | 'searchSidebar' | 'leftSidebar' | 'rightSidebar' | 'theme' | 'settings'
+type CoreCommandId = 'ask' | 'newChat' | 'home' | 'collect' | 'inbox' | 'searchSidebar' | 'leftSidebar' | 'rightSidebar' | 'theme' | 'settings' | 'scanTopics'
   | 'organize' | 'einkPin' | 'einkUnpin' | 'readLater' | 'focusMode' | 'newCanvas' | 'livePages' | BookSpineCommand
   | V3CommandId
 
@@ -85,6 +85,7 @@ const CORE_COMMAND_ICONS: Record<CoreCommandId, typeof Search> = {
   home: House,
   collect: FolderInput,
   organize: Library,
+  scanTopics: Library,
   inbox: Inbox,
   searchSidebar: Search,
   leftSidebar: PanelLeft,
@@ -182,7 +183,7 @@ export function AnywhereCommandPalette() {
     // Fork（almanac ALMNC-46）：開啟稍後讀清單（設定 > 電子紙）
     // Fork（almanac ALMNC-122.6）：V3 的頁面、新增筆記、新增資料源、快捷鍵一覽（來自指令清單）
     coreIds.push(...V3_ONLY_PALETTE_IDS)
-    coreIds.push('readLater', 'organize')
+    coreIds.push('readLater', 'organize', 'scanTopics')
     // Fork（almanac ALMNC-63）：開著 Markdown 筆記時才有專注模式（同 ⌘⇧D）
     if (activeFilePath?.toLowerCase().endsWith('.md')) coreIds.push('focusMode')
     // Fork（almanac ALMNC-101）：V3 滑動書背窗格的五個快捷動作
@@ -270,6 +271,7 @@ export function AnywhereCommandPalette() {
         break
       case 'home': useHomeStore.getState().show(); break
       case 'organize': openV3Page('organize'); break
+      case 'scanTopics': void import('@/lib/moc/topic-discovery-runtime').then(module => module.runTopicScan()); break // Fork（almanac ALMNC-124）
       case 'collect': useCollectStore.getState().show(); break
       case 'inbox': useInboxStore.getState().show(); break
       case 'searchSidebar':
