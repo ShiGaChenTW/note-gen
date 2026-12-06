@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buildPaletteSections, canHandOff, cyclePartner, handOffText, notePreviewLines, noteTitleParts, parsePaletteQuery, pickPartner, scorePaletteItem, type PaletteItem,
+  buildPaletteSections, canHandOff, looksLikeRequest, cyclePartner, handOffText, notePreviewLines, noteTitleParts, parsePaletteQuery, pickPartner, scorePaletteItem, type PaletteItem,
 } from './palette-search'
 
 const cmd = (id: string, title: string, extra: Partial<PaletteItem> = {}): PaletteItem => ({ id, kind: 'command', title, ...extra })
@@ -181,6 +181,17 @@ describe('palette proposals, command mode and hand-off (ALMNC-122.7)', () => {
     expect(canHandOff('週報')).toBe(true)
     expect(canHandOff('weekly review')).toBe(true)
     expect(canHandOff('幫我整理京都行程')).toBe(true)
+  })
+
+  it('treats sentences and requests as something to hand off, single words as a search', () => {
+    expect(looksLikeRequest('幫我整理這週的閱讀')).toBe(true)
+    expect(looksLikeRequest('整理京都')).toBe(true)
+    expect(looksLikeRequest('查週報')).toBe(true)
+    expect(looksLikeRequest('summarize last week')).toBe(true)
+    expect(looksLikeRequest('明年三月去京都的行程表')).toBe(true)
+    expect(looksLikeRequest('週報')).toBe(false)
+    expect(looksLikeRequest('不存在的詞')).toBe(false)
+    expect(looksLikeRequest('roadmap')).toBe(false)
   })
 
   it('keeps the remembered partner and falls back to the first one', () => {

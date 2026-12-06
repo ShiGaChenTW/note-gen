@@ -1,7 +1,7 @@
 // Fork（almanac 命令面板評審）：⌘K 面板的鍵盤流程。
 // 內文搜尋進入後自動選第一筆（按一次 Enter 就打開）、內文找不到時有下一步、「交給夥伴」要按兩次 Enter、第一列按 ↑ 不繞到交給夥伴。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, renderV3, screen, waitFor } from '@/test/render-v3'
+import { act, renderV3, screen, waitFor, within } from '@/test/render-v3'
 import { useAnywhereStore } from '@/lib/anywhere/store'
 import useArticleStore from '@/stores/article'
 import useVaultIndexStore from '@/stores/vault-index'
@@ -230,5 +230,25 @@ describe('⌘K 一般模式找不到', () => {
     await openPalette('原子')
     expect(await screen.findByRole('option', { name: /^原子習慣/ })).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: /^沒有標題符合/ })).toBeNull()
+  })
+})
+
+describe('⌘K 句子型查詢', () => {
+  it('標題都不符合又像一句話時，交給夥伴排第一列並預先選取，仍要按兩次 Enter', async () => {
+    const { user } = await openPalette('幫我整理這週的閱讀')
+    const group = await screen.findByRole('group', { name: '沒有標題符合「幫我整理這週的閱讀」' })
+    expect(within(group).getAllByRole('option').map(option => option.getAttribute('aria-label')))
+      .toEqual(['交給 Mia · 指揮官 產生提案：幫我整理這週的閱讀', '在內文中搜尋「幫我整理這週的閱讀」'])
+    await waitFor(() => expect(selected('交給 Mia · 指揮官 產生提案：幫我整理這週的閱讀')).toBe('true'))
+
+    await user.keyboard('{Enter}')
+    expect(handOffToPartner).not.toHaveBeenCalled()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(handOffToPartner).toHaveBeenCalledWith('mia', '幫我整理這週的閱讀'))
+  })
+
+  it('單一個詞仍先選「在內文中搜尋」', async () => {
+    await openPalette('不存在的詞')
+    await waitFor(() => expect(selected('在內文中搜尋「不存在的詞」')).toBe('true'))
   })
 })

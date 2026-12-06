@@ -208,6 +208,21 @@ export function canHandOff(text: string): boolean {
   return /\s/.test(trimmed) || /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(trimmed)
 }
 
+/** 請求型開頭（幫我整理…、查…、summarize…） */
+const REQUEST_START = /^(?:幫我|帮我|請|请|整理|查|找|寫|写|安排|提醒|規劃|规划|總結|总结|摘要|翻譯|翻译|列出|比較|比较|please\b|help\b|summari[sz]e\b|draft\b|plan\b|find\b|write\b)/i
+/** 超過幾個字就當成一句話 */
+const SENTENCE_CHARS = 8
+
+/**
+ * Fork（almanac 命令面板評審）：查詢像一句話或一個請求（有空白、8 個字以上、或用「幫我」「整理」「查」這類詞開頭），
+ * 標題又都不符合時，使用者多半是要交給夥伴，不是要搜內文。
+ */
+export function looksLikeRequest(text: string): boolean {
+  const trimmed = text.trim()
+  if (!trimmed) return false
+  return /\s/.test(trimmed) || Array.from(trimmed).length >= SENTENCE_CHARS || REQUEST_START.test(trimmed)
+}
+
 /** 交給哪位夥伴：記住的那位還在（且啟用）就用他，否則用清單第一位（指揮官排最前）。 */
 export function pickPartner<T extends { id: string }>(partners: readonly T[], preferredId: string | null): T | null {
   return partners.find(partner => partner.id === preferredId) ?? partners[0] ?? null

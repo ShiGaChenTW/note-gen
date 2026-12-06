@@ -34,7 +34,7 @@ import {
   executePluginUserCommand, getPluginCommands, subscribePluginCommands, type RegisteredPluginCommand,
 } from '@/lib/plugins/command-registry'
 import {
-  buildPaletteSections, canHandOff, cyclePartner, handOffText, notePreviewLines, noteTitleParts, pickPartner, type PaletteCommandGroup, type PaletteItem, type PaletteSection,
+  buildPaletteSections, canHandOff, cyclePartner, looksLikeRequest, handOffText, notePreviewLines, noteTitleParts, pickPartner, type PaletteCommandGroup, type PaletteItem, type PaletteSection,
 } from '@/lib/anywhere/palette-search'
 import { agentDisplayName } from '@/lib/agents/display'
 import { readNote } from '@/lib/daily/note-io'
@@ -291,6 +291,8 @@ export function AnywhereCommandPalette() {
   const handOff = partner && (!fulltext || fulltextNoMatch) && handOffQuery && canHandOff(handOffQuery) ? handOffQuery : null
   // Fork（almanac 命令面板評審）：一般模式標題都不符合時明說，下一步（內文搜尋、交給夥伴）放在同一組
   const titleNoMatch = !fulltext && Boolean(fulltextEntry) && sections.length === 0
+  // Fork（almanac 命令面板評審）：標題都不符合又像一句話（請求）時，交給夥伴排第一列（仍要按兩次 Enter）
+  const handOffFirst = titleNoMatch && Boolean(handOff) && looksLikeRequest(handOff!)
   // Fork（almanac 命令面板評審）：「交給夥伴」要按兩次 Enter（第一次只顯示要送出的內容），避免從第一列按 ↑ 繞過去誤送
   const [handOffArmed, setHandOffArmed] = useState(false)
   useEffect(() => { setHandOffArmed(false) }, [query, partnerId, open, paletteMode])
@@ -305,12 +307,13 @@ export function AnywhereCommandPalette() {
         ...fulltextState.related.map(hit => `${FULLTEXT_RELATED_PREFIX}${hit.path}`),
       ]
     }
+    if (handOffFirst) return [HAND_OFF_VALUE, FULLTEXT_ENTER_VALUE]
     return [
       ...sections.flatMap(section => section.items.map(item => item.id)),
       ...(fulltextEntry ? [FULLTEXT_ENTER_VALUE] : []),
       ...(handOff ? [HAND_OFF_VALUE] : []),
     ]
-  }, [fulltext, fulltextNoMatch, handOff, fulltextState.exact, fulltextState.related, sections, fulltextEntry])
+  }, [fulltext, fulltextNoMatch, handOff, handOffFirst, fulltextState.exact, fulltextState.related, sections, fulltextEntry])
   // Fork（almanac 命令面板評審）：查詢或模式一變就選第一列（最相符的）；結果晚到（索引、內文還在讀）時繼續跟著第一列，
   // 直到使用者自己用方向鍵或滑鼠移動選取。選中的列不在畫面上時也改選第一列，Enter 才有作用。
   const followFirst = useRef(true)
@@ -609,8 +612,9 @@ export function AnywhereCommandPalette() {
             ))}
             {titleNoMatch ? (
               <CommandGroup heading={t('palette.noTitleMatch', { query: fulltextEntry! })}>
+                {handOffFirst ? handOffRow : null}
                 <PaletteFulltextEntryItem query={fulltextEntry!} onSelect={() => useAnywhereStore.getState().setPaletteMode('fulltext')} />
-                {handOffRow}
+                {handOffFirst ? null : handOffRow}
               </CommandGroup>
             ) : (
               <>
