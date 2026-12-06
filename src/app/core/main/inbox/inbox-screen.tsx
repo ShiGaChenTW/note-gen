@@ -259,7 +259,6 @@ export function InboxScreen() {
     <PageSurface label={title}>
       <PageHeader
         title={trash ? t('trash') : title}
-        onBack={hide}
         tabs={<CollectTabs active="inbox" />}
         actions={(
           <>

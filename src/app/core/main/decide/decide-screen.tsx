@@ -215,7 +215,6 @@ function WorkbenchPage() {
           <div className="contents" data-testid="workbench-header">
             <PageHeader
               title={t('title')}
-              onBack={hide}
               tabs={<Tabs review={data.visible.length} sources={waitingCount(rows)} />}
               actions={tab === 'review' && (
                 <Button

@@ -390,7 +390,6 @@ export function ThreadsScreen() {
       <PageHeader
         title={t('title')}
         subtitle={t('subtitle')}
-        onBack={hide}
         actions={(
           <Button className={cn(V3_BUTTON_SHAPE, 'gap-2 px-3')} disabled={loading} onClick={() => void startNewConversation()}>
             <MessageSquarePlus aria-hidden className="size-4" />{t('newThread')}

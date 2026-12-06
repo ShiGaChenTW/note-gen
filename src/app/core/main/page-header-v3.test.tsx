@@ -1,12 +1,12 @@
 // almanac ALMNC-22 / ALMNC-94.1：頁首不顯示「回到工作區」（改寫為 Testing Library + renderV3 示範）。
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import zhTW from '../../../../messages/zh-TW.json'
 import { renderV3, screen } from '@/test/render-v3'
 import { PageHeader } from './page-ui'
 
 describe('PageHeader back button', () => {
   it('is hidden in the new interface', () => {
-    renderV3(<PageHeader title="今天" onBack={vi.fn()} backShortcut="⌘⇧H" />)
+    renderV3(<PageHeader title="今天" />)
     expect(screen.queryByRole('button', { name: new RegExp(zhTW.home.backToWorkspace) })).not.toBeInTheDocument()
   })
 })
@@ -18,7 +18,6 @@ describe('PageHeader V3 layout', () => {
       <PageHeader
         title="今天"
         subtitle="11 月 24 日"
-        onBack={vi.fn()}
         actions={<button type="button">動作</button>}
         tabs={<div data-tabs="">頁籤</div>}
       />,

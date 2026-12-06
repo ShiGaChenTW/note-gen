@@ -95,7 +95,6 @@ function WeekPage() {
       <PageHeader
         title={t('title')}
         subtitle={t('description')}
-        onBack={hide}
         tabs={(
           <Segmented
             kind="tabs"

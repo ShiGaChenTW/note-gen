@@ -178,7 +178,7 @@ export function PromptLibraryScreen() {
 
   return (
     <div className="absolute top-0 right-0 bottom-7 left-(--home-left) z-30 flex flex-col bg-card" role="region" aria-label="Prompt Library">
-      <PageHeader title={t('title')} onBack={hide} tabs={<OrganizeTabs active="prompts" />} />
+      <PageHeader title={t('title')} tabs={<OrganizeTabs active="prompts" />} />
 
       <div className="flex min-h-0 flex-1">
         <div className="flex w-[380px] min-w-[300px] shrink-0 flex-col border-r">

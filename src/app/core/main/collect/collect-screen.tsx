@@ -363,7 +363,7 @@ export function CollectScreen() {
 
   return (
     <PageSurface label={t('title')} onDismiss={hide}>
-      <PageHeader title={t('title')} subtitle={t('subtitle')} onBack={hide} tabs={<CollectTabs active="collect" />} />
+      <PageHeader title={t('title')} subtitle={t('subtitle')} tabs={<CollectTabs active="collect" />} />
       <CollectLoadNotice />
       <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_300px] lg:overflow-hidden">
         <div className="min-w-0 px-6 py-5 lg:overflow-y-auto">

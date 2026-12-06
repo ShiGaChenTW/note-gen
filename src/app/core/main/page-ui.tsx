@@ -64,13 +64,6 @@ export function PageHeader({ title, subtitle, children, tabs, actions }: {
   children?: ReactNode
   tabs?: ReactNode
   actions?: ReactNode
-  /**
-   * @deprecated Fork（almanac ALMNC-111.9）：Classic 的「回到工作區」按鈕已移除，這兩個屬性不再使用；
-   * 呼叫端還在傳，第 3 段一起拿掉。
-   */
-  onBack?: () => void
-  /** @deprecated 同 onBack。 */
-  backShortcut?: string
 }) {
   return (
     // ALMNC-79.2：單行 56px，和側欄品牌列同高、底線切齊；副標接在標題後、過長時截斷，頁籤另起一列。
