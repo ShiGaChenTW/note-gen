@@ -152,7 +152,7 @@ test('V3 流程三之三：⌘K 命令面板列出既有畫布並直接開啟', 
   await page.keyboard.press('ControlOrMeta+k')
   const palette = page.getByRole('dialog', { name: '命令面板' })
   await expect(palette).toBeVisible()
-  await expect(palette.getByRole('group', { name: '畫布' }).getByRole('option', { name: '開啟畫布：E2E 產品路線圖' })).toBeVisible()
+  await expect(palette.getByRole('group', { name: '最近畫布' }).getByRole('option', { name: '開啟畫布：E2E 產品路線圖' })).toBeVisible()
 
   // 也能用名稱搜尋
   await palette.getByRole('combobox').fill('路線圖')

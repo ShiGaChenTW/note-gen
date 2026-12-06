@@ -9276,7 +9276,7 @@
       "title": "命令面板",
       "description": "搜索笔记与命令",
       "placeholder": "搜索笔记或输入命令",
-      "empty": "没有找到匹配的笔记或命令",
+      "empty": "找不到匹配的指令",
       "openCanvas": "打开画布：{title}",
       "canvasKeywords": "画布,canvas,白板",
       "group": {
@@ -9285,15 +9285,19 @@
         "proposal": "待审提案",
         "canvas": "画布",
         "note": "笔记",
-        "handOff": "交给伙伴"
+        "handOff": "交给伙伴",
+        "recentNote": "最近笔记",
+        "recentCanvas": "最近画布"
       },
       "handOff": {
-        "title": "交给 {name} 生成提案",
+        "title": "交给 {name}",
         "label": "交给 {name} 生成提案：{query}",
         "switchHint": "Tab 切换伙伴",
         "sent": "已交给 {name}，提案完成后会出现在工作台",
         "openWorkbench": "打开工作台",
-        "failed": "未能交给 {name}"
+        "failed": "未能交给 {name}",
+        "confirm": "再按一次 Enter 交给 {name}",
+        "confirmLabel": "再按一次 Enter 交给 {name} 生成提案：{query}"
       },
       "fulltext": {
         "group": "正文",
@@ -9303,7 +9307,25 @@
         "searching": "正在搜索正文…",
         "empty": "笔记正文中找不到「{query}」",
         "exact": "正文匹配（{count}）",
-        "related": "相关内容"
+        "related": "相关内容",
+        "exit": "回到一般搜索「{query}」",
+        "chip": "正文"
+      },
+      "live": {
+        "fulltextMode": "已切换到搜索笔记内文，输入框为空时按 ⌫ 返回"
+      },
+      "commandGroup": {
+        "navigate": "前往",
+        "create": "新建",
+        "ai": "AI 与伙伴",
+        "view": "视图",
+        "tools": "工具"
+      },
+      "hints": {
+        "open": "打开",
+        "newWindow": "新窗口",
+        "commands": "只列指令",
+        "back": "返回"
       }
     },
     "maintenance": {
@@ -9328,19 +9350,19 @@
         "keywords": "home,今天,首页"
       },
       "overview": {
-        "title": "打开总览",
+        "title": "前往总览",
         "keywords": "overview,home,总览,今天,首页"
       },
       "organize": {
-        "title": "打开整理",
+        "title": "前往整理",
         "keywords": "organize,整理"
       },
       "collect": {
-        "title": "打开资料源",
+        "title": "前往资料源",
         "keywords": "资料源,收集"
       },
       "inbox": {
-        "title": "打开未整理",
+        "title": "前往未整理",
         "keywords": "旧记录,未整理"
       },
       "searchSidebar": {
@@ -9406,23 +9428,23 @@
       },
       "pullNextPane": {
         "title": "拉回右侧书脊",
-        "keywords": "pane,spine,sliding"
+        "keywords": "pane,spine,sliding,书脊,窗格,滑动"
       },
       "pushActivePane": {
         "title": "将当前窗格推到右侧",
-        "keywords": "pane,spine,sliding"
+        "keywords": "pane,spine,sliding,书脊,窗格,滑动"
       },
       "newBookSpinePane": {
         "title": "新建窗格",
-        "keywords": "pane,spine,sliding"
+        "keywords": "pane,spine,sliding,书脊,窗格,滑动"
       },
       "closeBookSpinePane": {
         "title": "关闭当前窗格",
-        "keywords": "pane,spine,sliding"
+        "keywords": "pane,spine,sliding,书脊,窗格,滑动"
       },
       "toggleBookSpinePanes": {
         "title": "切换滑动书脊",
-        "keywords": "pane,spine,sliding"
+        "keywords": "pane,spine,sliding,书脊,窗格,滑动"
       },
       "workbench": {
         "title": "前往工作台",

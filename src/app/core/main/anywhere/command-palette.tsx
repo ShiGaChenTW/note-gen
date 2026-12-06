@@ -11,14 +11,14 @@
 // 「聚焦側欄搜尋」在 V3 改成直接進這個模式（外掛與 ⌘F 的請求由 search-bridge.ts 轉過來）。
 // Fork（almanac ALMNC-111.3）：V3 加「查看背景任務」（任務抽屜）與「重新掃描筆記庫索引」（maintenance-commands.ts）。
 // Fork（almanac ALMNC-111.6）：V3 加「新增瀏覽器分頁」（browser-tab-request.ts，editor-layout 開在作用中群組）。
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 import {
-  FileText, FolderInput, Inbox, House, MessageSquarePlus, MessageCircleQuestion, Moon, PanelLeft, PanelRight, Search, Settings, Shapes, TabletSmartphone, BookmarkPlus, Focus,
+  FileText, FolderInput, Inbox, House, MessageSquarePlus, MessageCircleQuestion, Moon, PanelLeft, PanelRight, Search, Settings, Shapes, Undo2, TabletSmartphone, BookmarkPlus, Focus,
   ArrowLeftToLine, ArrowRightToLine, Columns2, SquareX, BookOpen, Library, FlaskConical,
   ClipboardCheck, CalendarDays, NotebookPen, ListTodo, Files, FilePlus, ArrowDownToLine, Keyboard, ClipboardList, Send,
   ListRestart, RefreshCw, Globe2,
@@ -34,13 +34,15 @@ import {
   executePluginUserCommand, getPluginCommands, subscribePluginCommands, type RegisteredPluginCommand,
 } from '@/lib/plugins/command-registry'
 import {
-  buildPaletteSections, cyclePartner, handOffText, notePreviewLines, noteTitleParts, pickPartner, type PaletteItem, type PaletteKind,
+  buildPaletteSections, cyclePartner, handOffText, notePreviewLines, noteTitleParts, pickPartner, type PaletteCommandGroup, type PaletteItem, type PaletteSection,
 } from '@/lib/anywhere/palette-search'
 import { agentDisplayName } from '@/lib/agents/display'
 import { readNote } from '@/lib/daily/note-io'
 import type { WorkbenchCard } from '@/lib/workbench/cards'
 import { PaletteProposalFeed, handOffToPartner, openProposalCard, usePalettePartners } from './palette-proposals'
-import { PaletteFulltextEntry, PaletteFulltextGroups, usePaletteFulltext } from './palette-fulltext'
+import {
+  FULLTEXT_ENTER_VALUE, FULLTEXT_EXIT_VALUE, FULLTEXT_PREFIX, FULLTEXT_RELATED_PREFIX, PaletteFulltextEntry, PaletteFulltextGroups, usePaletteFulltext,
+} from './palette-fulltext'
 import type { FulltextHit } from '@/lib/anywhere/fulltext-search'
 // Fork（almanac ALMNC-122.12）：⌘↩ 在新視窗打開選中的筆記或提案。
 import { canOpenInEditorWindow, openEditorWindow } from '@/lib/editor-windows'
@@ -127,6 +129,19 @@ const CORE_COMMAND_ICONS: Record<CoreCommandId, typeof Search> = {
   rescanIndex: RefreshCw,
   newBrowserTab: Globe2,
 }
+// Fork（almanac 命令面板評審）：空查詢只列 V3 主頁，照 ⌘1–7 排；其他指令要搜尋或用「>」
+const HOME_COMMANDS: readonly CoreCommandId[] = ['home', 'workbench', 'calendar', 'journal', 'todos', 'knowledge', 'allNotes']
+/** 「>」模式的指令分類 */
+const COMMAND_GROUP: Record<CoreCommandId, PaletteCommandGroup> = {
+  home: 'navigate', workbench: 'navigate', calendar: 'navigate', journal: 'navigate', todos: 'navigate', knowledge: 'navigate',
+  allNotes: 'navigate', organize: 'navigate', collect: 'navigate', inbox: 'navigate',
+  newNote: 'create', addSource: 'create', newCanvas: 'create', newBrowserTab: 'create', newBookSpinePane: 'create',
+  ask: 'ai', newChat: 'ai', scanTopics: 'ai',
+  leftSidebar: 'view', rightSidebar: 'view', theme: 'view', focusMode: 'view', toggleBookSpinePanes: 'view',
+  pullNextPane: 'view', pushActivePane: 'view', closeBookSpinePane: 'view', einkPin: 'view', einkUnpin: 'view',
+  settings: 'tools', shortcuts: 'tools', readLater: 'tools', searchSidebar: 'tools', backgroundTasks: 'tools', rescanIndex: 'tools',
+  livePages: 'tools',
+}
 const CORE_COMMAND_ORDER: CoreCommandId[] = ['ask', 'newChat', 'home', 'collect', 'inbox', 'searchSidebar', 'leftSidebar', 'rightSidebar', 'theme', 'settings', 'newCanvas']
 const SHORTCUT_SYMBOLS: Record<string, string> = { Mod: '⌘', Shift: '⇧', Alt: '⌥', Ctrl: '⌃', Meta: '⌘' }
 /** 快捷鍵設定的值（Mod+Alt+[）換成面板顯示的符號（⌘⌥[）。 */
@@ -142,6 +157,8 @@ const PROPOSAL_PREFIX = 'proposal:'
 /** 最後一列「交給夥伴」的 cmdk value */
 const HAND_OFF_VALUE = 'hand-off'
 const PREVIEW_LINES = 3
+/** 會移動選取的按鍵（按了就不再自動跟著第一列） */
+const NAVIGATION_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'])
 
 export function AnywhereCommandPalette() {
   const t = useTranslations('anywhere')
@@ -214,6 +231,8 @@ export function AnywhereCommandPalette() {
       kind: 'command',
       title: t(`commands.${textKey(id)}.title`),
       keywords: t(`commands.${textKey(id)}.keywords`).split(/[,，]/).map(word => word.trim()).filter(Boolean),
+      group: COMMAND_GROUP[id],
+      homeRank: HOME_COMMANDS.includes(id) ? HOME_COMMANDS.indexOf(id) : undefined,
     }))
     const plugins: PaletteItem[] = pluginCommands.filter(command => !command.disabled).map(command => ({
       id: `${PLUGIN_PREFIX}${command.id}`,
@@ -255,10 +274,47 @@ export function AnywhereCommandPalette() {
     return [...core, ...plugins, ...proposalItems, ...canvasItems, ...noteItems]
   }, [notes, pluginCommands, canvases, t, einkPinTarget, einkPinned, activeFilePath, livePagesEnabled, proposalCards])
 
-  const sections = useMemo(() => (fulltext ? [] : buildPaletteSections(items, query)), [fulltext, items, query])
-  const handOff = !fulltext && partner ? handOffText(query) : null
+  // Fork（almanac 命令面板評審）：有查詢時「在內文中搜尋「…」」那一列就是內文搜尋的入口，不再重複列「搜尋筆記內文」指令
+  const sections = useMemo(() => {
+    if (fulltext) return []
+    const pool = handOffText(query) ? items.filter(item => item.id !== `${CORE_PREFIX}searchSidebar`) : items
+    return buildPaletteSections(pool, query)
+  }, [fulltext, items, query])
   const fulltextEntry = !fulltext ? handOffText(query) : null
   const fulltextState = usePaletteFulltext(open && fulltext, query)
+  const fulltextQuery = query.trim()
+  // Fork（almanac 命令面板評審）：內文搜尋找不到時不是死路——提供回一般搜尋與交給夥伴
+  const fulltextNoMatch = fulltext && Boolean(fulltextQuery) && !fulltextState.loading && fulltextState.searched === fulltextQuery
+    && fulltextState.exact.length === 0 && fulltextState.related.length === 0
+  const handOff = partner && (!fulltext || fulltextNoMatch) ? handOffText(query) : null
+  // Fork（almanac 命令面板評審）：「交給夥伴」要按兩次 Enter（第一次只顯示要送出的內容），避免從第一列按 ↑ 繞過去誤送
+  const [handOffArmed, setHandOffArmed] = useState(false)
+  useEffect(() => { setHandOffArmed(false) }, [query, partnerId, open, paletteMode])
+  useEffect(() => { if (active !== HAND_OFF_VALUE) setHandOffArmed(false) }, [active])
+
+  /** 畫面上可選的列（cmdk value），由上到下 */
+  const visibleValues = useMemo(() => {
+    if (fulltext) {
+      if (fulltextNoMatch) return [FULLTEXT_EXIT_VALUE, ...(handOff ? [HAND_OFF_VALUE] : [])]
+      return [
+        ...fulltextState.exact.map(hit => `${FULLTEXT_PREFIX}${hit.path}`),
+        ...fulltextState.related.map(hit => `${FULLTEXT_RELATED_PREFIX}${hit.path}`),
+      ]
+    }
+    return [
+      ...sections.flatMap(section => section.items.map(item => item.id)),
+      ...(fulltextEntry ? [FULLTEXT_ENTER_VALUE] : []),
+      ...(handOff ? [HAND_OFF_VALUE] : []),
+    ]
+  }, [fulltext, fulltextNoMatch, handOff, fulltextState.exact, fulltextState.related, sections, fulltextEntry])
+  // Fork（almanac 命令面板評審）：查詢或模式一變就選第一列（最相符的）；結果晚到（索引、內文還在讀）時繼續跟著第一列，
+  // 直到使用者自己用方向鍵或滑鼠移動選取。選中的列不在畫面上時也改選第一列，Enter 才有作用。
+  const followFirst = useRef(true)
+  useEffect(() => { followFirst.current = true }, [query, paletteMode, open])
+  useEffect(() => {
+    if (!open || visibleValues.length === 0) return
+    if (followFirst.current ? active !== visibleValues[0] : !visibleValues.includes(active)) setActive(visibleValues[0])
+  }, [open, visibleValues, active])
 
   // 選中筆記時讀前幾行（讀過的留著；讀不到就不展開）
   useEffect(() => {
@@ -421,6 +477,12 @@ export function AnywhereCommandPalette() {
       useAnywhereStore.getState().setPaletteMode('default')
       return
     }
+    if (NAVIGATION_KEYS.has(event.key) || (event.ctrlKey && 'njpk'.includes(event.key))) followFirst.current = false
+    // Fork（almanac 命令面板評審）：清單會繞圈，但第一列按 ↑ 不繞到最後的「交給夥伴」
+    if (event.key === 'ArrowUp' && active === visibleValues[0] && visibleValues.at(-1) === HAND_OFF_VALUE) {
+      event.preventDefault()
+      return
+    }
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
       // cmdk 看到 defaultPrevented 就不再當成一般的 ↩
       if (openActiveInWindow(active)) event.preventDefault()
@@ -429,14 +491,44 @@ export function AnywhereCommandPalette() {
     if (event.key !== 'Tab' || !handOff || partners.length < 2 || event.nativeEvent.isComposing) return
     event.preventDefault()
     setPartnerId(cyclePartner(partners, partner?.id ?? null, event.shiftKey ? -1 : 1))
-  }, [handOff, partners, partner, active, openActiveInWindow, fulltext, query])
+  }, [handOff, partners, partner, active, openActiveInWindow, fulltext, query, visibleValues])
 
-  const heading = (kind: PaletteKind) => t(`palette.group.${kind}`)
+  // Fork（almanac 命令面板評審）：空查詢時筆記與畫布列的是最近開過的，標題講清楚
+  const recentHeadings = !query.trim()
+  const heading = ({ kind, group }: PaletteSection) => (group ? t(`palette.commandGroup.${group}`)
+    : recentHeadings && kind === 'note' ? t('palette.group.recentNote')
+      : recentHeadings && kind === 'canvas' ? t('palette.group.recentCanvas')
+        : t(`palette.group.${kind}`))
   const placeholder = fulltext ? t('palette.fulltext.placeholder') : t('palette.placeholder')
-  const fulltextQuery = query.trim()
   const fulltextEmpty = !fulltextQuery ? t('palette.fulltext.hint')
     : fulltextState.loading || fulltextState.searched !== fulltextQuery ? t('palette.fulltext.searching')
       : t('palette.fulltext.empty', { query: fulltextQuery })
+  // Fork（almanac 命令面板評審）：螢幕報讀用的狀態（模式切換、內文結果數、交給夥伴待確認）
+  const liveMessage = handOffArmed && partner ? t('palette.handOff.confirm', { name: partnerName })
+    : !fulltext ? ''
+      : !fulltextQuery ? t('palette.live.fulltextMode')
+        : fulltextNoMatch ? fulltextEmpty
+          : fulltextState.searched === fulltextQuery && fulltextState.exact.length > 0 ? t('palette.fulltext.exact', { count: fulltextState.exact.length })
+            : ''
+  // Fork（almanac 命令面板評審）：底部提示依模式換內容
+  const hints = fulltext
+    ? [{ key: '↵', label: t('palette.hints.open') }, { key: '⌫', label: t('palette.hints.back') }]
+    : [{ key: '↵', label: t('palette.hints.open') }, { key: '⌘↵', label: t('palette.hints.newWindow') }, { key: '>', label: t('palette.hints.commands') }]
+  const handOffRow = handOff && partner ? (
+    <CommandItem
+      value={HAND_OFF_VALUE}
+      onSelect={() => { if (handOffArmed) void runHandOff(); else setHandOffArmed(true) }}
+      aria-label={handOffArmed ? t('palette.handOff.confirmLabel', { name: partnerName, query: handOff }) : t('palette.handOff.label', { name: partnerName, query: handOff })}
+      aria-describedby={partners.length > 1 && !handOffArmed ? 'palette-hand-off-hint' : undefined}
+    >
+      <Send aria-hidden className={handOffArmed ? 'text-brand' : 'text-muted-ink'} />
+      <span className="min-w-0 truncate">{handOffArmed ? t('palette.handOff.confirm', { name: partnerName }) : t('palette.handOff.title', { name: partnerName })}</span>
+      <span className="min-w-0 truncate text-xs v3:text-ui-compact text-faint v3:text-muted-ink">{handOff}</span>
+      {partners.length > 1 && !handOffArmed ? (
+        <span id="palette-hand-off-hint" aria-hidden className="ml-auto shrink-0 text-xs v3:text-ui-compact text-muted-ink">{t('palette.handOff.switchHint')}</span>
+      ) : null}
+    </CommandItem>
+  ) : null
   const detailOf = (item: PaletteItem): string[] => {
     if (item.id !== active) return []
     if (item.kind === 'proposal') return item.detail ? [item.detail] : []
@@ -448,15 +540,33 @@ export function AnywhereCommandPalette() {
     <>
       <CommandDialog open={open} onOpenChange={setOpen} title={t('palette.title')} description={t('palette.description')}>
         <Command shouldFilter={false} loop value={active} onValueChange={setActive} onKeyDown={onPaletteKeyDown}>
-          <CommandInput aria-label={placeholder} value={query} onValueChange={setQuery} placeholder={placeholder} />
-          <CommandList>
+          <CommandInput
+            aria-label={placeholder}
+            value={query}
+            onValueChange={setQuery}
+            placeholder={placeholder}
+            leading={fulltext ? (
+              // Fork（almanac 命令面板評審）：內文模式的標籤；輸入框空白時按 ⌫ 移除（回一般模式）
+              <span aria-hidden className="rounded-sm bg-hover px-1.5 py-px text-ui-compact font-medium text-ink">{t('palette.fulltext.chip')}</span>
+            ) : null}
+          />
+          <CommandList onPointerMove={() => { followFirst.current = false }}>
             {!fulltext && sections.length === 0 && !handOff && !fulltextEntry ? <CommandEmpty>{t('palette.empty')}</CommandEmpty> : null}
-            {fulltext && fulltextState.exact.length === 0 && fulltextState.related.length === 0 ? (
+            {fulltext && !fulltextNoMatch && fulltextState.exact.length === 0 && fulltextState.related.length === 0 ? (
               <CommandEmpty>{fulltextEmpty}</CommandEmpty>
+            ) : null}
+            {fulltextNoMatch ? (
+              <CommandGroup heading={fulltextEmpty}>
+                <CommandItem value={FULLTEXT_EXIT_VALUE} onSelect={() => useAnywhereStore.getState().setPaletteMode('default')}>
+                  <Undo2 aria-hidden className="text-muted-ink" />
+                  <span className="min-w-0 truncate">{t('palette.fulltext.exit', { query: fulltextQuery })}</span>
+                </CommandItem>
+                {handOffRow}
+              </CommandGroup>
             ) : null}
             {fulltext ? <PaletteFulltextGroups state={fulltextState} onOpen={(hit, keyword) => void openFulltextHit(hit, keyword)} /> : null}
             {sections.map(section => (
-              <CommandGroup key={section.kind} heading={heading(section.kind)}>
+              <CommandGroup key={`${section.kind}:${section.group ?? ''}`} heading={heading(section)}>
                 {section.items.map(item => {
                   const coreId = item.id.startsWith(CORE_PREFIX) ? item.id.slice(CORE_PREFIX.length) as CoreCommandId : null
                   const pluginCommand = byId.get(item.id)
@@ -469,7 +579,7 @@ export function AnywhereCommandPalette() {
                   const shortcut = bookSpineShortcut ? shortcutSymbols(bookSpineShortcut) : coreId ? paletteShortcut(coreId) : undefined
                   // Fork（almanac ALMNC-122.7）：選中的提案／筆記行內展開摘要；摘要不算進項目名稱，改用 aria-describedby
                   const detail = detailOf(item)
-                  const detailId = detail.length > 0 ? `palette-detail-${section.kind}` : undefined
+                  const detailId = detail.length > 0 ? `palette-detail-${section.kind}-${section.group ?? ''}` : undefined
                   return (
                     <CommandItem
                       key={item.id}
@@ -495,24 +605,18 @@ export function AnywhereCommandPalette() {
             {fulltextEntry ? (
               <PaletteFulltextEntry query={fulltextEntry} onSelect={() => useAnywhereStore.getState().setPaletteMode('fulltext')} />
             ) : null}
-            {handOff && partner ? (
-              <CommandGroup heading={t('palette.group.handOff')}>
-                <CommandItem
-                  value={HAND_OFF_VALUE}
-                  onSelect={() => void runHandOff()}
-                  aria-label={t('palette.handOff.label', { name: partnerName, query: handOff })}
-                  aria-describedby={partners.length > 1 ? 'palette-hand-off-hint' : undefined}
-                >
-                  <Send aria-hidden className="text-muted-ink" />
-                  <span className="min-w-0 truncate">{t('palette.handOff.title', { name: partnerName })}</span>
-                  <span className="min-w-0 truncate text-xs v3:text-ui-compact text-faint v3:text-muted-ink">{handOff}</span>
-                  {partners.length > 1 ? (
-                    <span id="palette-hand-off-hint" aria-hidden className="ml-auto shrink-0 text-xs v3:text-ui-compact text-muted-ink">{t('palette.handOff.switchHint')}</span>
-                  ) : null}
-                </CommandItem>
-              </CommandGroup>
-            ) : null}
+            {!fulltext && handOffRow ? <CommandGroup heading={t('palette.group.handOff')}>{handOffRow}</CommandGroup> : null}
           </CommandList>
+          <div role="status" aria-live="polite" className="sr-only">{liveMessage}</div>
+          {/* Fork（almanac 命令面板評審）：底部操作提示（真的元素，不放 dialog description：Scott 的自訂 CSS 會藏掉說明文字） */}
+          <div aria-hidden className="flex items-center gap-3 border-t border-line-soft px-3 py-1.5 text-ui-compact text-muted-ink">
+            {hints.map(hint => (
+              <span key={hint.label} className="inline-flex items-center gap-1">
+                <kbd className="font-sans text-ink">{hint.key}</kbd>
+                {hint.label}
+              </span>
+            ))}
+          </div>
         </Command>
       </CommandDialog>
       {open ? <PaletteProposalFeed onCards={setProposalCards} /> : null}

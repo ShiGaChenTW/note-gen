@@ -17,11 +17,21 @@ export interface PaletteItem {
   mtime?: number
   /** Fork（almanac ALMNC-122.7）：選中時行內展開的摘要（提案摘要）；筆記的前幾行由面板另外讀 */
   detail?: string
+  /** Fork（almanac 命令面板評審）：指令的分類；「>」只列指令時照分類分組 */
+  group?: PaletteCommandGroup
+  /** Fork（almanac 命令面板評審）：空查詢時列出的指令（V3 主頁）與順序；沒有就只在搜尋時出現 */
+  homeRank?: number
 }
+
+/** 指令分類，順序就是「>」模式的分組順序 */
+export const PALETTE_COMMAND_GROUPS = ['navigate', 'create', 'ai', 'view', 'tools'] as const
+export type PaletteCommandGroup = typeof PALETTE_COMMAND_GROUPS[number]
 
 export interface PaletteSection {
   kind: PaletteKind
   items: PaletteItem[]
+  /** 指令依分類拆開時的分類（空查詢的主頁、「>」模式） */
+  group?: PaletteCommandGroup
 }
 
 export interface PaletteOptions {
@@ -29,12 +39,17 @@ export interface PaletteOptions {
   limits?: Partial<Record<PaletteKind, number>>
 }
 
-const DEFAULT_LIMITS: Record<PaletteKind, number> = { command: 7, plugin: 6, proposal: 5, canvas: 6, note: 8 }
+// Fork（almanac 命令面板評審）：有查詢時指令最多 10 項（導覽統一用「前往」後，打「前往」要看得到全部 10 個去處）
+const DEFAULT_LIMITS: Record<PaletteKind, number> = { command: 10, plugin: 6, proposal: 5, canvas: 6, note: 8 }
+/** 空查詢時指令列幾項 */
+const EMPTY_COMMAND_LIMIT = 7
 /** 空查詢時筆記只列最近幾則 */
 const RECENT_NOTE_LIMIT = 5
 /** 空查詢時畫布只列最近幾張 */
 const RECENT_CANVAS_LIMIT = 3
 const KIND_ORDER: PaletteKind[] = ['command', 'plugin', 'proposal', 'canvas', 'note']
+/** 空查詢：先列 V3 主頁，再列最近的筆記與畫布（外掛命令、其他指令要打字或用「>」才列） */
+const EMPTY_KIND_ORDER: PaletteKind[] = ['command', 'note', 'canvas']
 /** Fork（almanac ALMNC-122.7）：「>」開頭只列指令（含外掛命令） */
 const COMMAND_KINDS: readonly PaletteKind[] = ['command', 'plugin']
 /** 只列指令時每個區塊最多幾項（指令清單不長，全部列出） */
@@ -121,16 +136,35 @@ export function buildPaletteSections(items: PaletteItem[], query: string, option
     : { ...DEFAULT_LIMITS, ...options.limits }
   const pool = commandsOnly ? items.filter(item => COMMAND_KINDS.includes(item.kind)) : items
 
+  // Fork（almanac 命令面板評審）：「>」只列指令時照分類分組（前往、新增、AI、檢視、工具），外掛命令另成一組
+  if (commandsOnly) {
+    const sections: PaletteSection[] = []
+    const ranked = pool
+      .map(item => ({ item, score: trimmed ? scorePaletteItem(item, trimmed) : 1 }))
+      .filter(entry => entry.score > 0)
+    // 有搜尋詞照分數排；只有「>」時主頁照 ⌘1–7 排前面，其他維持原順序
+    if (trimmed) ranked.sort(byScoreThenRecency)
+    else ranked.sort((a, b) => (a.item.homeRank ?? Infinity) - (b.item.homeRank ?? Infinity))
+    for (const group of PALETTE_COMMAND_GROUPS) {
+      const picked = ranked.filter(entry => entry.item.kind === 'command' && (entry.item.group ?? 'tools') === group).map(entry => entry.item)
+      if (picked.length > 0) sections.push({ kind: 'command', group, items: picked })
+    }
+    const plugins = ranked.filter(entry => entry.item.kind === 'plugin').map(entry => entry.item)
+    if (plugins.length > 0) sections.push({ kind: 'plugin', items: plugins })
+    return sections
+  }
+
   if (!trimmed) {
     const sections: PaletteSection[] = []
-    for (const kind of KIND_ORDER) {
-      // 待審提案只在有查詢時列出（空查詢維持指令＋最近）
-      if (kind === 'proposal') continue
-      const own = pool.filter(item => item.kind === kind)
-      const recent = RECENT_LIMITS[kind]
-      const picked = recent !== undefined
-        ? [...own].sort((a, b) => (b.mtime ?? 0) - (a.mtime ?? 0)).slice(0, recent)
-        : own.slice(0, limits[kind])
+    const home = pool
+      .filter(item => item.kind === 'command' && item.homeRank !== undefined)
+      .sort((a, b) => a.homeRank! - b.homeRank!)
+      .slice(0, EMPTY_COMMAND_LIMIT)
+    if (home.length > 0) sections.push({ kind: 'command', group: 'navigate', items: home })
+    for (const kind of EMPTY_KIND_ORDER) {
+      if (kind === 'command') continue
+      const recent = RECENT_LIMITS[kind] ?? limits[kind]
+      const picked = pool.filter(item => item.kind === kind).sort((a, b) => (b.mtime ?? 0) - (a.mtime ?? 0)).slice(0, recent)
       if (picked.length > 0) sections.push({ kind, items: picked })
     }
     return sections
@@ -179,6 +213,16 @@ export function cyclePartner(partners: readonly { id: string }[], currentId: str
 
 const PREVIEW_LINE_CHARS = 120
 
+/** Fork（almanac 命令面板評審）：去掉行內 Markdown 記號（Wiki 連結、連結、粗斜體、刪除線、螢光、行內程式碼），只留文字。 */
+export function stripInlineMarkdown(line: string): string {
+  return line
+    .replace(/!?\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
+    .replace(/!?\[\[([^\]]+)\]\]/g, '$1')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__|~~|==)(.+?)\1/g, '$2')
+    .replace(/`([^`]+)`/g, '$1')
+}
+
 /**
  * Fork（almanac ALMNC-122.7）：選中筆記時行內展開的前幾行。去掉 frontmatter、空行、和標題相同的第一個標題列，
  * 標題井號與清單記號拿掉，每行最多 120 字。
@@ -191,7 +235,7 @@ export function notePreviewLines(content: string, title: string, maxLines = 3): 
   }
   const lines: string[] = []
   for (const raw of body.split(/\r?\n/)) {
-    const line = raw.trim().replace(/^#{1,6}\s+/, '').replace(/^(?:[-*+]\s+(?:\[[ xX]\]\s+)?|>\s*)/, '').trim()
+    const line = stripInlineMarkdown(raw.trim().replace(/^#{1,6}\s+/, '').replace(/^(?:[-*+]\s+(?:\[[ xX]\]\s+)?|>\s*)/, '')).trim()
     if (!line) continue
     if (lines.length === 0 && /^#{1,6}\s/.test(raw.trim()) && line === title) continue
     lines.push(line.length > PREVIEW_LINE_CHARS ? `${Array.from(line).slice(0, PREVIEW_LINE_CHARS).join('')}…` : line)

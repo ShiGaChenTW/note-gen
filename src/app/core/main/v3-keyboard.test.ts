@@ -261,7 +261,7 @@ it('opens the command palette with ⌘K, restores focus and opens Sources by key
     await act(async () => keyDown(opener, 'k', { metaKey: true, code: 'KeyK' }))
     await typeIn(document.activeElement as HTMLInputElement, '資料源')
     const command = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
-      .find(option => option.textContent === '開啟資料源')
+      .find(option => option.textContent === '前往資料源')
     expect(command).toBeDefined()
     await act(async () => command!.click())
     expect(useCollectStore.getState().visible).toBe(true)

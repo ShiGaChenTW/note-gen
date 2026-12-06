@@ -49,6 +49,12 @@ describe('snippetAround', () => {
   it('keeps short notes whole without ellipses', () => {
     expect(snippetAround('短短的關鍵字筆記', 3, 3)).toBe('短短的關鍵字筆記')
   })
+
+  // Fork（almanac 命令面板評審）：片段不露 Markdown 原文，清單各行用「·」分開
+  it('strips Markdown syntax and separates lines with a middle dot', () => {
+    const content = '# 專案規劃\n- [ ] 確認範圍\n- **排定**里程碑\n> 引用 [[會議/週會|週會]] 與 [連結](https://x.y) `code`'
+    expect(snippetAround(content, content.indexOf('確認'), 2)).toBe('專案規劃 · 確認範圍 · 排定里程碑 · 引用 週會 與 連結 code')
+  })
 })
 
 describe('relatedFulltextHits', () => {

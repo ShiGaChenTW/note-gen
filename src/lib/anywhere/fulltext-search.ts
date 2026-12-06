@@ -3,7 +3,7 @@
 // 相關內容：searchKnowledge 的結果（關鍵字＋語意），去掉已在內文符合裡的筆記，片段取第一段。
 // 這裡只處理筆記（.md）；記錄與畫布不在這張卡的範圍。
 import type { KnowledgeSearchCandidate } from '@/types/knowledge'
-import { noteTitleParts } from './palette-search'
+import { noteTitleParts, stripInlineMarkdown } from './palette-search'
 
 export interface FulltextArticle {
   path: string
@@ -35,11 +35,38 @@ const ELLIPSIS = '…'
 const isNotePath = (path: string) => path.toLowerCase().endsWith('.md')
 const collapse = (text: string) => text.replace(/\s+/g, ' ')
 
+/** Fork（almanac 命令面板評審）：片段的一行去掉 Markdown 記號（標題、清單、引用、粗斜體、程式碼、連結），只留文字。 */
+function plainLine(line: string): string {
+  return stripInlineMarkdown(line.trim()
+    .replace(/^#{1,6}\s+/, '')
+    .replace(/^>\s*/, '')
+    .replace(/^(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/, ''))
+}
+
+const BLOCK_START = /^\s*(?:#{1,6}\s|>|[-*+]\s|\d+[.)]\s)/
+
+/**
+ * 片段文字：每行去掉 Markdown 記號；清單、標題、引用這類區塊開頭或空行之後用「·」分開（清單不會黏成一串），
+ * 段落裡的一般換行只當空白。
+ */
+function plainSnippet(text: string): string {
+  let out = ''
+  let pendingBreak = false
+  for (const raw of text.split(/\r?\n/)) {
+    const line = collapse(plainLine(raw)).trim()
+    if (!line) { pendingBreak = out.length > 0; continue }
+    if (out) out += pendingBreak || BLOCK_START.test(raw) ? ' · ' : ' '
+    out += line
+    pendingBreak = false
+  }
+  return out
+}
+
 /** 取 index 前後的片段；頭尾被截掉的地方加「…」。 */
 export function snippetAround(content: string, index: number, length: number): string {
   const start = Math.max(0, index - SNIPPET_BEFORE)
   const end = Math.min(content.length, index + length + SNIPPET_AFTER)
-  const body = collapse(content.slice(start, end)).trim()
+  const body = plainSnippet(content.slice(start, end))
   return `${start > 0 ? ELLIPSIS : ''}${body}${end < content.length ? ELLIPSIS : ''}`
 }
 
@@ -80,7 +107,7 @@ export function relatedFulltextHits(candidates: readonly KnowledgeSearchCandidat
     seen.add(path)
     const { title, folder } = noteTitleParts(path)
     const fragment = candidate.fragments.find(item => item.content.trim())?.content ?? ''
-    hits.push({ path, title: candidate.title || title, folder, snippet: collapse(fragment).trim() })
+    hits.push({ path, title: candidate.title || title, folder, snippet: plainSnippet(fragment) })
   }
   return hits
 }

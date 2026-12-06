@@ -48,10 +48,14 @@ describe('buildPaletteSections', () => {
     note('專案/預算草稿.md', 200),
   ]
 
-  it('shows commands, plugin commands and recent notes for an empty query', () => {
-    const sections = buildPaletteSections(items, '  ')
-    expect(sections.map(s => s.kind)).toEqual(['command', 'plugin', 'note'])
-    expect(sections[2].items.map(i => i.title)).toEqual(['2026-11-18', '預算草稿', '預算表'])
+  // Fork（almanac 命令面板評審）：空查詢只列 V3 主頁（homeRank 順序）與最近的筆記、畫布；其他指令與外掛命令要搜尋或用「>」
+  it('shows only the home pages in order, then recent notes, for an empty query', () => {
+    const withHome = [...items, cmd('h2', '前往工作台', { homeRank: 1 }), cmd('h1', '前往總覽', { homeRank: 0 })]
+    const sections = buildPaletteSections(withHome, '  ')
+    expect(sections.map(s => s.kind)).toEqual(['command', 'note'])
+    expect(sections[0].group).toBe('navigate')
+    expect(sections[0].items.map(i => i.title)).toEqual(['前往總覽', '前往工作台'])
+    expect(sections[1].items.map(i => i.title)).toEqual(['2026-11-18', '預算草稿', '預算表'])
   })
 
   it('merges notes and commands under one query, best section first', () => {
@@ -76,12 +80,12 @@ describe('buildPaletteSections', () => {
     expect(sections[0].items).toHaveLength(3)
   })
 
-  it('lists the three most recently edited canvases between plugins and notes for an empty query (ALMNC-93)', () => {
+  it('lists the three most recently edited canvases after the recent notes for an empty query (ALMNC-93)', () => {
     const canvas = (id: string, title: string, mtime: number): PaletteItem => ({ id: `canvas:${id}`, kind: 'canvas', title: `開啟畫布：${title}`, mtime })
     const canvases = [canvas('a', '甲', 1), canvas('b', '乙', 4), canvas('c', '丙', 3), canvas('d', '丁', 2)]
     const sections = buildPaletteSections([...items, ...canvases], '')
-    expect(sections.map(s => s.kind)).toEqual(['command', 'plugin', 'canvas', 'note'])
-    expect(sections[2].items.map(i => i.id)).toEqual(['canvas:b', 'canvas:c', 'canvas:d'])
+    expect(sections.map(s => s.kind)).toEqual(['note', 'canvas'])
+    expect(sections[1].items.map(i => i.id)).toEqual(['canvas:b', 'canvas:c', 'canvas:d'])
     expect(buildPaletteSections(canvases, '甲')[0].items.map(i => i.id)).toEqual(['canvas:a'])
   })
 
@@ -137,9 +141,32 @@ describe('palette proposals, command mode and hand-off (ALMNC-122.7)', () => {
   })
 
   it('lists every command after a bare > instead of the first seven', () => {
-    const many = Array.from({ length: 12 }, (_, i) => cmd(`c${i}`, `指令 ${i}`))
+    const many = Array.from({ length: 12 }, (_, i) => cmd(`c${i}`, `指令 ${i}`, { homeRank: i }))
     expect(buildPaletteSections(many, '')[0].items).toHaveLength(7)
     expect(buildPaletteSections(many, '>')[0].items).toHaveLength(12)
+  })
+
+  // Fork（almanac 命令面板評審）：「>」模式照分類分組，順序固定（前往、新增、AI、檢視、工具），外掛最後
+  it('groups commands by category after >, plugins last', () => {
+    const grouped = [
+      cmd('t', '開啟設定', { group: 'tools' }),
+      cmd('n', '前往日誌', { group: 'navigate' }),
+      plugin('p', '外掛指令'),
+      cmd('v', '切換左側欄', { group: 'view' }),
+      cmd('c', '新增筆記', { group: 'create' }),
+    ]
+    const sections = buildPaletteSections(grouped, '>')
+    expect(sections.map(s => s.group ?? s.kind)).toEqual(['navigate', 'create', 'view', 'tools', 'plugin'])
+    expect(buildPaletteSections(grouped, '>切換').map(s => s.group)).toEqual(['view'])
+  })
+
+  it('puts the home pages first, in ⌘1–7 order, inside the 前往 group after a bare >', () => {
+    const nav = [
+      cmd('collect', '前往資料源', { group: 'navigate' }),
+      cmd('work', '前往工作台', { group: 'navigate', homeRank: 1 }),
+      cmd('home', '前往總覽', { group: 'navigate', homeRank: 0 }),
+    ]
+    expect(buildPaletteSections(nav, '>')[0].items.map(i => i.id)).toEqual(['home', 'work', 'collect'])
   })
 
   it('offers the hand-off row only for a non-command query', () => {
@@ -172,5 +199,10 @@ describe('palette proposals, command mode and hand-off (ALMNC-122.7)', () => {
     expect(notePreviewLines('', '空')).toEqual([])
     const long = 'あ'.repeat(130)
     expect(notePreviewLines(long, 'x')[0]).toHaveLength(121)
+  })
+
+  // Fork（almanac 命令面板評審）：列內預覽不露 Markdown 原文
+  it('strips inline Markdown from preview lines', () => {
+    expect(notePreviewLines('- **小習慣**累積 [[筆記/a|甲]] [乙](https://x) `丙` ~~丁~~', 'x')).toEqual(['小習慣累積 甲 乙 丙 丁'])
   })
 })

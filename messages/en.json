@@ -9276,7 +9276,7 @@
       "title": "Command palette",
       "description": "Search notes and commands",
       "placeholder": "Search notes or run a command",
-      "empty": "No matching notes or commands",
+      "empty": "No matching commands",
       "openCanvas": "Open canvas: {title}",
       "canvasKeywords": "canvas,whiteboard",
       "group": {
@@ -9285,15 +9285,19 @@
         "proposal": "Pending proposals",
         "canvas": "Canvases",
         "note": "Notes",
-        "handOff": "Hand off to a partner"
+        "handOff": "Hand off to a partner",
+        "recentNote": "Recent notes",
+        "recentCanvas": "Recent canvases"
       },
       "handOff": {
-        "title": "Ask {name} for a proposal",
+        "title": "Send to {name}",
         "label": "Ask {name} for a proposal: {query}",
         "switchHint": "Tab to switch partner",
         "sent": "Sent to {name}. The proposal will appear in the workbench",
         "openWorkbench": "Open workbench",
-        "failed": "Could not hand off to {name}"
+        "failed": "Could not hand off to {name}",
+        "confirm": "Press Enter again to send to {name}",
+        "confirmLabel": "Press Enter again to ask {name} for a proposal: {query}"
       },
       "fulltext": {
         "group": "Contents",
@@ -9303,7 +9307,25 @@
         "searching": "Searching contents…",
         "empty": "No note contains “{query}”",
         "exact": "Matches in contents ({count})",
-        "related": "Related"
+        "related": "Related",
+        "exit": "Back to regular search for “{query}”",
+        "chip": "Contents"
+      },
+      "live": {
+        "fulltextMode": "Searching note contents. Press ⌫ in an empty box to go back"
+      },
+      "commandGroup": {
+        "navigate": "Go to",
+        "create": "Create",
+        "ai": "AI & partners",
+        "view": "View",
+        "tools": "Tools"
+      },
+      "hints": {
+        "open": "Open",
+        "newWindow": "New window",
+        "commands": "Commands only",
+        "back": "Back"
       }
     },
     "maintenance": {
@@ -9328,19 +9350,19 @@
         "keywords": "home,today"
       },
       "overview": {
-        "title": "Open Overview",
+        "title": "Go to Overview",
         "keywords": "overview,home,today"
       },
       "organize": {
-        "title": "Open Organize",
+        "title": "Go to Organize",
         "keywords": "organize"
       },
       "collect": {
-        "title": "Open sources",
+        "title": "Go to sources",
         "keywords": "source,sources,add source"
       },
       "inbox": {
-        "title": "Open old records",
+        "title": "Go to old records",
         "keywords": "old records,unprocessed records"
       },
       "searchSidebar": {

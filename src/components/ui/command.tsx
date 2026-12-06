@@ -80,21 +80,26 @@ function CommandDialog({
 
 function CommandInput({
   className,
+  leading,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<typeof CommandPrimitive.Input> & {
+  /** Fork（almanac 命令面板評審）：放在搜尋圖示後面的模式標籤（例如「內文」） */
+  leading?: React.ReactNode
+}) {
   return (
-    <div data-slot="command-input-wrapper" className="p-1 pb-0 v3:in-data-[slot=dialog-content]:border-b v3:in-data-[slot=dialog-content]:border-line-soft v3:in-data-[slot=dialog-content]:p-0 v3:in-data-[slot=dialog-content]:focus-within:ring-1 v3:in-data-[slot=dialog-content]:focus-within:ring-inset v3:in-data-[slot=dialog-content]:focus-within:ring-ring">
+    <div data-slot="command-input-wrapper" className="p-1 pb-0 v3:in-data-[slot=dialog-content]:border-b v3:in-data-[slot=dialog-content]:border-line-soft v3:in-data-[slot=dialog-content]:p-0 v3:in-data-[slot=dialog-content]:focus-within:border-brand">
       <InputGroup className="h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2! v3:in-data-[slot=dialog-content]:h-12! v3:in-data-[slot=dialog-content]:rounded-none! v3:in-data-[slot=dialog-content]:border-0 v3:in-data-[slot=dialog-content]:bg-transparent! v3:in-data-[slot=dialog-content]:*:data-[slot=input-group-addon]:pl-4!">
         <CommandPrimitive.Input
           data-slot="command-input"
           className={cn(
-            "text-sm disabled:cursor-not-allowed disabled:opacity-50 w-full outline-hidden v3:min-w-0 v3:flex-1 v3:border-0 v3:bg-transparent v3:outline-none v3:ring-0 v3:placeholder:text-faint v3:focus-visible:outline-none v3:focus-visible:ring-0 v3:in-data-[slot=dialog-content]:text-[14.5px]",
+            "text-sm disabled:cursor-not-allowed disabled:opacity-50 w-full outline-hidden v3:min-w-0 v3:flex-1 v3:border-0 v3:bg-transparent v3:outline-none v3:ring-0 v3:placeholder:text-faint v3:in-data-[slot=dialog-content]:placeholder:text-muted-ink v3:focus-visible:outline-none v3:focus-visible:ring-0 v3:in-data-[slot=dialog-content]:text-[14.5px]",
             className
           )}
           {...props}
         />
         <InputGroupAddon>
           <SearchIcon className="size-4 shrink-0 opacity-50 v3:in-data-[slot=dialog-content]:text-faint v3:in-data-[slot=dialog-content]:opacity-100" />
+          {leading}
         </InputGroupAddon>
       </InputGroup>
     </div>
@@ -158,7 +163,7 @@ function CommandGroup({
     <CommandPrimitive.Group
       data-slot="command-group"
       className={cn(
-        "overflow-hidden p-1 text-foreground **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:py-1.5 **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground v3:in-data-[slot=dialog-content]:**:[[cmdk-group-heading]]:text-faint",
+        "overflow-hidden p-1 text-foreground **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:py-1.5 **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground v3:in-data-[slot=dialog-content]:**:[[cmdk-group-heading]]:text-muted-ink",
         className
       )}
       {...props}
@@ -195,7 +200,8 @@ function CommandItem({
     >
       <CommandItemHighlight />
       {children}
-      <CheckIcon className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100" />
+      {/* Fork（almanac 命令面板評審）：Dialog 裡的面板沒有勾選狀態；看不見的勾號在可換行的列會擠出一行空白、把列尾提示推到中間 */}
+      <CheckIcon className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100 in-data-[slot=dialog-content]:hidden" />
     </CommandPrimitive.Item>
   )
 }

@@ -1,6 +1,6 @@
 // Fork（almanac ALMNC-119.6）：「整理」從主導覽移到工作台，成為第三個分頁（審核｜資料源｜整理）。
 // 整理分頁重用原整理頁的工具（筆記時間軸、畫布、標籤、提示詞、大綱、外掛視圖）；領域已搬到主導覽「知識」頁。
-// ⌘K「開啟整理」、舊路由 /core/organize、store 裡的舊頁面值都導到這個分頁。
+// ⌘K「前往整理」、舊路由 /core/organize、store 裡的舊頁面值都導到這個分頁。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, within } from '@testing-library/react'
 import { renderV3, screen } from '@/test/render-v3'
@@ -95,11 +95,11 @@ describe('工作台的整理分頁（ALMNC-119.6）', () => {
     expect(within(workbench()).getByText('開啟 Markdown 筆記並切換至視覺化模式，即可查看大綱。')).toBeVisible()
   })
 
-  it('AC#3：⌘K「開啟整理」打開工作台的整理分頁', async () => {
+  it('AC#3：⌘K「前往整理」打開工作台的整理分頁', async () => {
     useAnywhereStore.setState({ paletteOpen: true })
     const { user } = renderV3(<><AnywhereCommandPalette /><DecideScreen /></>)
     await user.type(await screen.findByRole('combobox'), '整理')
-    await user.click(await screen.findByRole('option', { name: '開啟整理' }))
+    await user.click(await screen.findByRole('option', { name: '前往整理' }))
 
     expect(within(workbenchTabs()).getByRole('tab', { name: '整理' })).toHaveAttribute('aria-selected', 'true')
     expect(within(workbench()).getByRole('region', { name: '整理' })).toBeVisible()
