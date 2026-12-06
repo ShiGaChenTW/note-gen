@@ -70,7 +70,8 @@ test('側欄搜尋圖示 → 「搜尋筆記內文」指令直接進搜尋內文
   const palette = page.getByRole('dialog', { name: '命令面板' })
   await expect(palette).toBeVisible()
   const input = palette.getByRole('combobox')
-  await input.fill('搜尋筆記內文')
+  // 有查詢時「在內文中搜尋」就是內文入口；「搜尋筆記內文」指令在「>」只列指令時找得到
+  await input.fill('>搜尋筆記內文')
   await palette.getByRole('option', { name: /^搜尋筆記內文/ }).click()
 
   await expect(palette).toBeVisible()
@@ -81,12 +82,15 @@ test('側欄搜尋圖示 → 「搜尋筆記內文」指令直接進搜尋內文
   await input.fill('週')
   await expect(palette.getByRole('group', { name: /^內文符合/ }).getByRole('option', { name: /週記/ })).toBeVisible({ timeout: 10_000 })
   await input.fill('找不到的字串xyz')
-  await expect(palette.getByText('筆記內文裡找不到「找不到的字串xyz」')).toBeVisible({ timeout: 10_000 })
+  // 找不到時不是死路：同一組裡有「回一般搜尋」（交給夥伴視有沒有啟用的夥伴而定）
+  const noMatch = palette.getByRole('group', { name: '筆記內文裡找不到「找不到的字串xyz」' })
+  await expect(noMatch.getByRole('option', { name: '回一般搜尋「找不到的字串xyz」' })).toBeVisible({ timeout: 10_000 })
 
   await input.fill('')
   await input.press('Backspace')
   await expect(input).toHaveAttribute('placeholder', '搜尋筆記或下指令…')
-  await expect(palette.getByRole('group', { name: '指令' })).toBeVisible()
+  // 空查詢只列 V3 主頁（「前往」一組）
+  await expect(palette.getByRole('group', { name: '前往' })).toBeVisible()
 })
 
 test('編輯器外按 ⌘F（聚焦側欄搜尋的請求）在 V3 打開搜尋內文', async ({ page }) => {
