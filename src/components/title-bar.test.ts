@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-// Fork（almanac ALMNC-54.18）：標題列左上的＋在 V3 打開新增資料源（和側欄↓同一個對話框），classic 照舊開記錄對話框。
+// Fork（almanac ALMNC-54.18）：標題列左上的＋打開新增資料源（和側欄↓同一個對話框）。
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import zhTWBase from '../../messages/zh-TW.json'
 import commonZhTW from '../../messages/common/zh-TW.json'
-import emitter from '@/lib/emitter'
 import { useUiModeStore } from '@/lib/fork-ui'
 import { TitleBar } from './title-bar'
 
@@ -48,17 +47,6 @@ afterEach(async () => {
   useUiModeStore.setState({ mode: 'v3' })
 })
 
-async function clickPlus() {
-  const providerProps = { locale: 'zh-TW', messages: zhTW, timeZone: 'Asia/Taipei', children: React.createElement(TitleBar) }
-  await act(async () => root.render(React.createElement(NextIntlClientProvider, providerProps)))
-  const plus = host.querySelector<HTMLButtonElement>('#onboarding-target-record-toolbar button')!
-  const opened = vi.fn()
-  emitter.on('unified-record-open', opened)
-  await act(async () => plus.click())
-  emitter.off('unified-record-open', opened)
-  return { plus, opened }
-}
-
 // Fork（almanac ALMNC-120.3）：V3 macOS 不畫全寬標題列；「＋ 新增資料源」搬到側欄頂端（sidebar-v3-header.test.tsx），其他按鈕搬到右欄頂列（v3-top-bar.test.tsx）。
 it('renders no full-width title bar in V3 on macOS', async () => {
   useUiModeStore.setState({ mode: 'v3' })
@@ -75,25 +63,13 @@ it('keeps the drag strip for the first-run setup screen in V3', async () => {
   expect(host.querySelector('[data-tauri-drag-region]')).not.toBeNull()
 })
 
-it('keeps the record dialog behind the ＋ in classic', async () => {
-  useUiModeStore.setState({ mode: 'classic' })
-  const { plus, opened } = await clickPlus()
-  expect(plus.getAttribute('aria-label')).toBe(zhTW.record.mark.unified.title)
-  expect(opened).toHaveBeenCalledTimes(1)
-  expect(opened.mock.calls[0][0]).toBeUndefined()
-})
-
-
-// Fork（almanac ALMNC-83.1）：V3 下 LLM Wiki 入口隱藏；classic 照舊有「開啟 Wiki 資料夾」。
+// Fork（almanac ALMNC-83.1）：LLM Wiki 入口隱藏。
 async function hasWikiButton() {
   const providerProps = { locale: 'zh-TW', messages: zhTW, timeZone: 'Asia/Taipei', children: React.createElement(TitleBar) }
   await act(async () => root.render(React.createElement(NextIntlClientProvider, providerProps)))
   return [...host.querySelectorAll('button')].some(button => button.getAttribute('aria-label') === zhTW.wiki.open)
 }
 
-it('hides the LLM Wiki button in V3 and keeps it in classic', async () => {
-  useUiModeStore.setState({ mode: 'v3' })
+it('hides the LLM Wiki button', async () => {
   expect(await hasWikiButton()).toBe(false)
-  useUiModeStore.setState({ mode: 'classic' })
-  expect(await hasWikiButton()).toBe(true)
 })

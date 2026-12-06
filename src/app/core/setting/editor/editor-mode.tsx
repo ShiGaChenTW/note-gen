@@ -18,16 +18,14 @@ import {
   isEditorViewPresentation,
 } from '@/lib/editor-layout-styles'
 import { isMobileDevice } from '@/lib/check'
-import { useUiV3 } from '@/lib/fork-ui'
 import useSettingStore from '@/stores/setting'
 
 export default function EditorMode() {
   const t = useTranslations('settings.editor.mode')
   const tViews = useTranslations('editor.viewModes')
   const { editorViewPresentation, setEditorViewPresentation } = useSettingStore()
-  // Fork（almanac ALMNC-63）：V3 桌面版有五種檢視；classic 與手機維持原本兩種
-  const isV3 = useUiV3()
-  const options = isV3 && !isMobileDevice() ? EDITOR_VIEW_PRESENTATIONS : CLASSIC_EDITOR_VIEW_PRESENTATIONS
+  // Fork（almanac ALMNC-63）：桌面版有五種檢視；手機維持原本兩種
+  const options = !isMobileDevice() ? EDITOR_VIEW_PRESENTATIONS : CLASSIC_EDITOR_VIEW_PRESENTATIONS
   const value = options.includes(editorViewPresentation)
     ? editorViewPresentation
     : editorViewPresentation === 'reading' ? 'wysiwyg' : 'markup'

@@ -155,7 +155,6 @@ export default function RootLayout({
 
   useEffect(() => {
     let cancelled = false
-    let stopWiki: (() => void) | undefined
     let stopTrashAutoPurge: (() => void) | undefined
 
     const initializeApp = async () => {
@@ -202,11 +201,7 @@ export default function RootLayout({
         if (cancelled) return
         await initAutoDataSyncRuntime()
         if (cancelled) return
-        // Fork（almanac ALMNC-111.8）：V3 不再啟動 Wiki 編譯佇列（資料保留），只有 Classic 才啟動。
-        const { startWikiRuntimeUnlessV3 } = await import('@/lib/wiki/shell-runtime')
-        const cleanupWiki = await startWikiRuntimeUnlessV3()
-        if (cancelled) { cleanupWiki?.(); return }
-        stopWiki = cleanupWiki
+        // Fork（almanac ALMNC-111.8、111.9）：不啟動 Wiki 編譯佇列（資料保留），免得在背景耗 token。
         const { initTrashAutoPurgeRuntime } = await import('@/lib/trash/runtime')
         if (cancelled) return
         stopTrashAutoPurge = initTrashAutoPurgeRuntime()
@@ -224,7 +219,6 @@ export default function RootLayout({
 
     return () => {
       cancelled = true
-      stopWiki?.()
       stopTrashAutoPurge?.()
     }
   }, [])

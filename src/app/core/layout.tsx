@@ -241,10 +241,10 @@ export default function RootLayout({
     }
 
     const handleTrayAction = async (action: string) => {
-      // Fork（almanac ALMNC-111.7）：系統匣的記錄動作在 V3 改開「新增資料源」（類型預選、存進工作台資料源清單），
-      // classic 照舊打開記錄對話框；分派規則在 trayRecordOpen（可測，ALMNC-111.9 移除 classic 時只改那裡）。
-      const [{ trayRecordOpen }, { isUiV3 }] = await Promise.all([import('@/lib/tray/tray-record-routing'), import('@/lib/fork-ui')])
-      const recordOpen = trayRecordOpen(action, isUiV3())
+      // Fork（almanac ALMNC-111.7）：系統匣的記錄動作改開「新增資料源」（類型預選、存進工作台資料源清單）；
+      // 分派規則在 trayRecordOpen（可測）。v3 參數由 ALMNC-111.9 第 3 段連同 lib 一起拿掉。
+      const { trayRecordOpen } = await import('@/lib/tray/tray-record-routing')
+      const recordOpen = trayRecordOpen(action, true)
       if (recordOpen) {
         await navigateToMain()
         emitter.emit(recordOpen.event, recordOpen.payload)
@@ -335,7 +335,6 @@ export default function RootLayout({
     let stopTrashAutoPurge: (() => void) | undefined
     let stopGitVersionAutoSnapshot: (() => void) | undefined
     let stopQuickRecord: (() => void) | undefined
-    let stopWiki: (() => void) | undefined
     let stopEinkPins: (() => void) | undefined
     let stopEinkLan: (() => void) | undefined
 
@@ -363,11 +362,7 @@ export default function RootLayout({
         // Fork（almanac ALMNC-122.12）：自動同步佇列只在主視窗跑一份。
         if (isMainWindow()) await initAutoDataSyncRuntime()
         if (cancelled) return
-        // Fork（almanac ALMNC-111.8）：V3 不再啟動 Wiki 編譯佇列（資料保留），只有 Classic 才啟動。
-        const { startWikiRuntimeUnlessV3 } = await import('@/lib/wiki/shell-runtime')
-        const cleanupWiki = await startWikiRuntimeUnlessV3()
-        if (cancelled) { cleanupWiki?.(); return }
-        stopWiki = cleanupWiki
+        // Fork（almanac ALMNC-111.8、111.9）：不啟動 Wiki 編譯佇列（資料保留），免得在背景耗 token。
         // Fork（almanac ALMNC-45）：釘選資料跟著改名、移動、刪除走
         const { initEinkPinSync } = await import('@/lib/eink/pin-sync')
         if (cancelled) return
@@ -416,7 +411,6 @@ export default function RootLayout({
       stopTrashAutoPurge?.()
       stopGitVersionAutoSnapshot?.()
       stopQuickRecord?.()
-      stopWiki?.()
       stopEinkPins?.()
       stopEinkLan?.()
     }

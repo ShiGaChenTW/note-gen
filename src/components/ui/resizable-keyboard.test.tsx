@@ -4,7 +4,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup, type SeparatorPxResize } from './resizable'
 
-vi.mock('@/lib/fork-ui', () => ({ useUiV3: () => true }))
 
 let container: HTMLDivElement
 let root: Root
