@@ -8,7 +8,6 @@
 import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
-import { useUiV3 } from '@/lib/fork-ui'
 import useVaultIndexStore from '@/stores/vault-index'
 import type { ScanAction } from '@/lib/v3-model/id-scan'
 
@@ -28,7 +27,6 @@ async function logRepairs(actions: readonly ScanAction[], logged: Set<string>): 
 }
 
 export function IdScanService() {
-  const v3 = useUiV3()
   const t = useTranslations('idScan')
   const ready = useVaultIndexStore(state => state.status === 'ready')
   const revision = useVaultIndexStore(state => state.revision)
@@ -40,7 +38,7 @@ export function IdScanService() {
   translate.current = t
 
   useEffect(() => {
-    if (!v3 || !ready) return
+    if (!ready) return
     const run = async (): Promise<void> => {
       if (running.current) {
         again.current = true
@@ -71,7 +69,7 @@ export function IdScanService() {
     }
     const timer = setTimeout(() => void run(), SCAN_DEBOUNCE_MS)
     return () => clearTimeout(timer)
-  }, [v3, ready, revision])
+  }, [ready, revision])
 
   return null
 }

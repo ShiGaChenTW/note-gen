@@ -10,7 +10,6 @@ const fake = vi.hoisted(() => ({
   stop: vi.fn(),
 }))
 
-vi.mock('@/lib/fork-ui', () => ({ useUiV3: () => true }))
 vi.mock('@/lib/almanac-sync/runtime', () => ({ isThisDeviceAlmanacPrimary: vi.fn(async () => fake.primary) }))
 vi.mock('@/lib/source-import/rss-store', () => {
   const scheduler = {

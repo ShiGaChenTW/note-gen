@@ -2,11 +2,10 @@
 
 // Fork（almanac ALMNC-20）：整合進同一個導覽項的頁面之間的分頁切換（收集｜Inbox、整理底下的各工具）。
 // 收集與提示詞庫仍是全頁覆蓋層，切換只是開另一頁（互斥由 linkExclusiveOverlays 處理）；
-// 整理的其他工具在工作台的整理分頁裡（ALMNC-119.6）。只在 v3 顯示。
+// 整理的其他工具在工作台的整理分頁裡（ALMNC-119.6）。
 import { Count } from '@/components/v3/count'
 import { Segmented } from '@/components/v3/segmented'
 import { useTranslations } from 'next-intl'
-import { useUiV3 } from '@/lib/fork-ui'
 import { useInboxPendingCount } from '@/lib/inbox/use-inbox-pending'
 import { useOrganizeTools } from '@/lib/sidebar-v3/knowledge'
 import useCollectStore from '@/stores/collect'
@@ -41,9 +40,7 @@ function Tabs<K extends string>({ label, items, active }: { label: string, items
 /** 收集頁頁首：收集｜Inbox。 */
 export function CollectTabs({ active }: { active: CollectTab }) {
   const t = useTranslations('sidebarV3.tabs')
-  const isV3 = useUiV3()
   const inboxCount = useInboxPendingCount()
-  if (!isV3) return null
   return (
     <Tabs
       label={t('collectGroup')}
@@ -62,9 +59,7 @@ export function CollectTabs({ active }: { active: CollectTab }) {
  */
 export function OrganizeTabs({ active }: { active: string }) {
   const t = useTranslations('sidebarV3.tabs')
-  const isV3 = useUiV3()
   const tabs = useKnowledgeTabs()
-  if (!isV3) return null
   const show = useOrganizeTools.getState().show
   return (
     <Tabs

@@ -18,12 +18,11 @@ import { FileTreeExpansionMenu } from './file-tree-expansion-menu'
 import { FolderItem } from "./folder-item"
 import { writeDroppedFileToRoot } from "./root-drop"
 import { cn } from "@/lib/utils"
-import { useUiV3 } from "@/lib/fork-ui"
 import { toast } from "@/hooks/use-toast"
 import { useTranslations } from "next-intl"
 import useClipboardStore from "@/stores/clipboard"
 import { cloneDeep } from "lodash-es"
-import { Files, FilePlus, FileSymlink, FolderPlus, Search, Upload, X } from "lucide-react"
+import { FilePlus, FileSymlink, FolderPlus, Search, X } from "lucide-react"
 import { pasteIntoFolder } from "./folder-item/paste-into-folder"
 import {
   flattenFileTree,
@@ -45,7 +44,6 @@ import {
 } from '@/lib/editor-deactivation'
 import {
   Empty,
-  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -159,7 +157,6 @@ export function FileManager({
   const primaryBackupMethod = useSettingStore(state => state.primaryBackupMethod)
   const assetsFolderName = getWritingAssetsFolderName(assetsPath)
   const t = useTranslations('article.file')
-  const isV3 = useUiV3()
   const tRecordToolbar = useTranslations('record.mark.toolbar')
   const {
     configurationRevision: syncConfigurationRevision,
@@ -1179,7 +1176,7 @@ export function FileManager({
                 clearSelectedFilePaths()
               }}
             >
-              {showEmptyState && isV3 ? (
+              {showEmptyState ? (
                 // Fork（almanac ALMNC-79.3）：V3 側欄的空筆記庫只留一行字與兩個文字連結，不放大圖示與實心按鈕。
                 <p className="pt-1 pr-2 pl-3.5 text-xs leading-5 text-faint" data-file-empty-line>
                   {t('empty.title')}
@@ -1192,33 +1189,6 @@ export function FileManager({
                     {isImporting ? t('toolbar.importing') : t('toolbar.importMarkdown')}
                   </button>
                 </p>
-              ) : showEmptyState ? (
-                <Empty className="min-h-48 justify-start pt-10">
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <Files />
-                    </EmptyMedia>
-                    <EmptyTitle>{t('empty.title')}</EmptyTitle>
-                    <EmptyDescription className="whitespace-pre-line text-xs">
-                      {t('empty.description')}
-                    </EmptyDescription>
-                  </EmptyHeader>
-                  <EmptyContent className="flex-row justify-center">
-                    <Button size="sm" onClick={createRootFile}>
-                      <FilePlus data-icon="inline-start" />
-                      {t('toolbar.newArticle')}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={isImporting}
-                      onClick={() => void importMarkdown()}
-                    >
-                      {isImporting ? <Spinner data-icon="inline-start" /> : <Upload data-icon="inline-start" />}
-                      {isImporting ? t('toolbar.importing') : t('toolbar.importMarkdown')}
-                    </Button>
-                  </EmptyContent>
-                </Empty>
               ) : null}
             </div>
           </ContextMenuTrigger>

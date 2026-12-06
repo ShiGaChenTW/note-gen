@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { listAgentSettings } from '@/db/agents'
 import type { AgentSettings } from '@/lib/agents/settings'
-import { isUiV3, useUiV3 } from '@/lib/fork-ui'
 import { jobCenter } from '@/lib/jobs'
 import { proposeJob } from '@/lib/jobs/planner'
 import { MAX_JOB_STEPS, type JobPlan, type StepPlan } from '@/lib/jobs/schedule'
@@ -20,7 +19,6 @@ const EMPTY_PLAN: JobPlan = { title: '', steps: [] }
 
 export function CreateJobButton() {
   const t = useTranslations('jobs')
-  const isV3 = useUiV3()
   const id = useChatStore(state => state.isTemporaryConversation ? null : state.currentConversationId)
   const current = useChatStore(state => state.conversations.find(thread => thread.id === id))
   const [open, setOpen] = useState(false)
@@ -35,7 +33,7 @@ export function CreateJobButton() {
       .catch(() => setLoadFailed(true))
   }
 
-  if (!isV3 || !current?.messageCount) return null
+  if (!current?.messageCount) return null
   return (
     <>
       <Button variant="outline" size="sm" onClick={show}><ListTodo aria-hidden />{t('new')}</Button>
@@ -88,7 +86,7 @@ function CreateJobDialog({ target, agents, loadFailed, close }: {
   }
 
   async function generate() {
-    if (!isUiV3() || !enabled || !agents || !request.trim()) return
+    if (!enabled || !agents || !request.trim()) return
     setBusy('generate')
     setError('')
     try {

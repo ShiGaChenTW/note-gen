@@ -13,7 +13,6 @@ import { EmptyState } from '@/components/v3/empty-state'
 import { dateFromKey } from '@/lib/daily/daily-nav'
 import { toDateKey } from '@/lib/daily/format'
 import { useDateFormats } from '@/lib/date-format'
-import { useUiV3 } from '@/lib/fork-ui'
 import { buildJournalEntries, relativeDay, type JournalEntry } from '@/lib/journal/journal-entries'
 import { useMainPageOverlay } from '@/lib/sidebar-v3/main-page-overlay'
 import { cn } from '@/lib/utils'
@@ -33,9 +32,8 @@ function JournalDayButton({ className, ...props }: DayButtonProps) {
 }
 
 export function JournalPage() {
-  const isV3 = useUiV3()
   const open = useMainPageOverlay(state => state.page === 'journal')
-  if (!isV3 || !open) return null
+  if (!open) return null
   return <JournalColumn />
 }
 

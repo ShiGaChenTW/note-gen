@@ -6,7 +6,6 @@
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { useUiV3 } from '@/lib/fork-ui'
 import { expertHandoffQuestion } from '@/lib/threads/expert-handoff'
 import useChatStore from '@/stores/chat'
 import useThreadsStore from '@/stores/threads'
@@ -14,7 +13,6 @@ import { useCurrentThreadTag } from './thread-status'
 
 export function ExpertHandoffPrompt({ chatId }: { chatId: number }) {
   const t = useTranslations('threads.tag')
-  const isV3 = useUiV3()
   const tag = useCurrentThreadTag()
   const chats = useChatStore(state => state.chats)
   const conversation = useChatStore(state => state.conversations.find(entry => entry.id === state.currentConversationId))
@@ -27,7 +25,7 @@ export function ExpertHandoffPrompt({ chatId }: { chatId: number }) {
     [tag, chats, chatId, flagged, dismissed],
   )
 
-  if (!isV3 || !conversation || question === null) return null
+  if (!conversation || question === null) return null
   return (
     <div className="mt-2 flex items-center gap-2 rounded-(--r-kbd) border border-dashed border-line px-2.5 py-1.5 text-ui-compact" data-slot="expert-handoff" role="status">
       <span className="min-w-0 flex-1 text-ink">{t('expertAsk')}</span>

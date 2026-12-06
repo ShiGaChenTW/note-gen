@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-// Fork（almanac ALMNC-54.16）：V3 標題欄位：改名規則、Enter／下方向鍵移到內文、新文件全選、classic 不顯示。
+// Fork（almanac ALMNC-54.16）：V3 標題欄位：改名規則、Enter／下方向鍵移到內文、新文件全選、非 Markdown 不顯示。
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import zhTW from '../../../../../../messages/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 import { useTitleFocusStore } from '@/lib/new-doc/title-focus'
 
 vi.mock('../../file/rename-workspace-file', () => ({ renameWorkspaceFile: vi.fn(async () => 'renamed') }))
@@ -63,7 +62,6 @@ describe('DocTitleField', () => {
   beforeEach(() => {
     vi.stubGlobal('React', React)
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-    useUiModeStore.setState({ mode: 'v3' })
     useTitleFocusStore.setState({ pendingPath: null })
     host = document.createElement('div')
     document.body.append(host)
@@ -92,10 +90,7 @@ describe('DocTitleField', () => {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init }))
   }
 
-  it('is not shown in classic or for non-Markdown files', async () => {
-    useUiModeStore.setState({ mode: 'classic' })
-    expect(await render({ path: '未命名.md', onFocusBody: vi.fn() })).toBeNull()
-    useUiModeStore.setState({ mode: 'v3' })
+  it('is not shown for non-Markdown files', async () => {
     expect(await render({ path: 'data.txt', onFocusBody: vi.fn() })).toBeNull()
     expect((await render({ path: '未命名.md', onFocusBody: vi.fn() }))?.value).toBe('未命名')
   })

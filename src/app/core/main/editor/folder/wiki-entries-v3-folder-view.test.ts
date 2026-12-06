@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 // almanac ALMNC-83.1 驗收 #2：V3 下 Wiki 資料夾不再進 LLM Wiki 專屬檢視，改用一般資料夾檢視，
-// 而且資料夾裡的 Wiki 筆記照樣列出（檔案保留、不刪）；classic 仍進 Wiki 專屬檢視。
+// 而且資料夾裡的 Wiki 筆記照樣列出（檔案保留、不刪）。
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import zhTW from '../../../../../../messages/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 
 const spies = vi.hoisted(() => ({
   statsProps: [] as Array<{ folderPath: string; folderFiles: string[] }>,
@@ -79,7 +78,6 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
-  useUiModeStore.setState({ mode: 'v3' })
 })
 
 async function render(folderPath: string) {
@@ -99,7 +97,6 @@ function expectNoWikiDeletion() {
 }
 
 it('V3：Wiki 資料夾用一般資料夾檢視，Wiki 筆記照樣列出', async () => {
-  useUiModeStore.setState({ mode: 'v3' })
   await render('Wiki')
   expect(view()).toBe('folder-stats')
   expect(spies.wikiProps).toHaveLength(0)
@@ -108,30 +105,8 @@ it('V3：Wiki 資料夾用一般資料夾檢視，Wiki 筆記照樣列出', asyn
   expectNoWikiDeletion()
 })
 
-it('classic：Wiki 資料夾進 LLM Wiki 專屬檢視', async () => {
-  useUiModeStore.setState({ mode: 'classic' })
-  await render('Wiki')
-  expect(view()).toBe('wiki-folder')
-  expect(spies.wikiProps.at(-1)?.folderPath).toBe('Wiki')
-  expect(spies.statsProps).toHaveLength(0)
-  expectNoWikiDeletion()
-})
-
-it.each(['v3', 'classic'] as const)('%s：一般資料夾不受影響，都用一般資料夾檢視', async (mode) => {
-  useUiModeStore.setState({ mode })
+it('一般資料夾不受影響，用一般資料夾檢視', async () => {
   await render('notes')
   expect(view()).toBe('folder-stats')
   expect(spies.statsProps.at(-1)?.folderFiles).toEqual(['notes/a.md'])
-})
-
-it('同一個 Wiki 資料夾 classic → V3 → classic：只換檢視，檔案清單不變、不刪資料', async () => {
-  useUiModeStore.setState({ mode: 'classic' })
-  await render('Wiki')
-  expect(view()).toBe('wiki-folder')
-  await act(async () => useUiModeStore.setState({ mode: 'v3' }))
-  expect(view()).toBe('folder-stats')
-  expect(spies.statsProps.at(-1)?.folderFiles).toEqual(['Wiki/index.md', 'Wiki/topic.md'])
-  await act(async () => useUiModeStore.setState({ mode: 'classic' }))
-  expect(view()).toBe('wiki-folder')
-  expectNoWikiDeletion()
 })

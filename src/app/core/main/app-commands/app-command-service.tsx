@@ -8,7 +8,6 @@
 import { useEffect } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { useTranslations } from 'next-intl'
-import { useUiV3 } from '@/lib/fork-ui'
 import { checkIsTauri } from '@/lib/check'
 import { listenTauriEvent } from '@/lib/tauri-event-listener'
 import { isEditorTarget } from '@/lib/anywhere/context'
@@ -52,11 +51,9 @@ export function replayCommandKeys(id: AppCommandId) {
 }
 
 export function AppCommandService() {
-  const isUiV3 = useUiV3()
   const t = useTranslations('appCommands')
 
   useEffect(() => {
-    if (!isUiV3) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || useInitialSetupStore.getState().visible || isShortcutRecorder(event.target)) return
       const command = findAppCommand(event, { editorHasSelection: editorHasSelection(event.target) })
@@ -68,19 +65,19 @@ export function AppCommandService() {
     }
     window.addEventListener('keydown', onKeyDown, { capture: true })
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true })
-  }, [isUiV3])
+  }, [])
 
   useEffect(() => {
     if (!checkIsTauri()) return
-    const items = isUiV3 ? buildMenuSpec(id => t(`titles.${id}`)) : []
+    const items = buildMenuSpec(id => t(`titles.${id}`))
     const titles = {
       file: t('menus.file'), edit: t('menus.edit'), view: t('menus.view'), window: t('menus.window'), help: t('menus.help'), closeTab: t('menus.closeTab'),
     }
     void invoke('set_app_menu', { items, titles }).catch(error => console.error('Failed to build app menu:', error))
-  }, [isUiV3, t])
+  }, [t])
 
   useEffect(() => {
-    if (!isUiV3 || !checkIsTauri()) return
+    if (!checkIsTauri()) return
     let disposed = false
     const unlistenPromise = listenTauriEvent<string>('app-menu-command', event => {
       if (disposed) return
@@ -92,8 +89,7 @@ export function AppCommandService() {
       disposed = true
       void unlistenPromise.then(unlisten => unlisten()).catch(() => undefined)
     }
-  }, [isUiV3])
+  }, [])
 
-  if (!isUiV3) return null
   return <ShortcutsOverview />
 }

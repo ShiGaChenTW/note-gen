@@ -4,7 +4,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '../../../../../messages/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 import { useSidebarStore } from '@/stores/sidebar'
 import useThreadsStore from '@/stores/threads'
 import { ChatV3Context } from '../chat/chat-v3'
@@ -57,7 +56,6 @@ beforeEach(() => {
   localStorage.setItem('rightSidebarVisible', 'true')
   useSidebarStore.setState({ ...useSidebarStore.getInitialState(), centerPanelVisible: true, rightSidebarVisible: true })
   useThreadsStore.setState({ ...useThreadsStore.getInitialState(), loadProjects: vi.fn() })
-  useUiModeStore.setState({ mode: 'v3' })
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -130,14 +128,6 @@ describe('v3 threads page', () => {
     expect(rightVisible()).toBe(false)
     expect(localStorage.getItem('rightSidebarVisible')).toBe('false')
     expect(persist).toHaveBeenLastCalledWith('rightSidebarVisible', false)
-  })
-
-  it('restores the sidebar when switching to classic', () => {
-    open()
-    act(() => useUiModeStore.setState({ mode: 'classic' }))
-    expect(rightVisible()).toBe(true)
-    expect(container.querySelector('[data-slot="threads-chat-host"]')).toBeNull()
-    expect(persist).not.toHaveBeenCalled()
   })
 
   it('offers one usable new-conversation action with an empty chat', () => {

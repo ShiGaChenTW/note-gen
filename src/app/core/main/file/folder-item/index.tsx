@@ -1,5 +1,4 @@
 import { PluginFileIcon } from '@/components/plugins/plugin-file-icon'
-import { isUiV3 } from '@/lib/fork-ui'
 import { useNoteListStore } from '@/lib/note-list/note-list'
 import { WikiFolderIcon } from '@/components/wiki/wiki-folder-icon'
 import { isWikiFolderPath } from '@/lib/wiki/path'
@@ -707,21 +706,10 @@ export function FolderItem({
     // 本地文件夹可以作为编辑器中的文件夹视图打开；远程文件夹只属于
     // 文件树选择状态。不要把不存在于本地的目录写入 activeFilePath，
     // 否则编辑器会把它当成普通路径并尝试读取本地元数据。
-    if (item.isLocale && isUiV3()) {
+    if (item.isLocale) {
       // Fork（almanac ALMNC-54.17）：V3 點資料夾改開「我的筆記」中間欄（列出資料夾裡的筆記），
       // 不再在編輯器開資料夾視圖——V3 一次只開一篇，開資料夾視圖會把正在看的筆記換掉。
       useNoteListStore.getState().show(path)
-    } else if (item.isLocale) {
-      await setActiveFilePath(
-        path,
-        true,
-        isMobile
-          ? undefined
-          : {
-              tabOpenMode: 'preview',
-              tabMetadata: { name: item.name, isFolder: true },
-            },
-      )
     } else {
       if (activeFilePath === path) {
         await setActiveFilePath('')
@@ -1002,7 +990,7 @@ export function FolderItem({
                       <Folder className={`${iconSize} shrink-0`} />
                     )} />}
                     <span data-file-manager-item-name className={`text-${fileManagerTextSize} min-w-0 flex-1 truncate ${item.loading ? 'text-muted-foreground' : ''}`}>{item.name}</span>
-                    {/* Fork（almanac ALMNC-79.3）：V3 資料夾右邊標筆記數（全庫索引），滑過時讓位給狀態圖示；classic 不顯示 */}
+                    {/* Fork（almanac ALMNC-79.3）：V3 資料夾右邊標筆記數（全庫索引），滑過時讓位給狀態圖示 */}
                     {noteCount > 0 && <span data-folder-count className="hidden shrink-0 pr-1 text-xs font-normal tabular-nums text-faint v3:inline v3:group-hover:hidden">{noteCount}</span>}
                   </div>
                   <FileTreeDecorations

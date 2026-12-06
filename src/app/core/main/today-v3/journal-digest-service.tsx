@@ -7,7 +7,6 @@ import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { agentDisplayName } from '@/lib/agents/display'
 import { dailyNotePath } from '@/lib/daily/format'
-import { useUiV3 } from '@/lib/fork-ui'
 import { createSaveDebouncer } from '@/lib/overview/journal-digest'
 import useJournalDigestStore, { type DigestLabels } from '@/lib/overview/journal-digest-store'
 import useDailySettingsStore from '@/stores/daily-settings'
@@ -24,7 +23,6 @@ export function useDigestLabels(): DigestLabels {
 }
 
 export function JournalDigestService() {
-  const v3 = useUiV3()
   const ready = useSettingsHydrationStore(state => state.status === 'ready')
   const workspace = useSettingStore(state => state.workspacePath)
   const currentLabels = useDigestLabels()
@@ -32,7 +30,7 @@ export function JournalDigestService() {
   useEffect(() => { labels.current = currentLabels })
 
   useEffect(() => {
-    if (!v3 || !ready) return
+    if (!ready) return
     void useDailySettingsStore.getState().initSettings()
     const debouncer = createSaveDebouncer(() => void useJournalDigestStore.getState().refresh({ labels: labels.current, auto: true }))
     const seen = new Map<string, number>()
@@ -51,7 +49,7 @@ export function JournalDigestService() {
       unsubscribe()
       debouncer.cancel()
     }
-  }, [v3, ready, workspace])
+  }, [ready, workspace])
 
   return null
 }

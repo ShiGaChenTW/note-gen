@@ -55,8 +55,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { useTranslations } from 'next-intl'
 import { EmptyState } from '@/components/v3/empty-state'
-import { useUiV3 } from '@/lib/fork-ui'
-import useSettingStore from '@/stores/setting'
 import type { EditorEvents } from '@tiptap/core'
 import { OutlineHeadingIndex, type HeadingItem } from './outline-index'
 
@@ -206,7 +204,6 @@ function SortableOutlineItem({
 }) {
   const t = useTranslations('editor')
   // ALMNC-120.6（V3 S5）：大綱項目 12px、列高 28；選中用 --sel 底加 brand 字。
-  const isV3 = useUiV3()
   const {
     listeners,
     setNodeRef,
@@ -230,10 +227,8 @@ function SortableOutlineItem({
   const dragDescriptionId = `outline-drag-description-${heading.id}`
   const headingContentClass = cn(
     'flex min-w-0 flex-1 items-start gap-2 rounded py-1.5 pr-2 text-left outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:transition-colors',
-    isV3 && 'v3:rounded-(--r-ctl) text-xs leading-4 [&_svg]:mt-0',
-    isV3 && isActive ? '[&_svg]:text-brand' : isActive
-      ? '[&_svg]:text-accent-foreground/80 group-hover:[&_svg]:text-accent-foreground'
-      : '[&_svg]:text-muted-foreground group-hover:[&_svg]:text-foreground'
+    'v3:rounded-(--r-ctl) text-xs leading-4 [&_svg]:mt-0',
+    isActive ? '[&_svg]:text-brand' : '[&_svg]:text-muted-foreground group-hover:[&_svg]:text-foreground'
   )
 
   return (
@@ -250,12 +245,8 @@ function SortableOutlineItem({
       <div
         className={cn(
           'group flex min-w-0 items-start rounded transition-colors',
-          isV3 && 'min-h-7 items-center v3:rounded-(--r-ctl)',
-          isV3
-            ? isActive ? 'bg-sel font-medium text-ink' : 'text-ink hover:bg-hover'
-            : isActive
-              ? 'bg-accent text-accent-foreground'
-              : 'hover:bg-muted',
+          'min-h-7 items-center v3:rounded-(--r-ctl)',
+          isActive ? 'bg-sel font-medium text-ink' : 'text-ink hover:bg-hover',
           heading.level === 1 ? 'font-semibold' : '',
           isSearchContext && !isActive ? 'text-muted-foreground' : ''
         )}
@@ -383,8 +374,6 @@ function OutlineItems({
   onDragEnd: (event: DragEndEvent) => void
 }) {
   const t = useTranslations('editor')
-  const isV3 = useUiV3()
-  const textSize = useSettingStore(state => state.fileManagerTextSize)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -406,9 +395,7 @@ function OutlineItems({
 
   if (headings.length === 0) {
     const text = t(totalHeadingCount === 0 ? 'outline.empty' : 'outline.noResults')
-    return isV3 ? <EmptyState className="px-4 py-4" text={text} /> : (
-      <div className="flex min-h-24 items-center justify-center px-4 py-6 text-center text-sm text-muted-foreground">{text}</div>
-    )
+    return <EmptyState className="px-4 py-4" text={text} />
   }
 
   return (
@@ -417,7 +404,7 @@ function OutlineItems({
         items={headings.map((heading) => heading.id)}
         strategy={verticalListSortingStrategy}
       >
-        <ul className={cn('flex flex-col', isV3 ? 'gap-0 p-0 text-xs' : ['gap-1 p-2', `text-${textSize}`])}>
+        <ul className="flex flex-col gap-0 p-0 text-xs">
           {headings.map((heading) => (
             <SortableOutlineItem
               key={heading.id}
@@ -466,7 +453,7 @@ export function Outline({
   const [outlineOverflowing, setOutlineOverflowing] = useState(false)
   const t = useTranslations('editor')
   // ALMNC-120.6（V3 S5）：面板左右留白 12，欄頭 48 寫「大綱」（11／500 muted），搜尋框 28。
-  const isV3Panel = useUiV3() && variant === 'panel'
+  const isV3Panel = variant === 'panel'
   // Use ref to always get latest headings in event handlers
   const headingsRef = useRef<HeadingItem[]>([])
   const headingIndexRef = useRef<OutlineHeadingIndex | null>(null)

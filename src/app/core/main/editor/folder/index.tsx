@@ -10,9 +10,6 @@ import { isSkillsFolder, extractSkillIdFromPath } from '@/lib/skills/utils'
 import { FolderStatsView } from './folder-stats'
 import { SkillsListView } from './skills-list'
 import { SkillDetailView } from './skill-detail'
-import { WikiFolderView } from './wiki-folder-view'
-import { isWikiFolderPath } from '@/lib/wiki/path'
-import { useUiV3 } from '@/lib/fork-ui'
 
 interface FolderViewProps {
   folderPath: string
@@ -75,14 +72,12 @@ export function FolderView({ folderPath }: FolderViewProps) {
   const { getSkillsByScope, initSkills, initialized: skillsStoreInitialized } = useSkillsStore()
 
   // 检查是否是 Skills 文件夹
-  // Fork（almanac ALMNC-83.1）：V3 下 LLM Wiki 入口隱藏，Wiki 資料夾當一般資料夾看（檔案保留）
-  const v3 = useUiV3()
-  const isWikiView = !v3 && isWikiFolderPath(folderPath)
-  const isSkillsView = !isWikiView && isSkillsFolder(folderPath.split('/').pop() || '')
+  // Fork（almanac ALMNC-83.1）：LLM Wiki 入口隱藏，Wiki 資料夾當一般資料夾看（檔案保留）
+  const isSkillsView = isSkillsFolder(folderPath.split('/').pop() || '')
 
   // 检查是否是 Skill 子文件夹（单个 skill）
   const skillId = extractSkillIdFromPath(folderPath)
-  const isSkillDetailView = !isWikiView && skillId !== null
+  const isSkillDetailView = skillId !== null
 
   // 初始化 Skills（如果是 Skills 相关视图）
   useEffect(() => {
@@ -92,9 +87,7 @@ export function FolderView({ folderPath }: FolderViewProps) {
   }, [isSkillsView, isSkillDetailView, skillsStoreInitialized, initSkills])
 
   // Get all files in the current folder (recursively)
-  const folderFiles = useMemo(() => isWikiView ? [] : collectFiles(fileTree, folderPath), [fileTree, folderPath, isWikiView])
-
-  if (isWikiView) return <WikiFolderView folderPath={folderPath} />
+  const folderFiles = useMemo(() => collectFiles(fileTree, folderPath), [fileTree, folderPath])
 
   // If it's a Skills folder, show Skills view
   if (isSkillsView) {

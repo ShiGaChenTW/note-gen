@@ -10,7 +10,6 @@ import { useEffect, useMemo, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/v3/segmented'
-import { useUiV3 } from '@/lib/fork-ui'
 import { usePendingCounts } from '@/lib/decide/use-decisions'
 import { canChangeTag, DEFAULT_THREAD_TAG, tagOf, transferSuggestion, THREAD_TAGS, type ThreadTag } from '@/lib/threads/tags'
 import useChatStore from '@/stores/chat'
@@ -41,7 +40,6 @@ export function PendingProposalsNote({ count, className }: { count: number, clas
 
 export function ThreadStatusBar({ trailing }: { trailing?: ReactNode }) {
   const t = useTranslations('threads.tag')
-  const isV3 = useUiV3()
   const conversations = useChatStore(state => state.conversations)
   const currentId = useChatStore(state => state.currentConversationId)
   const chats = useChatStore(state => state.chats)
@@ -62,14 +60,14 @@ export function ThreadStatusBar({ trailing }: { trailing?: ReactNode }) {
 
   // 標籤對照表平常跟著對話頁載入；右側欄也要顯示標籤，所以這裡也確保載入一次。
   useEffect(() => {
-    if (isV3) void loadProjects()
-  }, [isV3, loadProjects])
+    void loadProjects()
+  }, [loadProjects])
   // 新對話送出第一則訊息後才有 id：把先選好的標籤補上。
   useEffect(() => {
     void claimDraft(conversations, currentId)
   }, [conversations, currentId, claimDraft])
 
-  if (!isV3 || temporary) return null
+  if (temporary) return null
 
   function choose(next: ThreadTag) {
     if (!canChangeTag(tag, next, hasMessages)) return

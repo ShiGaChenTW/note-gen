@@ -23,7 +23,6 @@ import { getSyncPushQueue } from '@/lib/sync/sync-push-queue'
 import emitter from '@/lib/emitter'
 import { formatSyncDataError } from '@/lib/sync/remote-file'
 import { cn } from '@/lib/utils'
-import { useUiV3 } from '@/lib/fork-ui'
 import {
   getAutoDataSyncState,
   retryAutoDataSync,
@@ -120,7 +119,6 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
   onOpenSetup?: () => void
 } = {}) {
   const router = useRouter()
-  const isV3 = useUiV3()
   const settingsStatus = useSettingsHydrationStore(state => state.status)
   const settingsReady = settingsStatus === 'ready'
   const t = useTranslations('syncOverview')
@@ -188,7 +186,6 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
   const notifiedErrors = useRef(new Set<string>())
   const lastEngineErrors = useRef('')
   const engineErrorMessages = useRef(new Set<string>())
-  const failureToast = useRef<ReturnType<typeof toast> | null>(null)
   const retryAction = useRef<() => Promise<void>>(async () => {})
   const activeDomains = useRef<AutoDataSyncDomain[]>([])
   const lastCompletedAt = useRef(dataState.lastCompletedAt)
@@ -203,26 +200,8 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
     fresh.forEach(message => notifiedErrors.current.add(message))
     const errors = [...notifiedErrors.current]
     setErrorMessages(errors)
-    const options = {
-      title: t('failedCount', { count: errors.length }),
-      description: method === 'selfHosted' ? t('selfHostedStatus.failedHint') : (
-        <ol tabIndex={0} aria-label={t('failed')} className="flex max-h-48 list-decimal flex-col gap-2 overflow-y-auto overscroll-contain pl-5 whitespace-pre-wrap [overflow-wrap:anywhere]">
-          {errors.map(error => <li key={error}>{error}</li>)}
-        </ol>
-      ),
-      variant: 'destructive' as const,
-      duration: 5000,
-      closeButton: true,
-      classNames: { content: 'min-w-0 flex-1', description: 'w-full' },
-      action: method === 'selfHosted'
-        ? { label: t('selfHostedStatus.viewStatus'), onClick: () => setOpen(true) }
-        : { label: t('retry'), onClick: () => void retryAction.current() },
-    }
-    // Fork（almanac ALMNC-122.9）：V3 的同步失敗寫進背景作業清單（狀態列紅色常駐到重試成功或略過），不再跳一閃即逝的 toast。
-    if (isV3) return
-    if (failureToast.current) failureToast.current.update(options)
-    else failureToast.current = toast(options)
-  }, [t, p, method, isV3])
+    // Fork（almanac ALMNC-122.9）：同步失敗寫進背景作業清單（狀態列紅色常駐到重試成功或略過），不再跳一閃即逝的 toast。
+  }, [p, method])
 
   useEffect(() => subscribeAutoDataSyncState(setDataState), [])
   useEffect(() => { void restorePlatformSwitchRecovery() }, [])
@@ -234,8 +213,6 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
     lastEngineErrors.current = ''
     engineErrorMessages.current.clear()
     setErrorMessages([])
-    failureToast.current?.dismiss()
-    failureToast.current = null
     setDirectoryError('')
     setEngineFailed(false)
     setEngineConflict(false)
@@ -305,8 +282,6 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
       for (const message of engineErrorMessages.current) notifiedErrors.current.delete(message)
       engineErrorMessages.current = new Set(failures.map(message => formatSyncDataError(message, p)))
       setErrorMessages([...notifiedErrors.current])
-      failureToast.current?.dismiss()
-      failureToast.current = null
       for (const error of failures) notifyFailure(error)
     }
     emitter.on('sync-engine-completed', engineCompleted)
@@ -334,12 +309,10 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
     retryingRef.current = true
     setRetrying(true)
     // Fork（almanac ALMNC-122.9）：同步面板的重試也算使用者重試，這次成功就清掉背景作業清單裡的失敗。
-    if (isV3) useBackgroundOpsStore.getState().markRetry('sync')
+    useBackgroundOpsStore.getState().markRetry('sync')
     lastEngineErrors.current = ''
     notifiedErrors.current.clear()
     setErrorMessages([])
-    failureToast.current?.dismiss()
-    failureToast.current = null
     const isCurrent = () => {
       const current = useSettingStore.getState()
       return current.primaryBackupMethod === method && current.workspacePath === workspacePath
@@ -408,7 +381,7 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
       retryingRef.current = false
       setRetrying(false)
     }
-  }, [availability.refresh, method, workspacePath, notifyFailure, t, mobile, onNavigate, router, syncInProgress, isV3])
+  }, [availability.refresh, method, workspacePath, notifyFailure, t, mobile, onNavigate, router, syncInProgress])
 
   useEffect(() => { retryAction.current = retrySync }, [retrySync])
 
@@ -417,11 +390,10 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
   const syncOpRunning = useRef(false)
   const syncBusy = syncInProgress || retrying
   useEffect(() => {
-    if (!isV3 || !errorMessages.length) return
+    if (!errorMessages.length) return
     useBackgroundOpsStore.getState().fail('sync', errorMessages.join('\n'))
-  }, [isV3, errorMessages])
+  }, [errorMessages])
   useEffect(() => {
-    if (!isV3) return
     const ops = useBackgroundOpsStore.getState()
     if (syncBusy) {
       syncOpRunning.current = true
@@ -431,9 +403,8 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
       if (notifiedErrors.current.size) ops.idle('sync')
       else ops.succeed('sync')
     }
-  }, [isV3, syncBusy])
+  }, [syncBusy])
   useEffect(() => {
-    if (!isV3) return
     return setBackgroundOpRetry('sync', async () => {
       // 自架模式的 V3 同步（almanac 領域）另有排程：重試時也排一輪。
       if (useSettingStore.getState().primaryBackupMethod === 'selfHosted') {
@@ -442,9 +413,9 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
       }
       await retryAction.current()
     })
-  }, [isV3])
+  }, [])
   useEffect(() => {
-    if (!isV3 || method !== 'selfHosted') return
+    if (method !== 'selfHosted') return
     // 自架模式的 V3 同步一輪結束（成功或失敗）都會發這個事件；失敗原因只記在 runtime，這裡轉成背景作業。
     const onAlmanacSync = () => {
       void import('@/lib/almanac-sync/runtime').then(({ getSelfHostedAlmanacSyncError }) => {
@@ -456,8 +427,7 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
     }
     emitter.on('almanac-sync-state-changed', onAlmanacSync)
     return () => emitter.off('almanac-sync-state-changed', onAlmanacSync)
-  }, [isV3, method])
-  useEffect(() => () => { failureToast.current?.dismiss() }, [])
+  }, [method])
 
   useEffect(() => {
     if (dataState.phase === 'queued' || dataState.phase === 'uploading' || dataState.phase === 'downloading') {
@@ -505,8 +475,6 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
     if (hasFailure && !switchSkipped) return
     notifiedErrors.current.clear()
     setErrorMessages([])
-    failureToast.current?.dismiss()
-    failureToast.current = null
   }, [hasFailure, switchSkipped])
 
   function displayStatus(): [string, keyof typeof STATUS_APPEARANCE] {
@@ -676,7 +644,7 @@ export function UnifiedSyncStatus({ mobile = false, onNavigate, onOpenSetup }: {
   }
 
   // Fork（almanac ALMNC-30）：V3 桌面版同步出錯時，點狀態列直接開同步設定；另給一顆箭頭打開詳情。
-  const opensErrorSettings = isV3 && !mobile && statusTone === 'error'
+  const opensErrorSettings = !mobile && statusTone === 'error'
   const statusButton = (
     <Button
       type="button"

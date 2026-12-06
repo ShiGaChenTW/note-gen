@@ -1,13 +1,12 @@
 'use client'
 
-// Fork（almanac ALMNC-14）：訊息下面的內嵌卡片。只在新介面（v3）顯示。
+// Fork（almanac ALMNC-14）：訊息下面的內嵌卡片。
 // 判斷都在 lib/threads/cards.ts 的 resolveThreadCard，這裡只畫。外觀依 redesign_v5：提案是虛線框、處理後變實線；開工卡是實線框。
 import { useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Check, CalendarClock, FileText, ListTodo, LoaderCircle, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useUiV3 } from '@/lib/fork-ui'
 import { resolveThreadCard, threadProposalKey, type CardAction, type DirectEditCardView, type KickoffCardView, type ProposalCardView, type ThreadCard } from '@/lib/threads/cards'
 import { cn } from '@/lib/utils'
 import { discussProposal } from '@/lib/proposals/actions'
@@ -185,18 +184,17 @@ function ResearchThreadCard({ title, replaced, onOpen }: { title: string, replac
   )
 }
 
-/** 掛在每則訊息下面：這則訊息沒有卡片、或不是新介面時什麼都不畫。 */
+/** 掛在每則訊息下面：這則訊息沒有卡片時什麼都不畫。 */
 export function ThreadMessageCards({ chatId }: { chatId: number }) {
-  const isV3 = useUiV3()
   const t = useTranslations('decide')
   const cards = useThreadsStore(state => state.cards[chatId])
   const act = useThreadsStore(state => state.actOnCard)
-  const hasProposals = isV3 && cards?.some(card => card.type === 'proposal')
+  const hasProposals = cards?.some(card => card.type === 'proposal')
   const trail = useProposalTrailStore(state => hasProposals ? state.trail : undefined)
   const items = useCollectStore(state => hasProposals ? state.items : undefined)
   // 卡片掛在哪則訊息，就來自那則訊息所在的對話
   const conversationId = useChatStore(state => state.chats.find(chat => chat.id === chatId)?.conversationId ?? state.currentConversationId ?? undefined)
-  if (!isV3 || !cards?.length) return null
+  if (!cards?.length) return null
   return (
     <div className="mt-2 flex flex-col gap-2" data-slot="thread-cards">
       {cards.map((card: ThreadCard) => {

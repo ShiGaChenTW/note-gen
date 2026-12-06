@@ -2,15 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { BookOpen, FileText, Folder, Layers, Loader2, PackageOpen, RefreshCw, Settings2, Sparkles } from 'lucide-react'
+import { FileText, Folder, Layers, Loader2, PackageOpen, RefreshCw, Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { Progress } from '@/components/ui/progress'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Switch } from '@/components/ui/switch'
 import { KnowledgeSettingCard } from '@/components/wiki/knowledge-setting-card'
 import { useWikiData } from '@/components/wiki/use-wiki-data'
 import { useWikiErrorMessage } from '@/components/wiki/use-wiki-error-message'
@@ -19,16 +17,10 @@ import { collectMarkdownFiles } from '@/lib/files'
 import { calculateFolderVectors } from '@/lib/folder-vector'
 import { cn } from '@/lib/utils'
 import { isWritingAssetsFolder } from '@/lib/writing-assets-path'
-import { getWikiFolderSelection, setWikiFolderEnabled, startWikiFolderCompilation } from '@/lib/wiki/folders'
-import { getWikiSettings, isWikiArticlePathSelected } from '@/lib/wiki/settings'
+import { getWikiSettings } from '@/lib/wiki/settings'
 import useArticleStore from '@/stores/article'
 import useSettingStore from '@/stores/setting'
 import { useSettingsDialogStore } from '@/stores/settings-dialog'
-import { assertWikiContextCurrent, captureWikiWorkspaceGuard } from '@/lib/wiki/context'
-import { getWikiSourcePolicy, visitWikiArticleDocuments } from '@/lib/wiki/sources'
-import emitter from '@/lib/emitter'
-import { useWikiActionScope } from '@/components/wiki/use-wiki-action-scope'
-import { useUiV3 } from '@/lib/fork-ui'
 
 interface FolderStatsViewProps { folderPath: string; folderFiles: string[] }
 interface FolderIndexStats { documentCount: number; chunkCount: number; lastUpdatedAt: number | null }
@@ -43,9 +35,8 @@ export function FolderStatsView({ folderPath, folderFiles }: FolderStatsViewProp
   const wiki = useTranslations('wiki')
   const rag = useTranslations('settings.rag')
   const locale = useLocale()
-  const v3 = useUiV3()
   const errorMessage = useWikiErrorMessage()
-  const { data, error, loading, refresh } = useWikiData()
+  const { data, error, loading } = useWikiData()
   const workspacePath = useSettingStore(state => state.workspacePath)
   const assetsPath = useSettingStore(state => state.assetsPath)
   const vectorIndexedFiles = useArticleStore(state => state.vectorIndexedFiles)
@@ -56,7 +47,6 @@ export function FolderStatsView({ folderPath, folderFiles }: FolderStatsViewProp
   const treeFileSignature = [...new Set(folderFiles.map(normalizePath))].sort().join('\u0000')
   const treeFiles = useMemo(() => treeFileSignature ? treeFileSignature.split('\u0000') : [], [treeFileSignature])
   const viewKey = `${workspacePath || '__default__'}:${path}`
-  const { busy, beginAction } = useWikiActionScope(viewKey)
   const activeView = useRef(viewKey)
   activeView.current = viewKey
   const mounted = useRef(true)
@@ -65,7 +55,6 @@ export function FolderStatsView({ folderPath, folderFiles }: FolderStatsViewProp
   const [indexStats, setIndexStats] = useState<{ key: string; stats: FolderIndexStats } | null>(null)
   const [statsError, setStatsError] = useState<string | null>(null)
   const [loadingStats, setLoadingStats] = useState(false)
-  const [unregistered, setUnregistered] = useState<{ key: string; count: number } | null>(null)
   const [batchProgress, setBatchProgress] = useState<{ key: string; progress: BatchProgress } | null>(null)
   const semanticEnabled = data?.settings.semanticSearchEnabled ?? false
   const progress = batchProgress?.key === viewKey ? batchProgress.progress : null
@@ -123,66 +112,6 @@ export function FolderStatsView({ folderPath, folderFiles }: FolderStatsViewProp
   }, [semanticEnabled, initVectorIndexedFiles, viewKey, errorMessage])
 
   useEffect(() => { void refreshStats() }, [refreshStats, vectorIndexedFiles])
-
-  const selection = data ? getWikiFolderSelection(path, data.settings) : null
-  const folderSources = useMemo(() => data?.sources.filter(source => source.sourceType === 'article'
-    && isWithinFolder(normalizePath(source.source.locator.filePath || source.sourceKey.replace(/^article:/, '')), path)
-    && !['deleted', 'excluded'].includes(source.status)) ?? [], [data?.sources, path])
-  const wikiReady = folderSources.filter(source => source.status === 'ready').length
-  const settings = data?.settings
-  const contextId = data?.context.id
-  const candidatePaths = useMemo(() => {
-    const registeredPaths = new Set(folderSources.map(source => normalizePath(source.source.locator.filePath || source.sourceKey.replace(/^article:/, ''))))
-    return settings ? knownFiles.filter(file => isWikiArticlePathSelected(file, settings) && !registeredPaths.has(file)) : []
-  }, [settings, knownFiles, folderSources])
-  const candidateKey = JSON.stringify([viewKey, contextId, candidatePaths])
-  useEffect(() => {
-    let active = true
-    let request = 0
-    const isCurrent = captureWikiWorkspaceGuard()
-    const refreshEligible = async () => {
-      const current = ++request
-      if (!contextId) return
-      const stillCurrent = () => active && isCurrent() && current === request
-      const policy = await getWikiSourcePolicy(contextId)
-      const { sourceCount } = await visitWikiArticleDocuments(candidatePaths, policy, stillCurrent)
-      if (stillCurrent()) setUnregistered({ key: candidateKey, count: sourceCount })
-    }
-    const update = () => { void refreshEligible().catch(cause => console.error('Failed to read Wiki source eligibility:', cause)) }
-    const onFile = ({ path: changedPath }: { path: string }) => {
-      if (isWithinFolder(normalizePath(changedPath), path)) update()
-    }
-    update()
-    emitter.on('article-saved', onFile)
-    emitter.on('workspace-file-changed', onFile)
-    window.addEventListener('wiki-settings-changed', update)
-    return () => {
-      active = false
-      emitter.off('article-saved', onFile)
-      emitter.off('workspace-file-changed', onFile)
-      window.removeEventListener('wiki-settings-changed', update)
-    }
-  }, [candidateKey, candidatePaths, contextId, path, settings])
-  const unregisteredFiles = unregistered?.key === candidateKey ? unregistered.count : 0
-  const wikiPending = folderSources.filter(source => ['pending', 'processing', 'unavailable'].includes(source.status)).length + unregisteredFiles
-  const wikiFailed = folderSources.filter(source => source.status === 'failed').length
-  const runningWikiJobs = !data?.settings.paused && (data?.jobs.some(job => job.kind === 'source' && ['running', 'pending'].includes(job.status)
-    && job.sourceKey.startsWith('article:') && isWithinFolder(normalizePath(job.sourceKey.slice('article:'.length)), path)) ?? false)
-
-  async function runWiki(action: () => Promise<void>, message: string) {
-    if (!data) return
-    const operation = beginAction()
-    try {
-      await assertWikiContextCurrent(data.context.id)
-      if (!operation.isCurrent()) return
-      await action()
-      if (!operation.isCurrent()) return
-      await refresh()
-      if (operation.isCurrent()) toast.success(message)
-    } catch (cause) {
-      if (operation.isCurrent()) toast.error(wiki('failed'), { description: errorMessage(cause) })
-    } finally { operation.finish() }
-  }
 
   async function updateIndex() {
     const currentKey = viewKey
@@ -245,19 +174,7 @@ export function FolderStatsView({ folderPath, folderFiles }: FolderStatsViewProp
       </header>
 
       {error ? <Alert variant="destructive"><AlertDescription>{errorMessage(error)}</AlertDescription></Alert> : null}
-      {/* Fork（almanac ALMNC-83.1）：V3 下 LLM Wiki 入口隱藏，只留語意檢索 */}
-      {v3 ? null : <KnowledgeSettingCard title={wiki('wikiTitle')} description={t('wikiSourceDescription')} icon={BookOpen} label={wiki('defaultMode')} enabled={data?.settings.enabled && selection?.included}>
-        {loading || !data || !selection ? <p className="text-sm text-muted-foreground">{t('loadingFolder')}</p>
-          : !data.settings.enabled ? <div className="flex flex-col items-start gap-3"><p className="text-sm text-muted-foreground">{t('wikiGlobalDisabled')}</p>{openSettingsButton}</div>
-            : <>
-              <ItemGroup><Item variant="muted"><ItemContent><ItemTitle>{t('wikiSourceToggle')}</ItemTitle><ItemDescription>{t('subfoldersIncluded')}{selection.inheritedFrom !== null ? ` · ${t('wikiInherited', { path: selection.inheritedFrom || '/' })}` : ''}</ItemDescription></ItemContent><ItemActions><Switch aria-label={t('wikiSourceToggle')} checked={selection.included} disabled={busy} onCheckedChange={included => void runWiki(() => setWikiFolderEnabled(path, included, data.context.id), t('folderSelectionSaved'))} /></ItemActions></Item></ItemGroup>
-              {selection.hasOverrides ? <p className="text-xs text-muted-foreground">{t('wikiOverrides')}</p> : null}
-              {selection.included || selection.hasOverrides ? <>
-                <dl className="grid grid-cols-3 gap-3">{[[t('wikiReady'), wikiReady], [t('wikiPending'), wikiPending], [t('wikiFailed'), wikiFailed]].map(([label, count]) => <div key={label} className="flex flex-col gap-1 rounded-xl bg-muted/40 p-3"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-lg font-medium tabular-nums">{count}</dd></div>)}</dl>
-                <div className="flex flex-wrap items-center gap-3"><Button disabled={busy || !selection.included || !knownFiles.length || runningWikiJobs} onClick={() => void runWiki(() => startWikiFolderCompilation(path, data.context.id), t('organizeQueued'))}>{busy || runningWikiJobs ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Sparkles data-icon="inline-start" />}{wikiReady ? t('updateFolder') : t('organizeFolder')}</Button><span className="text-xs text-muted-foreground">{data.settings.started ? wiki('foregroundNotice') : t('startMaintenanceHint')}</span></div>
-              </> : null}
-            </>}
-      </KnowledgeSettingCard>}
+      {/* Fork（almanac ALMNC-83.1）：LLM Wiki 入口隱藏，只留語意檢索 */}
 
       <KnowledgeSettingCard title={rag('ragTitle')} description={t('ragFolderDescription')} icon={Layers} label={wiki('optionalMode')} enabled={semanticEnabled}>
         {loading || !data ? <p className="text-sm text-muted-foreground">{t('loadingFolder')}</p>

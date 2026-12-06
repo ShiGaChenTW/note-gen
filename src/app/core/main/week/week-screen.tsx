@@ -13,7 +13,6 @@ import { Input } from '@/components/ui/input'
 import { useDateFormats } from '@/lib/date-format'
 import { dailyNotePath, toDateKey } from '@/lib/daily/format'
 import { refreshJournal } from '@/lib/decide/actions'
-import { useUiV3 } from '@/lib/fork-ui'
 import { usePendingSlots } from '@/lib/timeslots/use-pending-slots'
 import { CALENDAR_VIEWS, localDay, shiftAnchor, viewDays, weekStartsOf, type CalendarView } from '@/lib/week/dates'
 import { buildPlan, countEntries, ENTRY_FILTERS, filterPlan, findEntry, type EntryFilter } from '@/lib/week/model'
@@ -168,7 +167,6 @@ function WeekPage() {
 }
 
 export function WeekScreen() {
-  const isV3 = useUiV3()
   const visible = useWeekOverlay(state => state.visible)
-  return isV3 && visible ? <WeekPage /> : null
+  return visible ? <WeekPage /> : null
 }

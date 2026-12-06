@@ -127,7 +127,6 @@ import { MobileEditorContextBar } from './mobile-editor-context-bar'
 import { MobileEditorMoreSheet } from './mobile-editor-more-sheet'
 import { MobileWritingToolbar } from './mobile-writing-toolbar'
 import { BottomFormatToolbar } from './bottom-format-toolbar'
-import { useUiV3 } from '@/lib/fork-ui'
 import { shouldRestorePendingQuote } from './quote-session'
 import {
   DEFAULT_EDITOR_CONTENT_WIDTH,
@@ -2494,9 +2493,8 @@ function resetEditorHistory(editor: CoreEditor): void {
 }
 
 function useReadingViewLock(applyLayoutPreferences: boolean) {
-  const isV3 = useUiV3()
   const presentation = useSettingStore((state) => state.editorViewPresentation)
-  return applyLayoutPreferences && isV3 && presentation === 'reading'
+  return applyLayoutPreferences && presentation === 'reading'
 }
 
 export function TipTapEditor({
@@ -2682,10 +2680,9 @@ export function TipTapEditor({
   ) ? 'source' : documentViewMode
   const isSourceView = effectiveViewMode === 'source'
   // Fork（almanac ALMNC-54.17）：V3 桌面版主編輯器（所見即所得、可編輯）底部的浮動格式列。
-  const isV3 = useUiV3()
-  const showBottomFormatToolbar = isV3 && !isMobile && applyLayoutPreferences && scrollable && isActive && editable && effectiveViewMode === 'visual'
+  const showBottomFormatToolbar = !isMobile && applyLayoutPreferences && scrollable && isActive && editable && effectiveViewMode === 'visual'
   // Fork（almanac ALMNC-63）：五種檢視。effectiveViewMode 仍是底層引擎；viewPresentation 是使用者看到的檢視
-  const extendedViewModes = isV3 && applyLayoutPreferences && !isMobile
+  const extendedViewModes = applyLayoutPreferences && !isMobile
   const viewPresentation: EditorViewPresentation = resolveEditorViewPresentation({
     preferred: editorViewPresentation,
     effectiveMode: effectiveViewMode,
@@ -2706,7 +2703,7 @@ export function TipTapEditor({
   // 编辑器容器 ref，用于应用字体缩放
   const editorContainerRef = useRef<HTMLDivElement>(null)
   const focusModeActive = useEditorFocusMode({
-    active: isActive && scrollable && !isMobile && applyLayoutPreferences && isV3,
+    active: isActive && scrollable && !isMobile && applyLayoutPreferences,
     containerRef: editorContainerRef,
   })
   const scrollContainerRef = useRef<HTMLDivElement>(null)
@@ -8117,7 +8114,7 @@ export function TipTapEditor({
   const contentColumnClassName = getEditorContentContainerClass({
     contentWidth: applyLayoutPreferences ? editorContentWidth : DEFAULT_EDITOR_CONTENT_WIDTH,
     isMobile,
-    v3: isV3,
+    v3: true,
   })
   const handleOutlineToggle = () => {
     if (isMobile) {
@@ -8408,7 +8405,7 @@ export function TipTapEditor({
               ariaLabel={tSourceMode('source')}
               className="min-w-0 flex-1 select-text"
               livePreview={isLivePreview}
-              writerStyle={isV3 && applyLayoutPreferences}
+              writerStyle={applyLayoutPreferences}
               contentWidth={editorContentWidth}
               onChange={handleSourceMarkdownChange}
               onControllerChange={handleSourceControllerChange}

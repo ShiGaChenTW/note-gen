@@ -16,7 +16,6 @@ import {
   inspectTaskDrafts,
   useAgentTaskStore,
 } from '@/lib/agent-tasks'
-import { useUiV3 } from '@/lib/fork-ui'
 import { isJobTaskId } from '@/lib/jobs/task-id'
 import type { DraftReviewView } from '@/lib/agent-tasks/review'
 import type { AgentTask, AgentTaskStatus, DraftChange } from '@/lib/agent-tasks/types'
@@ -196,9 +195,8 @@ function Review({ task, onBack }: { task: AgentTask; onBack: () => void }) {
 
 export function AgentTasksSheet() {
   const t = useTranslations('agentTasks')
-  const v3 = useUiV3()
   const { tasks: allTasks, sheetOpen, reviewTaskId, closeSheet, setReviewTask } = useAgentTaskStore()
-  const tasks = allTasks.filter(task => task.kind !== 'organize' && (v3 || !isJobTaskId(task.id)))
+  const tasks = allTasks.filter(task => task.kind !== 'organize')
   const reviewTask = reviewTaskId ? tasks.find(task => task.id === reviewTaskId && task.kind !== 'research') : undefined
 
   return (

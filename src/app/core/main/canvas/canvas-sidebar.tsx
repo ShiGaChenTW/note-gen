@@ -8,7 +8,6 @@ import { ArrowDownAZ, ArrowLeft, BrainCircuit, CalendarDays, CloudAlert, CloudCh
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { EmptyState } from '@/components/v3/empty-state'
-import { useUiV3 } from '@/lib/fork-ui'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -31,14 +30,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
 import {
   ContextMenu,
@@ -283,13 +274,11 @@ export function CanvasActions() {
 
 export function CanvasSidebar() {
   const t = useTranslations('canvas')
-  const isV3 = useUiV3()
   const projects = useCanvasStore(state => state.projects)
   const deletedProjects = useCanvasStore(state => state.deletedProjects)
   const loadProjects = useCanvasStore(state => state.loadProjects)
   const openProject = useCanvasStore(state => state.openProject)
   const createProject = useCanvasStore(state => state.createProject)
-  const createProjectFromDocument = useCanvasStore(state => state.createProjectFromDocument)
   const duplicateProject = useCanvasStore(state => state.duplicateProject)
   const deleteProject = useCanvasStore(state => state.deleteProject)
   const permanentlyDeleteProject = useCanvasStore(state => state.permanentlyDeleteProject)
@@ -406,33 +395,6 @@ export function CanvasSidebar() {
     if (project) await addTab(createCanvasTab(project))
   }
 
-  const handleImport = async () => {
-    try {
-      const path = await open({
-        multiple: false,
-        filters: [{ name: t('import.fileType'), extensions: ['json', 'canvas', 'mmd', 'mermaid'] }],
-      })
-      if (!path || Array.isArray(path)) return
-      const source = await readTextFile(path)
-      const fileName = path.split(/[\\/]/).pop()?.replace(/\.(canvas\.)?json$|\.(mmd|mermaid)$/i, '') || t('import.defaultTitle')
-      const imported = /\.(mmd|mermaid)$/i.test(path)
-        ? { title: fileName, canvasType: 'flowchart' as const, document: mermaidToCanvasDocument(source) }
-        : parseCanvasProjectFile(source)
-      const project = await createProjectFromDocument(imported.document, imported.title, imported.canvasType)
-      if (project) {
-        await addTab(createCanvasTab(project))
-        toast.success(t('import.success'))
-      }
-    } catch (error) {
-      console.error('Failed to import canvas:', error)
-      toast.error(t('import.error'), {
-        description: error instanceof MermaidCanvasParseError
-          ? t(`import.mermaid.${error.reason}`, { line: error.lineNumber ?? '' })
-          : undefined,
-      })
-    }
-  }
-
   const handleRestore = async (id: string) => {
     const project = await restoreProject(id)
     if (project) await addTab(createCanvasTab(project))
@@ -525,7 +487,7 @@ export function CanvasSidebar() {
             </Button>
           </div>
         )}
-        {visibleProjects.length === 0 ? (isV3 ? (
+        {visibleProjects.length === 0 ? (
           <EmptyState
             className="px-4 py-4"
             icon={trashMode ? Trash2 : Palette}
@@ -538,26 +500,6 @@ export function CanvasSidebar() {
             )}
           />
         ) : (
-          <Empty className="min-h-72 border-0">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">{trashMode ? <Trash2 /> : <Palette />}</EmptyMedia>
-              <EmptyTitle>{trashMode ? t('manager.trashEmpty') : t('empty.title')}</EmptyTitle>
-              <EmptyDescription>{trashMode ? t('manager.trashEmptyDescription') : t('empty.description')}</EmptyDescription>
-            </EmptyHeader>
-            {!trashMode && (
-              <EmptyContent className="flex-row justify-center">
-                <Button onClick={() => void handleCreate('blank')}>
-                  <Palette data-icon="inline-start" />
-                  {t('new')}
-                </Button>
-                <Button variant="outline" onClick={() => void handleImport()}>
-                  <FileInput data-icon="inline-start" />
-                  {t('import.action')}
-                </Button>
-              </EmptyContent>
-            )}
-          </Empty>
-        )) : (
           <div className={cn(
             'p-2',
             viewMode === 'grid'

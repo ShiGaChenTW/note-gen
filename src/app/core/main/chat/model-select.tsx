@@ -2,7 +2,6 @@ import * as React from "react"
 import { useMemo } from "react"
 import useSettingStore, { useSettingsHydrationStore } from "@/stores/setting"
 import { useSettingsDialogStore } from "@/stores/settings-dialog"
-import { useUiV3 } from "@/lib/fork-ui"
 import useChatStore from "@/stores/chat"
 import { BotMessageSquare, BotOff } from "lucide-react"
 import {
@@ -39,7 +38,6 @@ interface ModelSelectProps {
 }
 
 export function ModelSelect({ display = 'icon', disabled = false }: ModelSelectProps) {
-  const isV3 = useUiV3()
   const settingsLoading = useSettingsHydrationStore(state => state.status === 'loading')
   const { primaryModel, aiModelList } = useSettingStore()
   const groupedModels = useMemo(() => collectGroupedChatModels(aiModelList), [aiModelList])
@@ -98,7 +96,7 @@ export function ModelSelect({ display = 'icon', disabled = false }: ModelSelectP
     ? `${agentState.activeModelName || agentState.activeModelId} → ${selectedDisplayName}`
     : selectedDisplayName
 
-  const opensModelSettings = isV3 && display === 'status' && !settingsLoading && !selectedModel
+  const opensModelSettings = display === 'status' && !settingsLoading && !selectedModel
   const statusButton = (
     <Button
       variant="ghost"

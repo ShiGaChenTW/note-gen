@@ -48,7 +48,6 @@ import useHomeStore from '@/stores/home'
 import useInboxStore from '@/stores/inbox'
 import { useSidebarStore } from '@/stores/sidebar'
 import { useSettingsDialogStore } from '@/stores/settings-dialog'
-import { useUiV3 } from '@/lib/fork-ui'
 import { isPinned } from '@/lib/eink/pins'
 import useEinkStore from '@/stores/eink'
 import { useEditorFocusStore } from '@/stores/editor-focus'
@@ -138,7 +137,6 @@ export function AnywhereCommandPalette() {
   const editorShortcuts = useEditorShortcutStore(state => state.shortcuts)
   const [pluginCommands, setPluginCommands] = useState<RegisteredPluginCommand[]>(() => getPluginCommands())
   // Fork（almanac ALMNC-45）：V3 才有的電子紙指令；目前開著的是檔案才能釘選
-  const v3 = useUiV3()
   const livePagesSupported = useLivePagesSupported()
   const livePagesFlag = useSettingStore(state => state.almanacLivePagesV1)
   const workspacePath = useSettingStore(state => state.workspacePath)
@@ -147,16 +145,16 @@ export function AnywhereCommandPalette() {
   useEffect(() => { setLivePagesOpen(false) }, [livePagesEnabled, workspacePath])
   const tEink = useTranslations('eink')
   const activeFilePath = useArticleStore(state => state.activeFilePath)
-  const einkPinTarget = v3 && activeFilePath && !isRecordTabPath(activeFilePath) && !isCanvasTabPath(activeFilePath) ? activeFilePath : null
+  const einkPinTarget = activeFilePath && !isRecordTabPath(activeFilePath) && !isCanvasTabPath(activeFilePath) ? activeFilePath : null
   const einkPinned = useEinkStore(state => Boolean(einkPinTarget) && isPinned(state.pins, einkPinTarget!))
-  useEffect(() => { if (v3 && open) void useEinkStore.getState().init() }, [v3, open])
+  useEffect(() => { if (open) void useEinkStore.getState().init() }, [open])
 
   useEffect(() => subscribePluginCommands(() => setPluginCommands(getPluginCommands())), [])
   useEffect(() => { if (open) setQuery('') }, [open])
   // Fork（almanac ALMNC-122.7）：待審提案、夥伴、目前選中的列（行內展開用）、筆記前幾行的快取
   const tRoles = useTranslations('agents.roles')
   const [proposalCards, setProposalCards] = useState<WorkbenchCard[]>([])
-  const partners = usePalettePartners(open && v3)
+  const partners = usePalettePartners(open)
   const [partnerId, setPartnerId] = useState<string | null>(null)
   const partner = pickPartner(partners, partnerId)
   const [active, setActive] = useState('')
@@ -173,15 +171,15 @@ export function AnywhereCommandPalette() {
     if (einkPinTarget) coreIds.push(einkPinned ? 'einkUnpin' : 'einkPin')
     // Fork（almanac ALMNC-46）：開啟稍後讀清單（設定 > 電子紙）
     // Fork（almanac ALMNC-122.6）：V3 的頁面、新增筆記、新增資料源、快捷鍵一覽（來自指令清單）
-    if (v3) coreIds.push(...V3_ONLY_PALETTE_IDS)
-    if (v3) coreIds.push('readLater', 'organize')
+    coreIds.push(...V3_ONLY_PALETTE_IDS)
+    coreIds.push('readLater', 'organize')
     // Fork（almanac ALMNC-63）：開著 Markdown 筆記時才有專注模式（同 ⌘⇧D）
-    if (v3 && activeFilePath?.toLowerCase().endsWith('.md')) coreIds.push('focusMode')
+    if (activeFilePath?.toLowerCase().endsWith('.md')) coreIds.push('focusMode')
     // Fork（almanac ALMNC-101）：V3 滑動書背窗格的五個快捷動作
-    if (v3) coreIds.push(...BOOK_SPINE_COMMANDS)
+    coreIds.push(...BOOK_SPINE_COMMANDS)
     if (livePagesEnabled) coreIds.push('livePages')
-    // Fork（almanac ALMNC-113.1）：V3 的首頁是「總覽」，同一個指令（⌘⇧H）改用總覽的名稱；classic 仍是「開啟首頁」。
-    const textKey = (id: CoreCommandId) => (v3 && id === 'home' ? 'overview' : id)
+    // Fork（almanac ALMNC-113.1）：V3 的首頁是「總覽」，同一個指令（⌘⇧H）改用總覽的名稱。
+    const textKey = (id: CoreCommandId) => (id === 'home' ? 'overview' : id)
     const core: PaletteItem[] = coreIds.map(id => ({
       id: `${CORE_PREFIX}${id}`,
       kind: 'command',
@@ -216,7 +214,7 @@ export function AnywhereCommandPalette() {
       keywords: canvasKeywords,
       mtime: project.updatedAt,
     }))
-    const proposalItems: PaletteItem[] = v3 ? proposalCards.map(card => ({
+    const proposalItems: PaletteItem[] = proposalCards.map(card => ({
       id: `${PROPOSAL_PREFIX}${card.key}`,
       kind: 'proposal',
       title: card.title,
@@ -224,12 +222,12 @@ export function AnywhereCommandPalette() {
       keywords: [card.summary, card.path ?? '', card.by ?? ''].filter(Boolean),
       mtime: card.at,
       detail: card.summary,
-    })) : []
+    }))
     return [...core, ...plugins, ...proposalItems, ...canvasItems, ...noteItems]
-  }, [notes, pluginCommands, canvases, t, einkPinTarget, einkPinned, v3, activeFilePath, livePagesEnabled, proposalCards])
+  }, [notes, pluginCommands, canvases, t, einkPinTarget, einkPinned, activeFilePath, livePagesEnabled, proposalCards])
 
   const sections = useMemo(() => buildPaletteSections(items, query), [items, query])
-  const handOff = v3 && partner ? handOffText(query) : null
+  const handOff = partner ? handOffText(query) : null
 
   // 選中筆記時讀前幾行（讀過的留著；讀不到就不展開）
   useEffect(() => {
@@ -388,7 +386,7 @@ export function AnywhereCommandPalette() {
                     ? editorShortcuts.find(item => item.id === coreId)?.value
                     : undefined
                   // Fork（almanac ALMNC-122.6）：鍵位一律來自指令清單；書背讀使用者自訂的鍵位設定
-                  const shortcut = bookSpineShortcut ? shortcutSymbols(bookSpineShortcut) : coreId && v3 ? paletteShortcut(coreId) : undefined
+                  const shortcut = bookSpineShortcut ? shortcutSymbols(bookSpineShortcut) : coreId ? paletteShortcut(coreId) : undefined
                   // Fork（almanac ALMNC-122.7）：選中的提案／筆記行內展開摘要；摘要不算進項目名稱，改用 aria-describedby
                   const detail = detailOf(item)
                   const detailId = detail.length > 0 ? `palette-detail-${section.kind}` : undefined
@@ -434,7 +432,7 @@ export function AnywhereCommandPalette() {
           </CommandList>
         </Command>
       </CommandDialog>
-      {open && v3 ? <PaletteProposalFeed onCards={setProposalCards} /> : null}
+      {open ? <PaletteProposalFeed onCards={setProposalCards} /> : null}
       {livePagesEnabled && livePagesOpen ? (
         <LivePagesDialog key={workspacePath} onClose={() => setLivePagesOpen(false)} />
       ) : null}
