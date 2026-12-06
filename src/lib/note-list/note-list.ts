@@ -2,7 +2,6 @@
 // 純函式（清單組裝、相對時間）＋一個小 store（開著哪個資料夾）。資料來自 vault 索引，不另外讀檔。
 // 資料夾一律「遞迴」：點資料夾時列出它底下所有子資料夾裡的筆記，第二行顯示筆記所在的資料夾。
 import { create } from 'zustand'
-import { isUiV3 } from '@/lib/fork-ui'
 import { normalizeNotePath, sortPinnedFirst } from '@/lib/note-toolbar/note-marks'
 
 export interface NoteListSource {
@@ -272,10 +271,10 @@ interface NoteListState {
   hide: () => void
 }
 
-/** 中間欄開關。只在 V3 開得起來；與全頁畫面互斥由 home-service 的 linkExclusiveOverlays 處理。 */
+/** 中間欄開關。與全頁畫面互斥由 home-service 的 linkExclusiveOverlays 處理。 */
 export const useNoteListStore = create<NoteListState>((set) => ({
   visible: false,
   folder: '',
-  show: (folder = '') => { if (isUiV3()) set({ visible: true, folder: trimSlashes(folder) }) },
+  show: (folder = '') => set({ visible: true, folder: trimSlashes(folder) }),
   hide: () => set({ visible: false }),
 }))

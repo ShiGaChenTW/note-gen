@@ -3,7 +3,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderV3, screen, waitFor, within } from '@/test/render-v3'
 import { createTestResearchDb, type TestResearchDb } from '@/db/research-map.test-db'
-import { useUiModeStore } from '@/lib/fork-ui'
 import { useDomainPage, showDomainPage } from '@/lib/sidebar-v3/domain-page'
 import { useMainPageOverlay } from '@/lib/sidebar-v3/main-page-overlay'
 import useSettingStore, { useSettingsHydrationStore } from '@/stores/setting'
@@ -108,13 +107,8 @@ async function renderDomain(domainId: string) {
 }
 
 describe('研究圖入口', () => {
-  it('research_entry_is_hidden_in_classic_or_flag_off', async () => {
+  it('research_entry_is_hidden_with_flag_off', async () => {
     useDomainPage.setState({ domainId: M1 })
-    const classic = renderV3(<KnowledgePage />, { mode: 'classic' })
-    await screen.findByRole('article', { name: '資料工程' })
-    expect(entry()).not.toBeInTheDocument()
-    classic.unmount()
-
     useSettingStore.setState({ almanacResearchMapV1: false })
     const off = renderV3(<KnowledgePage />)
     await screen.findByRole('article', { name: '資料工程' })
@@ -219,7 +213,6 @@ describe('研究圖入口', () => {
   })
 
   it.each([
-    ['切回 classic', () => useUiModeStore.setState({ mode: 'classic' })],
     ['關閉旗標', () => useSettingStore.setState({ almanacResearchMapV1: false })],
     ['換筆記庫', () => useSettingStore.setState({ workspacePath: '/next' })],
   ])('%s 時收起已開的研究圖', async (_name, change) => {

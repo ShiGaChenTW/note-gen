@@ -7,10 +7,8 @@ import {
   UI_MODE_KEY,
   applyUiMode,
   hasRetiredClassicMode,
-  isUiV3,
   migrateRetiredClassicMode,
   useUiModeStore,
-  useUiV3,
 } from './fork-ui'
 
 function memoryStorage(initial: Record<string, unknown> = {}) {
@@ -36,17 +34,12 @@ function memoryLocal(initial: Record<string, string> = {}) {
 
 describe('ui mode（Classic 已移除）', () => {
   beforeEach(() => {
-    useUiModeStore.setState({ mode: DEFAULT_UI_MODE, loaded: false, retiredClassicNotice: false })
+    useUiModeStore.setState({ loaded: false, retiredClassicNotice: false })
     document.documentElement.dataset.ui = ''
   })
 
-  it('useUiV3／isUiV3 永遠 true，store 的 mode 怎麼設都一樣', () => {
+  it('預設模式是 v3', () => {
     expect(DEFAULT_UI_MODE).toBe('v3')
-    expect(isUiV3()).toBe(true)
-    expect(useUiV3()).toBe(true)
-    useUiModeStore.setState({ mode: 'classic' })
-    expect(isUiV3()).toBe(true)
-    expect(useUiV3()).toBe(true)
   })
 
   it('data-ui 一律 v3，首屏腳本直接設 v3、不讀存的值', () => {
@@ -60,10 +53,11 @@ describe('ui mode（Classic 已移除）', () => {
     expect(UI_MODE_BOOT_SCRIPT).not.toContain('classic')
   })
 
-  it('store 不再提供切換或跨視窗同步', () => {
+  it('store 不再提供切換、跨視窗同步或 mode', () => {
     const state = useUiModeStore.getState() as unknown as Record<string, unknown>
     expect(state.setMode).toBeUndefined()
     expect(state.syncFromOtherWindow).toBeUndefined()
+    expect(state.mode).toBeUndefined()
   })
 
   it('遷移：store.json 存 classic → 改寫成 v3 並回 true；再跑一次回 false', async () => {
@@ -113,7 +107,7 @@ describe('ui mode（Classic 已移除）', () => {
     const local = memoryLocal({ [UI_MODE_KEY]: 'classic' })
 
     await useUiModeStore.getState().load(storage, local)
-    expect(useUiModeStore.getState()).toMatchObject({ mode: 'v3', loaded: true, retiredClassicNotice: true })
+    expect(useUiModeStore.getState()).toMatchObject({ loaded: true, retiredClassicNotice: true })
     expect(document.documentElement.dataset.ui).toBe('v3')
     // 提示還沒顯示前不改寫
     expect(storage.data[UI_MODE_KEY]).toBe('classic')
@@ -126,12 +120,12 @@ describe('ui mode（Classic 已移除）', () => {
     // 模擬重新啟動
     useUiModeStore.setState({ loaded: false, retiredClassicNotice: false })
     await useUiModeStore.getState().load(storage, local)
-    expect(useUiModeStore.getState()).toMatchObject({ mode: 'v3', loaded: true, retiredClassicNotice: false })
+    expect(useUiModeStore.getState()).toMatchObject({ loaded: true, retiredClassicNotice: false })
   })
 
   it('load：新使用者不提示', async () => {
     await useUiModeStore.getState().load(memoryStorage(), memoryLocal())
-    expect(useUiModeStore.getState()).toMatchObject({ mode: 'v3', loaded: true, retiredClassicNotice: false })
+    expect(useUiModeStore.getState()).toMatchObject({ loaded: true, retiredClassicNotice: false })
   })
 
   it('load：非主視窗不做遷移判斷，只標記載入完成', async () => {

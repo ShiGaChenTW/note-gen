@@ -12,7 +12,6 @@ import type { ResearchRefusal } from '@/lib/research-map/coordinator'
 import type { ExpansionResult } from '@/lib/research-map/expansion'
 import type { ResearchProjectionContext } from '@/lib/research-map/proposal-adapter'
 import type { FrozenResearchInput, QuestionEdit, ResearchScope, ResearchScopeSnapshot, ResearchWorkspace, SelectedMaterial } from '@/lib/research-map/types'
-import { useUiModeStore } from '@/lib/fork-ui'
 import useSettingStore from '@/stores/setting'
 import { showDomainPage } from '@/lib/sidebar-v3/domain-page'
 import { defaultResearchLoadDeps, loadResearchMap, type ResearchLoadDeps, type ResearchLoadFailure, type ResearchMapData } from '@/lib/research-map/load'
@@ -121,11 +120,11 @@ interface ResearchMapState {
 }
 
 /** P08：研究範圍快照依賴的設定。任何一項改變，舊快照就不能再用。 */
-export const researchSettingsKey = (workspacePath: string, flag: unknown, uiMode: string) => JSON.stringify([workspacePath, flag === true, uiMode])
+export const researchSettingsKey = (workspacePath: string, flag: unknown) => JSON.stringify([workspacePath, flag === true])
 
 export function currentResearchSettingsKey(): string {
   const { workspacePath, almanacResearchMapV1 } = useSettingStore.getState()
-  return researchSettingsKey(workspacePath, almanacResearchMapV1, useUiModeStore.getState().mode)
+  return researchSettingsKey(workspacePath, almanacResearchMapV1)
 }
 
 /**

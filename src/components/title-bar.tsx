@@ -14,7 +14,6 @@ import { PinToggle } from './pin-toggle'
 import AppStatus from './app-status'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
-import { useToolbarShortcuts } from '@/hooks/use-toolbar-shortcuts'
 import { LeftSidebarToggleButton, SettingsButton, usePanelVisibility, wouldCauseLeftOnly, type PanelKey } from './shell-buttons'
 import { ControlText } from '@/app/core/main/mark/control-text'
 import { UnifiedRecordButton } from '@/app/core/main/mark/unified-record-dialog'
@@ -52,7 +51,7 @@ export function TitleBar({ minimal = false }: { minimal?: boolean }) {
   const rightLabel = t(rightSidebarVisible ? 'navigation.hideRightSidebar' : 'navigation.showRightSidebar')
   // Fork（almanac ALMNC-62）：側欄展開時，左側欄開關與設定移到側欄頂端，標題列就不再重複顯示。
   const shellButtonsInSidebar = leftSidebarVisible
-  useToolbarShortcuts()
+  // Fork（almanac ALMNC-111.9）：不再掛 useToolbarShortcuts（⌘1～⌘7 開新增資料源）。V3 的 ⌘1～⌘7 是切頁（指令清單），新增資料源改用 ⌘⇧N。
 
   useEffect(() => {
     // 检查是否为移动设备

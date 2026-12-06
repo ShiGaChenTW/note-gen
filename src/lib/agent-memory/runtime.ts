@@ -1,6 +1,5 @@
 import type { MemoryAgent } from '@/db/agent-memory'
 import { isMobileDevice } from '@/lib/check'
-import { isUiV3 } from '@/lib/fork-ui'
 import { askCollectModel } from '@/lib/collect/ai'
 import { createTranslator } from 'next-intl'
 import { LANGUAGE_STORAGE_KEY, loadMessagesWithFallback, normalizeLocale } from '@/i18n/config'
@@ -12,7 +11,7 @@ export async function rememberCompletedRoleWork(
   work: CompletedRoleWork,
   ask = (prompt: string) => askCollectModel(prompt, undefined, { silent: true }),
 ): Promise<void> {
-  if (!isUiV3() || isMobileDevice() || typeof window === 'undefined' || window.location.pathname.startsWith('/mobile')) return
+  if (isMobileDevice() || typeof window === 'undefined' || window.location.pathname.startsWith('/mobile')) return
   try {
     const memory = await import('@/db/agent-memory')
     await learnFromCompletedWork(agent, work, {

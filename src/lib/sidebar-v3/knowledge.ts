@@ -1,8 +1,7 @@
 // Fork（almanac ALMNC-20）：整理工具（原「知識」頁→整理頁）的目前分頁，以及分頁清單的組裝。
 // Fork（almanac ALMNC-119.6）：整理不再是獨立的全頁覆蓋層，而是工作台的第三個分頁（審核｜資料源｜整理）；
-// 這裡只記整理分頁裡選中的工具，打開時交給工作台（openWorkbench('organize')）。只在 v3 開得起來。
+// 這裡只記整理分頁裡選中的工具，打開時交給工作台（openWorkbench('organize')）。
 import { create } from 'zustand'
-import { isUiV3 } from '@/lib/fork-ui'
 import { openWorkbench } from '@/lib/workbench/open'
 import { KNOWLEDGE_TABS } from './nav'
 import { PROMPT_LIBRARY_ENABLED } from '@/lib/prompt-library/feature'
@@ -52,7 +51,6 @@ interface OrganizeTools {
 export const useOrganizeTools = create<OrganizeTools>((set) => ({
   tab: 'timeline',
   show: (tab) => {
-    if (!isUiV3()) return
     if (tab) set({ tab })
     openWorkbench('organize')
   },

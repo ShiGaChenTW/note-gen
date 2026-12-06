@@ -6,7 +6,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '../../../../../messages/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 import { createSource, type Source } from '@/lib/v3-model/source'
 import type { IndexedNote } from '@/lib/vault-index/index-note'
 
@@ -135,7 +134,6 @@ beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })
   Element.prototype.scrollIntoView = vi.fn()
-  useUiModeStore.setState({ mode: 'v3' })
   mocks.acceptDecision.mockImplementation(async (item: { ref: { itemId: string, proposalId: string } }) => {
     useCollectStore.setState(state => ({ items: state.items.map(entry => entry.id !== item.ref.itemId ? entry : { ...entry, proposals: entry.proposals.map(p => p.id === item.ref.proposalId ? { ...p, status: 'ok' as const } : p) }) }))
     return { undo: mocks.acceptUndo }

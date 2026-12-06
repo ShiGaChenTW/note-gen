@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import zhTW from '../../../../../messages/zh-TW.json'
 import en from '../../../../../messages/en.json'
 import zh from '../../../../../messages/zh.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 import type { Domain } from '@/lib/v3-model/domain'
 import type { IndexedNote } from '@/lib/vault-index/index-note'
 
@@ -104,7 +103,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })
-  useUiModeStore.setState({ mode: 'v3' })
   useDomainPage.setState({ domainId: null })
   // Fork（almanac ALMNC-69.7）：這組測試是沒有 MOC 檔的舊領域（退回 frontmatter 反查與領域表總覽）；MOC 當資料來源另有測試。
   useMocStore.setState({ mocs: [], overLimit: [], loaded: true })
@@ -254,12 +252,6 @@ describe('領域頁的入口（ALMNC-54.23 AC #1、#3 → ALMNC-119.6）', () =>
     await flush()
     expect($('[data-testid="domain-detail"]')?.dataset.domain).toBe('data')
     expect($('h1')?.textContent).toBe('知識')
-  })
-
-  it('classic: showDomainPage does not open the 知識 page', () => {
-    useUiModeStore.setState({ mode: 'classic' })
-    showDomainPage('data')
-    expect(useMainPageOverlay.getState().visible).toBe(false)
   })
 })
 

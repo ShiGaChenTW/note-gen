@@ -6,7 +6,6 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import zhTWBase from '../../messages/zh-TW.json'
 import commonZhTW from '../../messages/common/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 import { TitleBar } from './title-bar'
 
 vi.mock('@tauri-apps/plugin-os', () => ({ platform: () => 'macos' }))
@@ -44,12 +43,10 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
-  useUiModeStore.setState({ mode: 'v3' })
 })
 
 // Fork（almanac ALMNC-120.3）：V3 macOS 不畫全寬標題列；「＋ 新增資料源」搬到側欄頂端（sidebar-v3-header.test.tsx），其他按鈕搬到右欄頂列（v3-top-bar.test.tsx）。
 it('renders no full-width title bar in V3 on macOS', async () => {
-  useUiModeStore.setState({ mode: 'v3' })
   const providerProps = { locale: 'zh-TW', messages: zhTW, timeZone: 'Asia/Taipei', children: React.createElement(TitleBar) }
   await act(async () => root.render(React.createElement(NextIntlClientProvider, providerProps)))
   expect(host.querySelector('[data-tauri-drag-region]')).toBeNull()
@@ -57,7 +54,6 @@ it('renders no full-width title bar in V3 on macOS', async () => {
 })
 
 it('keeps the drag strip for the first-run setup screen in V3', async () => {
-  useUiModeStore.setState({ mode: 'v3' })
   const providerProps = { locale: 'zh-TW', messages: zhTW, timeZone: 'Asia/Taipei', children: React.createElement(TitleBar, { minimal: true }) }
   await act(async () => root.render(React.createElement(NextIntlClientProvider, providerProps)))
   expect(host.querySelector('[data-tauri-drag-region]')).not.toBeNull()

@@ -7,7 +7,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import zhTW from '../../../../../messages/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 
 const spies = vi.hoisted(() => ({
   openFolder: vi.fn(async () => {}),
@@ -58,7 +57,6 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
-  useUiModeStore.setState({ mode: 'v3' })
 })
 
 async function render() {
@@ -79,7 +77,6 @@ function expectNoWikiDeletion() {
 }
 
 it('V3：手機對話標頭沒有 Wiki 按鈕，其他按鈕照常', async () => {
-  useUiModeStore.setState({ mode: 'v3' })
   await render()
   expect(searchButton()).not.toBeNull()
   expect(wikiButton()).toBeNull()
@@ -88,15 +85,3 @@ it('V3：手機對話標頭沒有 Wiki 按鈕，其他按鈕照常', async () =>
   expectNoWikiDeletion()
 })
 
-it('classic 也沒有 Wiki 按鈕（上游已移除），classic ↔ V3 來回切不刪 wiki 資料', async () => {
-  useUiModeStore.setState({ mode: 'classic' })
-  await render()
-  expect(searchButton()).not.toBeNull()
-  expect(wikiButton()).toBeNull()
-  await act(async () => useUiModeStore.setState({ mode: 'v3' }))
-  expect(wikiButton()).toBeNull()
-  await act(async () => useUiModeStore.setState({ mode: 'classic' }))
-  expect(wikiButton()).toBeNull()
-  expect(spies.openFolder).not.toHaveBeenCalled()
-  expectNoWikiDeletion()
-})

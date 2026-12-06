@@ -1,16 +1,10 @@
 // Fork（almanac ALMNC-7）：新舊介面開關。
 // Fork（almanac ALMNC-111.9）：Classic 介面已移除，一律使用 V3。開關、設定列與跨視窗同步都拿掉了；
-// 這裡只剩三件事：<html data-ui="v3">（Tailwind 的 v3: variant 與 CSS 靠它生效）、
-// 舊使用者存的 almanacUiMode === 'classic' 遷移成 'v3' 並提示一次、
-// 給既有呼叫端的相容函式 useUiV3()／isUiV3()（永遠 true，ALMNC-111.9 後續段移除呼叫端後一起刪）。
+// 這裡只剩兩件事：<html data-ui="v3">（Tailwind 的 v3: variant 與 CSS 靠它生效）、
+// 舊使用者存的 almanacUiMode === 'classic' 遷移成 'v3' 並提示一次。
+// 另有 loaded 旗標：啟動檢查跑完後，等它的背景服務才起跑。
 import { create } from 'zustand'
 import { isMainWindow } from '@/lib/window-role'
-
-/**
- * @deprecated Fork（almanac ALMNC-111.9）：Classic 已移除，執行期只會是 'v3'。
- * 'classic' 只為了讓還沒清掉的 classic 測試案例能編譯，ALMNC-111.9 後續段刪除。
- */
-export type UiMode = 'v3' | 'classic'
 
 /** store.json 與 localStorage 裡舊開關的 key；只剩遷移會讀寫它 */
 export const UI_MODE_KEY = 'almanacUiMode'
@@ -87,8 +81,6 @@ function defaultLocal(): UiModeLocalStorage | null {
 }
 
 interface UiModeState {
-  /** @deprecated Fork（almanac ALMNC-111.9）：執行期一律 'v3'，ALMNC-111.9 後續段移除讀它的呼叫端後刪除 */
-  mode: UiMode
   /** 啟動檢查（含 classic 遷移判斷）跑完；等它的背景服務照舊靠這個起跑 */
   loaded: boolean
   /** 舊使用者存過 classic、還沒看過「Classic 已移除」提示 */
@@ -100,7 +92,6 @@ interface UiModeState {
 }
 
 export const useUiModeStore = create<UiModeState>((set) => ({
-  mode: DEFAULT_UI_MODE,
   loaded: false,
   retiredClassicNotice: false,
   load: async (storage, local) => {
@@ -114,20 +105,10 @@ export const useUiModeStore = create<UiModeState>((set) => ({
         console.warn('[ui-mode] retired classic check failed:', error)
       }
     }
-    set({ mode: DEFAULT_UI_MODE, loaded: true, retiredClassicNotice: notice })
+    set({ loaded: true, retiredClassicNotice: notice })
   },
   acknowledgeRetiredClassic: async (storage, local) => {
     set({ retiredClassicNotice: false })
     await migrateRetiredClassicMode(storage ?? await defaultStorage(), local === undefined ? defaultLocal() : local)
   },
 }))
-
-/** @deprecated Fork（almanac ALMNC-111.9）：Classic 已移除，永遠回 true。ALMNC-111.9 後續段會移除呼叫端。 */
-export function isUiV3(): boolean {
-  return true
-}
-
-/** @deprecated Fork（almanac ALMNC-111.9）：Classic 已移除，永遠回 true。ALMNC-111.9 後續段會移除呼叫端。 */
-export function useUiV3(): boolean {
-  return true
-}

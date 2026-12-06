@@ -9,16 +9,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useUiV3 } from '@/lib/fork-ui'
 import { renderV3, screen } from './render-v3'
 
 function Probe({ onMenuSelect }: { onMenuSelect: () => void }) {
   const t = useTranslations('sidebarV3')
-  const isV3 = useUiV3()
-
   return (
     <div>
-      <span>{isV3 ? 'v3-on' : 'v3-off'}</span>
       <span>{t('nav.overview')}</span>
       <Popover>
         <PopoverTrigger asChild>
@@ -47,7 +43,6 @@ describe('renderV3 test infrastructure (ALMNC-94.1)', () => {
 
     expect(document.documentElement.dataset.ui).toBe('v3')
     expect(document.documentElement.classList.contains('dark')).toBe(true)
-    expect(screen.getByText('v3-on')).toBeInTheDocument()
     expect(screen.getByText('總覽')).toBeInTheDocument()
 
     expect(screen.queryByText('氣泡內容')).not.toBeInTheDocument()

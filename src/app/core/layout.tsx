@@ -242,9 +242,9 @@ export default function RootLayout({
 
     const handleTrayAction = async (action: string) => {
       // Fork（almanac ALMNC-111.7）：系統匣的記錄動作改開「新增資料源」（類型預選、存進工作台資料源清單）；
-      // 分派規則在 trayRecordOpen（可測）。v3 參數由 ALMNC-111.9 第 3 段連同 lib 一起拿掉。
+      // 分派規則在 trayRecordOpen（可測）。
       const { trayRecordOpen } = await import('@/lib/tray/tray-record-routing')
-      const recordOpen = trayRecordOpen(action, true)
+      const recordOpen = trayRecordOpen(action)
       if (recordOpen) {
         await navigateToMain()
         emitter.emit(recordOpen.event, recordOpen.payload)

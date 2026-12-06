@@ -2,7 +2,6 @@ import { loadCalendarEvents, type CalendarAccess } from '@/lib/calendar/calendar
 import type { AcceptResult } from '@/lib/collect/write'
 import type { Proposal } from '@/lib/collect/types'
 import { dailyNotePath, toDateKey } from '@/lib/daily/format'
-import { isUiV3 } from '@/lib/fork-ui'
 import { readNote } from '@/lib/daily/note-io'
 import { commitNoteWrites } from '@/lib/daily/coordinated-write'
 import useDailySettingsStore from '@/stores/daily-settings'
@@ -33,7 +32,7 @@ async function writeSlot(proposal: Proposal & { slot: SlotTarget }, now: Date): 
   const path = slot.path
   const isCurrent = () => {
     const { dailyFolder, dailyPattern } = useDailySettingsStore.getState()
-    return isUiV3() && due === date && toDateKey(new Date()) === date
+    return due === date && toDateKey(new Date()) === date
       && path === dailyNotePath(now, dailyFolder, dailyPattern)
       && slot.workspace === useSettingStore.getState().workspacePath
   }

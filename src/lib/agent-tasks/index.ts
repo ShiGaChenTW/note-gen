@@ -11,7 +11,6 @@ import { RESEARCH_DRAFT_REJECTED } from './draft'
 import { isAgentRunnerKind, type AgentTask } from './types'
 import { createAgentRunner } from '@/lib/agents/runner'
 import { isTauri } from '@tauri-apps/api/core'
-import { isUiV3 } from '@/lib/fork-ui'
 import useSettingStore, { useSettingsHydrationStore } from '@/stores/setting'
 
 export const AGENT_TASK_CONCURRENCY_KEY = 'agentTaskConcurrency'
@@ -48,7 +47,7 @@ export const agentTaskCenter = new AgentTaskCenter({
   },
   notify: (event, task) => notifier(event, task),
   reviewWorkspace: () => {
-    if (isTauri() && isUiV3() && useSettingsHydrationStore.getState().status === 'ready') {
+    if (isTauri() && useSettingsHydrationStore.getState().status === 'ready') {
       return useSettingStore.getState().workspacePath || ''
     }
   },

@@ -30,7 +30,6 @@ import type { CollectInput, Proposal, SplitSource } from '@/lib/collect/types'
 import { setRecordsProcessed } from '@/lib/inbox/actions'
 import { replacedProposalKeys } from '@/lib/proposals/trail'
 import { retargetNewNote, type NewNoteTarget } from '@/lib/workbench/new-note'
-import { useUiModeStore } from '@/lib/fork-ui'
 import useDailySettingsStore from './daily-settings'
 import useHomeStore from './home'
 import useInboxStore from './inbox'
@@ -436,7 +435,7 @@ useCollectStore.subscribe((state, previous) => {
   }, 300)
 })
 
-// 其他全頁覆蓋層打開時收起收集頁；切回舊介面時也收起。
+// 其他全頁覆蓋層打開時收起收集頁。
 useHomeStore.subscribe((state, previous) => {
   if (state.visible && !previous.visible) useCollectStore.getState().hide()
 })
@@ -445,9 +444,6 @@ useInboxStore.subscribe((state, previous) => {
 })
 usePromptLibraryStore.subscribe((state, previous) => {
   if (state.visible && !previous.visible) useCollectStore.getState().hide()
-})
-useUiModeStore.subscribe((state) => {
-  if (state.mode !== 'v3') useCollectStore.getState().hide()
 })
 
 export default useCollectStore

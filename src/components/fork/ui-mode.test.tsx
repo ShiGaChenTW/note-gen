@@ -27,7 +27,7 @@ beforeEach(() => {
   store.get.mockImplementation(async (key: string) => store.data.get(key))
   store.set.mockImplementation(async (key: string, value: unknown) => { store.data.set(key, value) })
   window.localStorage.clear()
-  useUiModeStore.setState({ mode: 'v3', loaded: false, retiredClassicNotice: false })
+  useUiModeStore.setState({ loaded: false, retiredClassicNotice: false })
 })
 
 describe('RetiredClassicNotice', () => {

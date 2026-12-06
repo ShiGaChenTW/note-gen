@@ -6,7 +6,6 @@ import { NextIntlClientProvider } from 'next-intl'
 import messages from '../../../../messages/zh-TW.json'
 import common from '../../../../messages/common/zh-TW.json'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { useUiModeStore } from '@/lib/fork-ui'
 import useSettingStore, { useSettingsHydrationStore } from '@/stores/setting'
 import { useSettingsDialogStore } from '@/stores/settings-dialog'
 import { ModelSelect } from './chat/model-select'
@@ -44,7 +43,6 @@ beforeEach(() => {
     unobserve() {}
     disconnect() {}
   })
-  useUiModeStore.setState({ mode: 'v3' })
   useSettingsHydrationStore.setState({ status: 'error' })
   useSettingsDialogStore.setState({ open: false, activeSection: 'about' })
   host = document.createElement('div')

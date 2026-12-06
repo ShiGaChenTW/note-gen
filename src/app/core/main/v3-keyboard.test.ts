@@ -9,7 +9,6 @@ import { useAnywhereStore } from '@/lib/anywhere/store'
 import { useNoteListStore } from '@/lib/note-list/note-list'
 import { useSidebarCollapse } from '@/lib/sidebar-v3/collapse'
 import emitter from '@/lib/emitter'
-import { useUiModeStore } from '@/lib/fork-ui'
 import { useWeekOverlay } from '@/lib/week/overlay'
 import useCollectStore from '@/stores/collect'
 import useDecideStore from '@/stores/decide'
@@ -63,7 +62,6 @@ beforeEach(() => {
     disconnect() {}
   })
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  useUiModeStore.setState({ mode: 'v3' })
   useSidebarStore.setState({ rightSidebarVisible: false })
   usePluginUiStore.setState({ activeRightView: null })
   useAnywhereStore.setState({ chatOpen: false, paletteOpen: false })

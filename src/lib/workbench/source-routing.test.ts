@@ -12,7 +12,6 @@ const fake = vi.hoisted(() => ({
   available: vi.fn(async () => true),
   capture: vi.fn(async () => ({ status: 'success', title: '頁面', contentMarkdown: '內文', plainText: '' } as Record<string, unknown>)),
   seq: 0,
-  v3: true,
   mobile: false,
 }))
 
@@ -71,7 +70,6 @@ vi.mock('@/lib/local-model/default', () => ({
 }))
 vi.mock('@/lib/web-capture/service', () => ({ capturePublicWebPage: fake.capture }))
 vi.mock('@/lib/check', () => ({ isMobileDevice: () => fake.mobile, checkIsTauri: () => false }))
-vi.mock('@/lib/fork-ui', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/fork-ui')>()), isUiV3: () => fake.v3 }))
 
 const actions = await import('./actions')
 const { default: useWorkbenchStore } = await import('@/stores/workbench')
@@ -89,7 +87,6 @@ beforeEach(() => {
   fake.rows.clear()
   fake.judgements.clear()
   fake.kick.mockClear()
-  fake.v3 = true
   fake.mobile = false
   fake.generate.mockClear()
   fake.available.mockResolvedValue(true)
@@ -115,9 +112,8 @@ describe('新增資料源（R1／R2）', () => {
     expect(fake.generate).not.toHaveBeenCalled()
   })
 
-  it.each(['classic', 'mobile'])('skips attachment registration in %s', async mode => {
-    fake.v3 = mode !== 'classic'
-    fake.mobile = mode === 'mobile'
+  it('skips attachment registration in mobile', async () => {
+    fake.mobile = true
     await actions.registerRecordAttachment({ markId: 77, type: 'scan', path: '/data/scan.png', title: 'scan.png' })
     expect(fake.rows.size).toBe(0)
   })
@@ -268,14 +264,6 @@ describe('自己寫的資料源自動交給指揮官（ALMNC-54.10 AC#3，R2）'
     expect(fake.kick).toHaveBeenCalledTimes(2)
   })
 
-  it('經典介面不登錄（V3 only）', async () => {
-    fake.v3 = false
-    await actions.registerVoiceMemo({ markId: 8, transcript: '買牛奶' })
-    await actions.registerDailyEntry({ path: 'Daily/x.md', text: '條目' })
-    expect(fake.rows.size).toBe(0)
-    expect(fake.kick).not.toHaveBeenCalled()
-  })
-
   it('行動版（手機 App）不登錄：手機錄的語音速記不交給指揮官（ALMNC-56 AC #3）', async () => {
     fake.mobile = true
     await actions.registerVoiceMemo({ markId: 10, transcript: '買牛奶' })
@@ -351,15 +339,12 @@ describe('資料源範圍調整（ALMNC-54.20）', () => {
     expect(fake.generate).toHaveBeenCalledTimes(1)
   })
 
-  it('AC#4 經典介面與行動版：對話結論、外部資料、選檔音訊都不登錄', async () => {
-    for (const mode of ['classic', 'mobile'] as const) {
-      fake.v3 = mode !== 'classic'
-      fake.mobile = mode === 'mobile'
-      await actions.registerConversationConclusion({ conversation: 'c2', content: '結論' })
-      await actions.registerResearchFindings([{ domainId: 'ie', question: 'q', status: 'found', summary: 's', sources: [] }], 'W1')
-      await actions.registerTranscribedAudio({ from: 'file', markId: 30, transcript: '外部錄音' })
-      await actions.registerTranscribedAudio({ from: 'live', markId: 31, transcript: '錄音' })
-    }
+  it('AC#4 行動版：對話結論、外部資料、選檔音訊都不登錄', async () => {
+    fake.mobile = true
+    await actions.registerConversationConclusion({ conversation: 'c2', content: '結論' })
+    await actions.registerResearchFindings([{ domainId: 'ie', question: 'q', status: 'found', summary: 's', sources: [] }], 'W1')
+    await actions.registerTranscribedAudio({ from: 'file', markId: 30, transcript: '外部錄音' })
+    await actions.registerTranscribedAudio({ from: 'live', markId: 31, transcript: '錄音' })
     expect(fake.rows.size).toBe(0)
     expect(fake.kick).not.toHaveBeenCalled()
   })

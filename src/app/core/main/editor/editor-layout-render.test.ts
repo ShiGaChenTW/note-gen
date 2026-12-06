@@ -66,7 +66,6 @@ vi.mock('@/db/marks', async importOriginal => ({
 }))
 vi.mock('../canvas/canvas-editor', () => ({ CanvasEditor: () => null }))
 
-const { useUiModeStore } = await import('@/lib/fork-ui')
 const { default: useArticleStore } = await import('@/stores/article')
 const { default: useMarkStore } = await import('@/stores/mark')
 const { useDocSwitcherStore } = await import('@/stores/doc-switcher')
@@ -92,7 +91,6 @@ async function flush() {
 
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  useUiModeStore.setState({ mode: 'v3' })
   const tab = { id: 't1', path: 'note.md', name: 'note.md', isFolder: false, kind: 'file' as const }
   useArticleStore.setState({
     initOpenTabs: async () => {},

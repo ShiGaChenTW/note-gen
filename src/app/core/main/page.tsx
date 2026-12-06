@@ -135,7 +135,7 @@ function ResizableWrapper() {
     if (!container || !group) return
     const panels = [...group.querySelectorAll<HTMLElement>(':scope > [data-slot="resizable-panel"]')]
     const measure = () => {
-      const measured = measurePageBox(container, group, panels, true, v3MacFrame ? V3_STATUS_BAR_PX : 0)
+      const measured = measurePageBox(container, group, panels, v3MacFrame ? V3_STATUS_BAR_PX : 0)
       // 尺寸沒變就不呼叫 setState（連一次「算完才發現一樣」的重繪都不要）
       if (samePageBox(pageBoxRef.current, measured)) return
       pageBoxRef.current = measured

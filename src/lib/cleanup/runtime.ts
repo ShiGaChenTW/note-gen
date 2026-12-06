@@ -151,8 +151,6 @@ export async function createDefaultCheckDeps(): Promise<CheckDeps> {
 /** 時機 1、2：新筆記寫入、親手寫的筆記存檔之後在背景比對；失敗只記錄，不影響寫入。 */
 export async function checkAfterWrite(path: string, trigger: 'written' | 'handwritten'): Promise<void> {
   try {
-    const { isUiV3 } = await import('@/lib/fork-ui')
-    if (!isUiV3()) return
     const { checkNote } = await import('./check')
     await checkNote(path, trigger, await createDefaultCheckDeps())
   } catch (error) {
@@ -166,8 +164,7 @@ export async function checkAfterWrite(path: string, trigger: 'written' | 'handwr
  */
 export async function checkFetchedEvidence(evidence: readonly ExternalEvidence[], query: string): Promise<void> {
   try {
-    const { isUiV3 } = await import('@/lib/fork-ui')
-    if (!isUiV3() || !evidence.length) return
+    if (!evidence.length) return
     const [{ checkFetched }, { storeSeen }, store, deps] = await Promise.all([import('./check'), import('./fetched'), appStore(), createDefaultCheckDeps()])
     await checkFetched(evidence, query, { ...deps, seen: storeSeen(store) })
   } catch (error) {
