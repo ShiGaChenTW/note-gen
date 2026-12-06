@@ -34,7 +34,7 @@ import {
   executePluginUserCommand, getPluginCommands, subscribePluginCommands, type RegisteredPluginCommand,
 } from '@/lib/plugins/command-registry'
 import {
-  buildPaletteSections, canHandOff, cyclePartner, looksLikeRequest, handOffText, notePreviewLines, noteTitleParts, pickPartner, type PaletteCommandGroup, type PaletteItem, type PaletteSection,
+  buildPaletteSections, canHandOff, cyclePartner, looksLikeRequest, paletteFolderLabel, handOffText, notePreviewLines, noteTitleParts, pickPartner, type PaletteCommandGroup, type PaletteItem, type PaletteSection,
 } from '@/lib/anywhere/palette-search'
 import { agentDisplayName } from '@/lib/agents/display'
 import { readNote } from '@/lib/daily/note-io'
@@ -50,6 +50,7 @@ import { canOpenProposalWindow, openProposalWindow } from '@/lib/content-windows
 import { useAnywhereStore } from '@/lib/anywhere/store'
 import { openV3Page } from '@/lib/sidebar-v3/open-page'
 import useVaultIndexStore from '@/stores/vault-index'
+import useDailySettingsStore from '@/stores/daily-settings'
 import useArticleStore from '@/stores/article'
 import useCanvasStore from '@/stores/canvas'
 import useChatStore from '@/stores/chat'
@@ -167,6 +168,7 @@ export function AnywhereCommandPalette() {
   const open = useAnywhereStore(state => state.paletteOpen)
   const setOpen = useAnywhereStore(state => state.setPaletteOpen)
   const notes = useVaultIndexStore(state => state.notes)
+  const dailyFolder = useDailySettingsStore(state => state.dailyFolder)
   const canvases = useCanvasStore(state => state.projects)
   const tCanvas = useTranslations('canvas')
   const [query, setQuery] = useState('')
@@ -607,7 +609,11 @@ export function AnywhereCommandPalette() {
                     >
                       <Icon aria-hidden className="text-muted-ink" />
                       <span className="min-w-0 truncate">{item.title}</span>
-                      {item.subtitle ? <span className="min-w-0 truncate text-xs v3:text-ui-compact text-faint v3:text-muted-ink">{item.subtitle}</span> : null}
+                      {item.subtitle ? (
+                        <span className="min-w-0 truncate text-xs v3:text-ui-compact text-faint v3:text-muted-ink">
+                          {item.kind === 'note' ? paletteFolderLabel(item.subtitle, { dailyFolder, journal: t('palette.folder.journal') }) : item.subtitle}
+                        </span>
+                      ) : null}
                       {shortcut ? <CommandShortcut><ShortcutKbd shortcut={shortcut} /></CommandShortcut> : null}
                       {detailId ? (
                         <span id={detailId} aria-hidden className="basis-full pl-6 text-xs v3:text-ui-compact text-muted-ink">

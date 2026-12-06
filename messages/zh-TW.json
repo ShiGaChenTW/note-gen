@@ -9344,6 +9344,9 @@
       "placeholder": "搜尋筆記或下指令…",
       "empty": "找不到符合的指令",
       "noTitleMatch": "沒有標題符合「{query}」",
+      "folder": {
+        "journal": "日誌"
+      },
       "openCanvas": "開啟畫布：{title}",
       "canvasKeywords": "畫布,canvas,白板",
       "group": {

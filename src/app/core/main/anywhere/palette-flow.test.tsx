@@ -5,6 +5,7 @@ import { act, renderV3, screen, waitFor, within } from '@/test/render-v3'
 import { useAnywhereStore } from '@/lib/anywhere/store'
 import useArticleStore from '@/stores/article'
 import useVaultIndexStore from '@/stores/vault-index'
+import useDailySettingsStore from '@/stores/daily-settings'
 import { useSidebarStore } from '@/stores/sidebar'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() } }))
@@ -154,11 +155,23 @@ describe('⌘K 文案', () => {
 })
 
 describe('⌘K 空查詢與「>」模式', () => {
-  it('空查詢只列 V3 主頁（照 ⌘1–7），側欄開關要搜尋或用「>」才列', async () => {
+  it('空查詢先列最近筆記（日誌資料夾顯示「日誌」），再列前三個主頁；側欄開關要搜尋或用「>」才列', async () => {
+    useDailySettingsStore.setState({ dailyFolder: '20 Journal/21 Daily' })
+    useVaultIndexStore.getState().upsert([
+      { path: '20 Journal/21 Daily/2026-12-07.md', mtime: 2, frontmatter: null, tasks: [], links: [], aliases: [], tags: [], headings: [], blockIds: [] },
+      { path: '10 Projects/12 京都旅行/行程.md', mtime: 1, frontmatter: null, tasks: [], links: [], aliases: [], tags: [], headings: [], blockIds: [] },
+    ])
     act(() => useAnywhereStore.setState({ paletteOpen: true, paletteMode: 'default' }))
     renderV3(<AnywhereCommandPalette />)
-    const pages = await screen.findByRole('group', { name: '前往' })
-    expect(pages).toBeInTheDocument()
+    const recent = await screen.findByRole('group', { name: '最近筆記' })
+    // 第一個有名稱的分組（輸入框外框也是 group，但沒有名稱）
+    expect(screen.getAllByRole('group', { name: /./ })[0]).toHaveAccessibleName('最近筆記')
+    expect(within(recent).getAllByRole('option').map(option => option.textContent)).toEqual([
+      expect.stringMatching(/^2026-12-07日誌/),
+      expect.stringMatching(/^行程京都旅行/),
+    ])
+    const pages = screen.getByRole('group', { name: '前往' })
+    expect(within(pages).getAllByRole('option')).toHaveLength(3)
     expect(screen.queryByRole('option', { name: /^切換左側欄/ })).toBeNull()
   })
 

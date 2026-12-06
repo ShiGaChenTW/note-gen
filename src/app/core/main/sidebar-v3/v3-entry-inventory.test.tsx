@@ -266,12 +266,12 @@ describe('V3 entry inventory', () => {
     expect(new Set(paletteCommandLabels())).toEqual(new Set(['拉回右側書背', '將作用中窗格推到右側', '新增窗格', '關閉作用中窗格', '切換滑動書背']))
   })
 
-  it('命令面板預設顯示前 7 項且可搜尋全部項目，與清單完全一致', async () => {
+  it('命令面板預設顯示前 3 項且可搜尋全部項目，與清單完全一致', async () => {
     useAnywhereStore.setState({ paletteOpen: true })
     const { user } = renderV3(<AnywhereCommandPalette />)
 
     await screen.findAllByRole('option')
-    const initialExpected = V3_ENTRY_INVENTORY.commandPalette.slice(0, 7)
+    const initialExpected = V3_ENTRY_INVENTORY.commandPalette.slice(0, 3)
     const initialActual = getAccessibleLabels('option', undefined, stripShortcutSuffix)
 
     expect(initialActual).toEqual([...initialExpected])

@@ -9278,6 +9278,9 @@
       "placeholder": "搜索笔记或输入命令",
       "empty": "找不到匹配的指令",
       "noTitleMatch": "没有标题匹配「{query}」",
+      "folder": {
+        "journal": "日志"
+      },
       "openCanvas": "打开画布：{title}",
       "canvasKeywords": "画布,canvas,白板",
       "group": {

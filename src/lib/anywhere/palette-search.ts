@@ -41,15 +41,15 @@ export interface PaletteOptions {
 
 // Fork（almanac 命令面板評審）：有查詢時指令最多 10 項（導覽統一用「前往」後，打「前往」要看得到全部 10 個去處）
 const DEFAULT_LIMITS: Record<PaletteKind, number> = { command: 10, plugin: 6, proposal: 5, canvas: 6, note: 8 }
-/** 空查詢時指令列幾項 */
-const EMPTY_COMMAND_LIMIT = 7
+/** 空查詢時主頁列幾項（其他主頁有側欄與 ⌘1–7，要找再打字） */
+const EMPTY_COMMAND_LIMIT = 3
 /** 空查詢時筆記只列最近幾則 */
 const RECENT_NOTE_LIMIT = 5
 /** 空查詢時畫布只列最近幾張 */
 const RECENT_CANVAS_LIMIT = 3
 const KIND_ORDER: PaletteKind[] = ['command', 'plugin', 'proposal', 'canvas', 'note']
-/** 空查詢：先列 V3 主頁，再列最近的筆記與畫布（外掛命令、其他指令要打字或用「>」才列） */
-const EMPTY_KIND_ORDER: PaletteKind[] = ['command', 'note', 'canvas']
+/** 空查詢：先列最近的筆記與畫布（「我剛剛在做什麼」），最後是前幾個 V3 主頁（外掛命令、其他指令要打字或用「>」才列） */
+const EMPTY_KIND_ORDER: PaletteKind[] = ['note', 'canvas', 'command']
 /** Fork（almanac ALMNC-122.7）：「>」開頭只列指令（含外掛命令） */
 const COMMAND_KINDS: readonly PaletteKind[] = ['command', 'plugin']
 /** 只列指令時每個區塊最多幾項（指令清單不長，全部列出） */
@@ -156,13 +156,15 @@ export function buildPaletteSections(items: PaletteItem[], query: string, option
 
   if (!trimmed) {
     const sections: PaletteSection[] = []
-    const home = pool
-      .filter(item => item.kind === 'command' && item.homeRank !== undefined)
-      .sort((a, b) => a.homeRank! - b.homeRank!)
-      .slice(0, EMPTY_COMMAND_LIMIT)
-    if (home.length > 0) sections.push({ kind: 'command', group: 'navigate', items: home })
     for (const kind of EMPTY_KIND_ORDER) {
-      if (kind === 'command') continue
+      if (kind === 'command') {
+        const home = pool
+          .filter(item => item.kind === 'command' && item.homeRank !== undefined)
+          .sort((a, b) => a.homeRank! - b.homeRank!)
+          .slice(0, EMPTY_COMMAND_LIMIT)
+        if (home.length > 0) sections.push({ kind: 'command', group: 'navigate', items: home })
+        continue
+      }
       const recent = RECENT_LIMITS[kind] ?? limits[kind]
       const picked = pool.filter(item => item.kind === kind).sort((a, b) => (b.mtime ?? 0) - (a.mtime ?? 0)).slice(0, recent)
       if (picked.length > 0) sections.push({ kind, items: picked })
@@ -267,6 +269,18 @@ export function notePreviewLines(content: string, title: string, maxLines = 3): 
     if (lines.length >= maxLines) break
   }
   return lines
+}
+
+/**
+ * Fork（almanac 命令面板評審）：筆記列第二行顯示的資料夾名稱。日誌資料夾（含子資料夾）顯示「日誌」；
+ * 其他只顯示最後一層，去掉排序用的數字前綴（「10 Projects/12 京都旅行」→「京都旅行」）。搜尋仍比對完整路徑。
+ */
+export function paletteFolderLabel(folder: string, { dailyFolder, journal }: { dailyFolder: string, journal: string }): string {
+  if (!folder) return ''
+  const daily = dailyFolder.replace(/^\/+|\/+$/g, '')
+  if (daily && (folder === daily || folder.startsWith(`${daily}/`))) return journal
+  const last = folder.split('/').filter(Boolean).at(-1) ?? folder
+  return last.replace(/^\d+[\s._-]+(?=\S)/, '')
 }
 
 /** 把筆記路徑轉成面板用的標題與資料夾 */
