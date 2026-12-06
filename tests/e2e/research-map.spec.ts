@@ -379,6 +379,10 @@ test('flag_off_preserves_accepted_notes_and_exportable_drafts：關掉實驗開�
   await expandCard(page, new RegExp(CREATE_TITLE))
   await decide(page, '接受')
   await expect.poll(() => stepStates()).toEqual(['note.create:applied', 'note.edit:pending', 'moc.entry.add:pending'])
+  // ALMNC-126：接受第一步後，依賴它的 moc.entry.add 會在背景補送到工作台（outboxState pending → submitted）。
+  // 等所有步驟都送出再拍快照，否則 CI 機器慢時快照會停在送出前，關旗標後比對必然不同。
+  await expect.poll(() => publications().flatMap(row => (JSON.parse(row.payload) as { steps: { outboxState?: string }[] }).steps.map(step => step.outboxState)))
+    .toEqual(['submitted', 'submitted', 'submitted'])
   const notePath = publishedPath()!
   const accepted = mock.readVaultFile(notePath)
   const before = { moc: mock.readVaultFile(vault.mocPath), seed: mock.readVaultFile(SEED.path),
