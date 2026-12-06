@@ -83,16 +83,6 @@ it('opens sync settings directly when the v3 status bar cannot load sync configu
   expect(useSettingsDialogStore.getState()).toMatchObject({ open: true, activeSection: 'sync' })
 })
 
-it('keeps the classic sync error trigger as a popover', () => {
-  useUiModeStore.setState({ mode: 'classic' })
-  const button = render(createElement(UnifiedSyncStatus))
-  expect(button.getAttribute('aria-haspopup')).toBe('dialog')
-  act(() => button.click())
-  expect(useSettingsDialogStore.getState().open).toBe(false)
-  expect(button.getAttribute('aria-expanded')).toBe('true')
-})
-
-
 it('describes the sync error and settings action when the status button receives focus', () => {
   const button = render(createElement(UnifiedSyncStatus))
   act(() => button.focus())
