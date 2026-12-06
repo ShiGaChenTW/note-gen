@@ -133,3 +133,22 @@ describe('⌘K 交給夥伴', () => {
     expect(handOffToPartner).not.toHaveBeenCalled()
   })
 })
+
+describe('⌘K 文案', () => {
+  it('有查詢時內文搜尋只有「在內文中搜尋」一個入口；「>」只列指令時仍有「搜尋筆記內文」', async () => {
+    const { user } = await openPalette('搜尋')
+    expect(await screen.findByRole('option', { name: '在內文中搜尋「搜尋」' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /^搜尋筆記內文/ })).toBeNull()
+
+    const input = screen.getByRole('combobox')
+    await user.clear(input)
+    await user.type(input, '>搜尋')
+    expect(await screen.findByRole('option', { name: /^搜尋筆記內文/ })).toBeInTheDocument()
+  })
+
+  it('交給夥伴那一列只寫「交給 名稱」，完整說明留在無障礙名稱', async () => {
+    await openPalette('週報')
+    const row = await screen.findByRole('option', { name: '交給 Mia · 指揮官 產生提案：週報' })
+    expect(row).toHaveTextContent(/^交給 Mia · 指揮官週報$/)
+  })
+})

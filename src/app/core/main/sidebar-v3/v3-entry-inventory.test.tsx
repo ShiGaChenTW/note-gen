@@ -201,14 +201,14 @@ describe('V3 entry inventory', () => {
     expect(screen.getByRole('region', { name: '我的專案筆記庫' })).toBeVisible()
   })
 
-  it('從命令面板選擇開啟整理後打開工作台的整理分頁（ALMNC-119.6）', async () => {
+  it('從命令面板選擇前往整理後打開工作台的整理分頁（ALMNC-119.6）', async () => {
     useDecideStore.setState({ visible: false })
     useWorkbenchStore.setState({ tab: 'review' })
     useAnywhereStore.setState({ paletteOpen: true })
     const { user } = renderV3(<AnywhereCommandPalette />)
 
     await user.type(await screen.findByRole('combobox'), '整理')
-    await user.click(await screen.findByRole('option', { name: '開啟整理' }))
+    await user.click(await screen.findByRole('option', { name: '前往整理' }))
     expect(useDecideStore.getState().visible).toBe(true)
     expect(useWorkbenchStore.getState().tab).toBe('organize')
     act(() => useDecideStore.getState().hide())
@@ -257,6 +257,15 @@ describe('V3 entry inventory', () => {
     ])
   })
 
+  // Fork（almanac 命令面板評審）：書背指令補中文關鍵字，打「書背」就列出全部五個（原本只有英文 pane、spine）
+  it('命令面板打「書背」列出全部書背指令', async () => {
+    useAnywhereStore.setState({ paletteOpen: true })
+    const { user } = renderV3(<AnywhereCommandPalette />)
+    await user.type(await screen.findByRole('combobox'), '書背')
+    await screen.findAllByRole('option')
+    expect(new Set(paletteCommandLabels())).toEqual(new Set(['拉回右側書背', '將作用中窗格推到右側', '新增窗格', '關閉作用中窗格', '切換滑動書背']))
+  })
+
   it('命令面板預設顯示前 7 項且可搜尋全部項目，與清單完全一致', async () => {
     useAnywhereStore.setState({ paletteOpen: true })
     const { user } = renderV3(<AnywhereCommandPalette />)
@@ -270,7 +279,7 @@ describe('V3 entry inventory', () => {
     const seen = new Set(initialActual)
     const searchInput = screen.getByRole('combobox')
 
-    for (const query of ['切換', '開啟', '畫布', '書背', '窗格', '前往', '快捷鍵', '全部筆記', '新增筆記', '新增資料源', '掃描', '查看', '瀏覽器']) {
+    for (const query of ['切換', '開啟', '畫布', '拉回', '推到', '新增窗格', '作用中窗格', '滑動書背', '前往', '快捷鍵', '全部筆記', '新增筆記', '新增資料源', '掃描', '查看', '瀏覽器']) {
       await user.clear(searchInput)
       await user.type(searchInput, query)
 

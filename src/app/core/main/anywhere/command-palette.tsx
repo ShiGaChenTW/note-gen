@@ -257,7 +257,12 @@ export function AnywhereCommandPalette() {
     return [...core, ...plugins, ...proposalItems, ...canvasItems, ...noteItems]
   }, [notes, pluginCommands, canvases, t, einkPinTarget, einkPinned, activeFilePath, livePagesEnabled, proposalCards])
 
-  const sections = useMemo(() => (fulltext ? [] : buildPaletteSections(items, query)), [fulltext, items, query])
+  // Fork（almanac 命令面板評審）：有查詢時「在內文中搜尋「…」」那一列就是內文搜尋的入口，不再重複列「搜尋筆記內文」指令
+  const sections = useMemo(() => {
+    if (fulltext) return []
+    const pool = handOffText(query) ? items.filter(item => item.id !== `${CORE_PREFIX}searchSidebar`) : items
+    return buildPaletteSections(pool, query)
+  }, [fulltext, items, query])
   const fulltextEntry = !fulltext ? handOffText(query) : null
   const fulltextState = usePaletteFulltext(open && fulltext, query)
   const fulltextQuery = query.trim()
@@ -467,7 +472,11 @@ export function AnywhereCommandPalette() {
     setPartnerId(cyclePartner(partners, partner?.id ?? null, event.shiftKey ? -1 : 1))
   }, [handOff, partners, partner, active, openActiveInWindow, fulltext, query, visibleValues])
 
-  const heading = (kind: PaletteKind) => t(`palette.group.${kind}`)
+  // Fork（almanac 命令面板評審）：空查詢時筆記與畫布列的是最近開過的，標題講清楚
+  const recentHeadings = !query.trim()
+  const heading = (kind: PaletteKind) => (recentHeadings && kind === 'note' ? t('palette.group.recentNote')
+    : recentHeadings && kind === 'canvas' ? t('palette.group.recentCanvas')
+      : t(`palette.group.${kind}`))
   const placeholder = fulltext ? t('palette.fulltext.placeholder') : t('palette.placeholder')
   const fulltextEmpty = !fulltextQuery ? t('palette.fulltext.hint')
     : fulltextState.loading || fulltextState.searched !== fulltextQuery ? t('palette.fulltext.searching')

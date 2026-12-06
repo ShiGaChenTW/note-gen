@@ -9285,10 +9285,12 @@
         "proposal": "待审提案",
         "canvas": "画布",
         "note": "笔记",
-        "handOff": "交给伙伴"
+        "handOff": "交给伙伴",
+        "recentNote": "最近笔记",
+        "recentCanvas": "最近画布"
       },
       "handOff": {
-        "title": "交给 {name} 生成提案",
+        "title": "交给 {name}",
         "label": "交给 {name} 生成提案：{query}",
         "switchHint": "Tab 切换伙伴",
         "sent": "已交给 {name}，提案完成后会出现在工作台",
@@ -9334,19 +9336,19 @@
         "keywords": "home,今天,首页"
       },
       "overview": {
-        "title": "打开总览",
+        "title": "前往总览",
         "keywords": "overview,home,总览,今天,首页"
       },
       "organize": {
-        "title": "打开整理",
+        "title": "前往整理",
         "keywords": "organize,整理"
       },
       "collect": {
-        "title": "打开资料源",
+        "title": "前往资料源",
         "keywords": "资料源,收集"
       },
       "inbox": {
-        "title": "打开未整理",
+        "title": "前往未整理",
         "keywords": "旧记录,未整理"
       },
       "searchSidebar": {
@@ -9412,23 +9414,23 @@
       },
       "pullNextPane": {
         "title": "拉回右侧书脊",
-        "keywords": "pane,spine,sliding"
+        "keywords": "pane,spine,sliding,书脊,窗格,滑动"
       },
       "pushActivePane": {
         "title": "将当前窗格推到右侧",
-        "keywords": "pane,spine,sliding"
+        "keywords": "pane,spine,sliding,书脊,窗格,滑动"
       },
       "newBookSpinePane": {
         "title": "新建窗格",
-        "keywords": "pane,spine,sliding"
+        "keywords": "pane,spine,sliding,书脊,窗格,滑动"
       },
       "closeBookSpinePane": {
         "title": "关闭当前窗格",
-        "keywords": "pane,spine,sliding"
+        "keywords": "pane,spine,sliding,书脊,窗格,滑动"
       },
       "toggleBookSpinePanes": {
         "title": "切换滑动书脊",
-        "keywords": "pane,spine,sliding"
+        "keywords": "pane,spine,sliding,书脊,窗格,滑动"
       },
       "workbench": {
         "title": "前往工作台",

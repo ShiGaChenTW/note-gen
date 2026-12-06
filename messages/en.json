@@ -9285,10 +9285,12 @@
         "proposal": "Pending proposals",
         "canvas": "Canvases",
         "note": "Notes",
-        "handOff": "Hand off to a partner"
+        "handOff": "Hand off to a partner",
+        "recentNote": "Recent notes",
+        "recentCanvas": "Recent canvases"
       },
       "handOff": {
-        "title": "Ask {name} for a proposal",
+        "title": "Send to {name}",
         "label": "Ask {name} for a proposal: {query}",
         "switchHint": "Tab to switch partner",
         "sent": "Sent to {name}. The proposal will appear in the workbench",
@@ -9334,19 +9336,19 @@
         "keywords": "home,today"
       },
       "overview": {
-        "title": "Open Overview",
+        "title": "Go to Overview",
         "keywords": "overview,home,today"
       },
       "organize": {
-        "title": "Open Organize",
+        "title": "Go to Organize",
         "keywords": "organize"
       },
       "collect": {
-        "title": "Open sources",
+        "title": "Go to sources",
         "keywords": "source,sources,add source"
       },
       "inbox": {
-        "title": "Open old records",
+        "title": "Go to old records",
         "keywords": "old records,unprocessed records"
       },
       "searchSidebar": {

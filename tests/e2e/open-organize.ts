@@ -1,10 +1,10 @@
 import { expect, type Page } from '@playwright/test'
 
 /**
- * 從 ⌘K「開啟整理」進入整理工具。ALMNC-119.6 起整理是工作台的第三個分頁（審核｜資料源｜整理），
+ * 從 ⌘K「前往整理」進入整理工具。ALMNC-119.6 起整理是工作台的第三個分頁（審核｜資料源｜整理），
  * 指令名稱不變、導到工作台的整理分頁；分頁內容是名為「整理」的區塊，原本的 `getByRole('region', { name: '整理' })` 照用。
  */
-export async function openOrganize(page: Page, command = '開啟整理') {
+export async function openOrganize(page: Page, command = '前往整理') {
   await page.keyboard.press('ControlOrMeta+k')
   await page.getByRole('combobox').fill(command)
   await page.getByRole('option', { name: command, exact: true }).click()

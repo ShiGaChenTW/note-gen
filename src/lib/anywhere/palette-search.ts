@@ -29,7 +29,10 @@ export interface PaletteOptions {
   limits?: Partial<Record<PaletteKind, number>>
 }
 
-const DEFAULT_LIMITS: Record<PaletteKind, number> = { command: 7, plugin: 6, proposal: 5, canvas: 6, note: 8 }
+// Fork（almanac 命令面板評審）：有查詢時指令最多 10 項（導覽統一用「前往」後，打「前往」要看得到全部 10 個去處）
+const DEFAULT_LIMITS: Record<PaletteKind, number> = { command: 10, plugin: 6, proposal: 5, canvas: 6, note: 8 }
+/** 空查詢時指令列幾項 */
+const EMPTY_COMMAND_LIMIT = 7
 /** 空查詢時筆記只列最近幾則 */
 const RECENT_NOTE_LIMIT = 5
 /** 空查詢時畫布只列最近幾張 */
@@ -130,7 +133,7 @@ export function buildPaletteSections(items: PaletteItem[], query: string, option
       const recent = RECENT_LIMITS[kind]
       const picked = recent !== undefined
         ? [...own].sort((a, b) => (b.mtime ?? 0) - (a.mtime ?? 0)).slice(0, recent)
-        : own.slice(0, limits[kind])
+        : own.slice(0, kind === 'command' && !commandsOnly ? Math.min(limits[kind], EMPTY_COMMAND_LIMIT) : limits[kind])
       if (picked.length > 0) sections.push({ kind, items: picked })
     }
     return sections

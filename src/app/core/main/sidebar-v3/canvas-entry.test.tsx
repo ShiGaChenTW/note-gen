@@ -117,7 +117,7 @@ describe('命令面板：畫布', () => {
 
     const options = await screen.findAllByRole('option', { name: /^開啟畫布：/ })
     expect(options.map(option => option.textContent)).toEqual(['開啟畫布：產品路線圖', '開啟畫布：舊的畫布'])
-    expect(screen.getByRole('group', { name: '畫布' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '最近畫布' })).toBeInTheDocument()
 
     await user.click(options[0])
 

@@ -1,6 +1,6 @@
 // Fork（almanac ALMNC-119.6）：「整理」是工作台的第三個分頁（審核｜資料源｜整理），不再是主導覽或獨立頁。
 // 整理分頁的工具重用原整理頁（筆記時間軸、畫布、標籤、設定放側欄時的大綱；提示詞跟原本一樣受 PROMPT_LIBRARY_ENABLED 控制）；
-// ⌘K「開啟整理」、舊路由 /core/organize、store 裡的舊頁面值都導到這個分頁；領域在主導覽「知識」頁。
+// ⌘K「前往整理」、舊路由 /core/organize、store 裡的舊頁面值都導到這個分頁；領域在主導覽「知識」頁。
 import { expect, test, type Page } from '@playwright/test'
 import { openOrganize } from './open-organize'
 import { setupTauriMock, waitForMainBoot, type TauriMockController } from './tauri-mock'
@@ -97,7 +97,7 @@ test('整理分頁的工具都能用：筆記時間軸、畫布（新增）、�
   await expect(panel.getByText('空白畫布').first()).toBeVisible()
 })
 
-test('⌘K「開啟整理」打開工作台的整理分頁', async ({ page }) => {
+test('⌘K「前往整理」打開工作台的整理分頁', async ({ page }) => {
   await page.goto('/core/main')
   await waitForMainBoot(page)
   await openOrganize(page)
