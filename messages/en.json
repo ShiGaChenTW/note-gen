@@ -9293,6 +9293,16 @@
         "sent": "Sent to {name}. The proposal will appear in the workbench",
         "openWorkbench": "Open workbench",
         "failed": "Could not hand off to {name}"
+      },
+      "fulltext": {
+        "group": "Contents",
+        "enter": "Search contents for “{query}”",
+        "placeholder": "Search note contents… (⌫ to go back)",
+        "hint": "Type a keyword to search the contents of all notes",
+        "searching": "Searching contents…",
+        "empty": "No note contains “{query}”",
+        "exact": "Matches in contents ({count})",
+        "related": "Related"
       }
     },
     "commands": {
@@ -9327,6 +9337,10 @@
       "searchSidebar": {
         "title": "Focus sidebar search",
         "keywords": "search,find"
+      },
+      "searchContent": {
+        "title": "Search note contents",
+        "keywords": "search,find,full text,content"
       },
       "leftSidebar": {
         "title": "Toggle left sidebar",

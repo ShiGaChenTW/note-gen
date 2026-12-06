@@ -6,6 +6,9 @@
 // Fork（almanac ALMNC-93）：加「新增畫布」指令與「開啟畫布：<名稱>」（空查詢列最近 3 張），不經過整理頁就能開畫布。
 // Fork（almanac ALMNC-122.7）：V3 有查詢時多「待審提案」分組（選了跳到工作台那張提案）、最後一列「交給夥伴」
 // （Tab／⇧Tab 換夥伴，選擇記在面板狀態）、「>」開頭只列指令、選中的提案與筆記行內展開摘要（不另開預覽窗）。
+// Fork（almanac ALMNC-111.1）：「搜尋內文」模式（palette-fulltext.tsx）。有查詢時最後一組是「在內文中搜尋「…」」，
+// 選了切到內文結果（標題＋命中片段，關鍵字高亮），選結果打開筆記並捲到命中處；空輸入框按 ⌫ 回到一般模式。
+// 「聚焦側欄搜尋」在 V3 改成直接進這個模式（外掛與 ⌘F 的請求由 search-bridge.ts 轉過來）。
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
@@ -34,6 +37,8 @@ import { agentDisplayName } from '@/lib/agents/display'
 import { readNote } from '@/lib/daily/note-io'
 import type { WorkbenchCard } from '@/lib/workbench/cards'
 import { PaletteProposalFeed, handOffToPartner, openProposalCard, usePalettePartners } from './palette-proposals'
+import { PaletteFulltextEntry, PaletteFulltextGroups, usePaletteFulltext } from './palette-fulltext'
+import type { FulltextHit } from '@/lib/anywhere/fulltext-search'
 // Fork（almanac ALMNC-122.12）：⌘↩ 在新視窗打開選中的筆記或提案。
 import { canOpenInEditorWindow, openEditorWindow } from '@/lib/editor-windows'
 import { canOpenProposalWindow, openProposalWindow } from '@/lib/content-windows'
@@ -135,10 +140,14 @@ export function AnywhereCommandPalette() {
   const canvases = useCanvasStore(state => state.projects)
   const tCanvas = useTranslations('canvas')
   const [query, setQuery] = useState('')
+  // Fork（almanac ALMNC-111.1）：面板模式與 openFulltextSearch 帶進來的字串
+  const paletteMode = useAnywhereStore(state => state.paletteMode)
+  const paletteSeedRequest = useAnywhereStore(state => state.paletteSeedRequest)
   const editorShortcuts = useEditorShortcutStore(state => state.shortcuts)
   const [pluginCommands, setPluginCommands] = useState<RegisteredPluginCommand[]>(() => getPluginCommands())
   // Fork（almanac ALMNC-45）：V3 才有的電子紙指令；目前開著的是檔案才能釘選
   const v3 = useUiV3()
+  const fulltext = v3 && paletteMode === 'fulltext'
   const livePagesSupported = useLivePagesSupported()
   const livePagesFlag = useSettingStore(state => state.almanacLivePagesV1)
   const workspacePath = useSettingStore(state => state.workspacePath)
@@ -152,7 +161,8 @@ export function AnywhereCommandPalette() {
   useEffect(() => { if (v3 && open) void useEinkStore.getState().init() }, [v3, open])
 
   useEffect(() => subscribePluginCommands(() => setPluginCommands(getPluginCommands())), [])
-  useEffect(() => { if (open) setQuery('') }, [open])
+  // 一般打開時 paletteSeed 是空字串；openFulltextSearch（面板已開著也算）帶入它的字串
+  useEffect(() => { if (open) setQuery(useAnywhereStore.getState().paletteSeed) }, [open, paletteSeedRequest])
   // Fork（almanac ALMNC-122.7）：待審提案、夥伴、目前選中的列（行內展開用）、筆記前幾行的快取
   const tRoles = useTranslations('agents.roles')
   const [proposalCards, setProposalCards] = useState<WorkbenchCard[]>([])
@@ -181,7 +191,8 @@ export function AnywhereCommandPalette() {
     if (v3) coreIds.push(...BOOK_SPINE_COMMANDS)
     if (livePagesEnabled) coreIds.push('livePages')
     // Fork（almanac ALMNC-113.1）：V3 的首頁是「總覽」，同一個指令（⌘⇧H）改用總覽的名稱；classic 仍是「開啟首頁」。
-    const textKey = (id: CoreCommandId) => (v3 && id === 'home' ? 'overview' : id)
+    // Fork（almanac ALMNC-111.1）：V3 沒有側欄搜尋框，「聚焦側欄搜尋」改叫「搜尋筆記內文」。
+    const textKey = (id: CoreCommandId) => (v3 && id === 'home' ? 'overview' : v3 && id === 'searchSidebar' ? 'searchContent' : id)
     const core: PaletteItem[] = coreIds.map(id => ({
       id: `${CORE_PREFIX}${id}`,
       kind: 'command',
@@ -228,8 +239,10 @@ export function AnywhereCommandPalette() {
     return [...core, ...plugins, ...proposalItems, ...canvasItems, ...noteItems]
   }, [notes, pluginCommands, canvases, t, einkPinTarget, einkPinned, v3, activeFilePath, livePagesEnabled, proposalCards])
 
-  const sections = useMemo(() => buildPaletteSections(items, query), [items, query])
-  const handOff = v3 && partner ? handOffText(query) : null
+  const sections = useMemo(() => (fulltext ? [] : buildPaletteSections(items, query)), [fulltext, items, query])
+  const handOff = v3 && !fulltext && partner ? handOffText(query) : null
+  const fulltextEntry = v3 && !fulltext ? handOffText(query) : null
+  const fulltextState = usePaletteFulltext(open && fulltext, query)
 
   // 選中筆記時讀前幾行（讀過的留著；讀不到就不展開）
   useEffect(() => {
@@ -261,7 +274,10 @@ export function AnywhereCommandPalette() {
       case 'organize': openV3Page('organize'); break
       case 'collect': useCollectStore.getState().show(); break
       case 'inbox': useInboxStore.getState().show(); break
-      case 'searchSidebar': await sidebar.requestSidebarSearchFocus(); break
+      case 'searchSidebar':
+        if (v3) useAnywhereStore.getState().openFulltextSearch()
+        else await sidebar.requestSidebarSearchFocus()
+        break
       case 'leftSidebar': await sidebar.toggleLeftSidebar(); break
       case 'rightSidebar': await sidebar.toggleRightSidebar(); break
       case 'theme': setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'); break
@@ -286,13 +302,19 @@ export function AnywhereCommandPalette() {
           runBookSpineCommand(id)
         }
     }
-  }, [resolvedTheme, setTheme, einkPinTarget, tEink, tCanvas, router, livePagesEnabled])
+  }, [resolvedTheme, setTheme, einkPinTarget, tEink, tCanvas, router, livePagesEnabled, v3])
 
-  const openNote = useCallback(async (path: string) => {
+  // Fork（almanac ALMNC-111.1）：match 有值時（內文搜尋的結果）照 classic 側欄搜尋的做法捲到命中處並帶入關鍵字。
+  const openNote = useCallback(async (path: string, match?: { index?: number, keyword: string }) => {
     const sidebar = useSidebarStore.getState()
     await sidebar.showCenterPanel()
     router.push('/core/main')
     const article = useArticleStore.getState()
+    if (match) {
+      const hasIndex = match.index !== undefined
+      article.setMatchPosition(hasIndex ? match.index! : null)
+      article.setPendingSearchKeyword(hasIndex ? match.keyword : '')
+    }
     await article.setActiveFilePath(path, true, { tabOpenMode: 'preview' })
     if (useArticleStore.getState().activeFilePath === path) article.setPendingFileRevealPath(path)
   }, [router])
@@ -309,6 +331,15 @@ export function AnywhereCommandPalette() {
       toast.error(item.title, { description: error instanceof Error ? error.message : String(error) })
     }
   }, [openNote, runCore, setOpen])
+
+  const openFulltextHit = useCallback(async (hit: FulltextHit, keyword: string) => {
+    setOpen(false)
+    try {
+      await openNote(hit.path, { index: hit.matchIndex, keyword })
+    } catch (error) {
+      toast.error(hit.title, { description: error instanceof Error ? error.message : String(error) })
+    }
+  }, [openNote, setOpen])
 
   const partnerName = partner ? agentDisplayName(partner, tRoles) : ''
   const runHandOff = useCallback(async () => {
@@ -352,6 +383,12 @@ export function AnywhereCommandPalette() {
 
   // Tab／⇧Tab：有「交給夥伴」這一列時切換夥伴（不離開輸入框）
   const onPaletteKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
+    // Fork（almanac ALMNC-111.1）：搜尋內文模式下，輸入框空了再按 ⌫ 回到一般模式
+    if (fulltext && event.key === 'Backspace' && !query && !event.nativeEvent.isComposing) {
+      event.preventDefault()
+      useAnywhereStore.getState().setPaletteMode('default')
+      return
+    }
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
       // cmdk 看到 defaultPrevented 就不再當成一般的 ↩
       if (openActiveInWindow(active)) event.preventDefault()
@@ -360,9 +397,14 @@ export function AnywhereCommandPalette() {
     if (event.key !== 'Tab' || !handOff || partners.length < 2 || event.nativeEvent.isComposing) return
     event.preventDefault()
     setPartnerId(cyclePartner(partners, partner?.id ?? null, event.shiftKey ? -1 : 1))
-  }, [handOff, partners, partner, active, openActiveInWindow])
+  }, [handOff, partners, partner, active, openActiveInWindow, fulltext, query])
 
   const heading = (kind: PaletteKind) => t(`palette.group.${kind}`)
+  const placeholder = fulltext ? t('palette.fulltext.placeholder') : t('palette.placeholder')
+  const fulltextQuery = query.trim()
+  const fulltextEmpty = !fulltextQuery ? t('palette.fulltext.hint')
+    : fulltextState.loading || fulltextState.searched !== fulltextQuery ? t('palette.fulltext.searching')
+      : t('palette.fulltext.empty', { query: fulltextQuery })
   const detailOf = (item: PaletteItem): string[] => {
     if (item.id !== active) return []
     if (item.kind === 'proposal') return item.detail ? [item.detail] : []
@@ -374,9 +416,13 @@ export function AnywhereCommandPalette() {
     <>
       <CommandDialog open={open} onOpenChange={setOpen} title={t('palette.title')} description={t('palette.description')}>
         <Command shouldFilter={false} loop value={active} onValueChange={setActive} onKeyDown={onPaletteKeyDown}>
-          <CommandInput aria-label={t('palette.placeholder')} value={query} onValueChange={setQuery} placeholder={t('palette.placeholder')} />
+          <CommandInput aria-label={placeholder} value={query} onValueChange={setQuery} placeholder={placeholder} />
           <CommandList>
-            {sections.length === 0 && !handOff ? <CommandEmpty>{t('palette.empty')}</CommandEmpty> : null}
+            {!fulltext && sections.length === 0 && !handOff && !fulltextEntry ? <CommandEmpty>{t('palette.empty')}</CommandEmpty> : null}
+            {fulltext && fulltextState.exact.length === 0 && fulltextState.related.length === 0 ? (
+              <CommandEmpty>{fulltextEmpty}</CommandEmpty>
+            ) : null}
+            {fulltext ? <PaletteFulltextGroups state={fulltextState} onOpen={(hit, keyword) => void openFulltextHit(hit, keyword)} /> : null}
             {sections.map(section => (
               <CommandGroup key={section.kind} heading={heading(section.kind)}>
                 {section.items.map(item => {
@@ -414,6 +460,9 @@ export function AnywhereCommandPalette() {
                 })}
               </CommandGroup>
             ))}
+            {fulltextEntry ? (
+              <PaletteFulltextEntry query={fulltextEntry} onSelect={() => useAnywhereStore.getState().setPaletteMode('fulltext')} />
+            ) : null}
             {handOff && partner ? (
               <CommandGroup heading={t('palette.group.handOff')}>
                 <CommandItem

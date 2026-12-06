@@ -9293,6 +9293,16 @@
         "sent": "已交给 {name}，提案完成后会出现在工作台",
         "openWorkbench": "打开工作台",
         "failed": "未能交给 {name}"
+      },
+      "fulltext": {
+        "group": "正文",
+        "enter": "在正文中搜索「{query}」",
+        "placeholder": "搜索笔记正文…（按 ⌫ 返回）",
+        "hint": "输入关键词，搜索所有笔记的正文",
+        "searching": "正在搜索正文…",
+        "empty": "笔记正文中找不到「{query}」",
+        "exact": "正文匹配（{count}）",
+        "related": "相关内容"
       }
     },
     "commands": {
@@ -9327,6 +9337,10 @@
       "searchSidebar": {
         "title": "聚焦侧栏搜索",
         "keywords": "search,find,搜索"
+      },
+      "searchContent": {
+        "title": "搜索笔记正文",
+        "keywords": "search,find,full text,content,搜索,正文,全文"
       },
       "leftSidebar": {
         "title": "切换左侧栏",
