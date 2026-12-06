@@ -9298,7 +9298,8 @@
         "openWorkbench": "Open workbench",
         "failed": "Could not hand off to {name}",
         "confirm": "Press Enter again to send to {name}",
-        "confirmLabel": "Press Enter again to ask {name} for a proposal: {query}"
+        "confirmLabel": "Press Enter again to ask {name} for a proposal: {query}",
+        "consequence": "Creates a proposal in the workbench; nothing is written until you accept it"
       },
       "fulltext": {
         "group": "Contents",
@@ -9326,7 +9327,9 @@
         "open": "Open",
         "newWindow": "New window",
         "commands": "Commands only",
-        "back": "Back"
+        "back": "Back",
+        "send": "Send",
+        "cancel": "Cancel"
       }
     },
     "maintenance": {

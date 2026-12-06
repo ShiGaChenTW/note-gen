@@ -9298,7 +9298,8 @@
         "openWorkbench": "打开工作台",
         "failed": "未能交给 {name}",
         "confirm": "再按一次 Enter 交给 {name}",
-        "confirmLabel": "再按一次 Enter 交给 {name} 生成提案：{query}"
+        "confirmLabel": "再按一次 Enter 交给 {name} 生成提案：{query}",
+        "consequence": "会在工作台生成一张提案，你接受后才写进笔记库"
       },
       "fulltext": {
         "group": "正文",
@@ -9326,7 +9327,9 @@
         "open": "打开",
         "newWindow": "新窗口",
         "commands": "只列指令",
-        "back": "返回"
+        "back": "返回",
+        "send": "发送",
+        "cancel": "取消"
       }
     },
     "maintenance": {

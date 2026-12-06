@@ -519,7 +519,10 @@ export function AnywhereCommandPalette() {
             : fulltextState.searched === fulltextQuery && fulltextState.exact.length > 0 ? t('palette.fulltext.exact', { count: fulltextState.exact.length })
               : ''
   // Fork（almanac 命令面板評審）：底部提示依模式換內容
-  const hints = fulltext
+  const hints = handOffArmed && active === HAND_OFF_VALUE
+    // Fork（almanac 命令面板評審）：等第二次 Enter 時只講送出與取消
+    ? [{ key: '↵', label: t('palette.hints.send') }, { key: 'Esc', label: t('palette.hints.cancel') }]
+    : fulltext
     ? [{ key: '↵', label: t('palette.hints.open') }, { key: '⌫', label: t('palette.hints.back') }]
     : [{ key: '↵', label: t('palette.hints.open') }, { key: '⌘↵', label: t('palette.hints.newWindow') }, { key: '>', label: t('palette.hints.commands') }]
   const handOffRow = handOff && partner ? (
@@ -527,13 +530,19 @@ export function AnywhereCommandPalette() {
       value={HAND_OFF_VALUE}
       onSelect={() => { if (handOffArmed) void runHandOff(); else setHandOffArmed(true) }}
       aria-label={handOffArmed ? t('palette.handOff.confirmLabel', { name: partnerName, query: handOff }) : t('palette.handOff.label', { name: partnerName, query: handOff })}
-      aria-describedby={partners.length > 1 && !handOffArmed ? 'palette-hand-off-hint' : undefined}
+      aria-describedby={handOffArmed ? 'palette-hand-off-consequence' : partners.length > 1 ? 'palette-hand-off-hint' : undefined}
+      className={handOffArmed ? 'flex-wrap v3:in-data-[slot=dialog-content]:h-auto v3:in-data-[slot=dialog-content]:min-h-8 v3:in-data-[slot=dialog-content]:py-1.5' : undefined}
     >
+      {/* Fork（almanac 命令面板評審）：等第二次 Enter 時左邊一條品牌色，和一般選取區分 */}
+      {handOffArmed ? <span aria-hidden className="absolute inset-y-1.5 left-0.5 w-0.5 rounded-full bg-brand" /> : null}
       <Send aria-hidden className={handOffArmed ? 'text-brand' : 'text-muted-ink'} />
       <span className="min-w-0 truncate">{handOffArmed ? t('palette.handOff.confirm', { name: partnerName }) : t('palette.handOff.title', { name: partnerName })}</span>
       <span className="min-w-0 truncate text-xs v3:text-ui-compact text-faint v3:text-muted-ink">{handOff}</span>
       {partners.length > 1 && !handOffArmed ? (
         <span id="palette-hand-off-hint" aria-hidden className="ml-auto shrink-0 text-xs v3:text-ui-compact text-muted-ink">{t('palette.handOff.switchHint')}</span>
+      ) : null}
+      {handOffArmed ? (
+        <span id="palette-hand-off-consequence" aria-hidden className="basis-full pl-6 text-xs v3:text-ui-compact text-muted-ink">{t('palette.handOff.consequence')}</span>
       ) : null}
     </CommandItem>
   ) : null

@@ -92,7 +92,7 @@ function CommandInput({
         <CommandPrimitive.Input
           data-slot="command-input"
           className={cn(
-            "text-sm disabled:cursor-not-allowed disabled:opacity-50 w-full outline-hidden v3:min-w-0 v3:flex-1 v3:border-0 v3:bg-transparent v3:outline-none v3:ring-0 v3:placeholder:text-faint v3:in-data-[slot=dialog-content]:placeholder:text-muted-ink v3:focus-visible:outline-none v3:focus-visible:ring-0 v3:in-data-[slot=dialog-content]:text-[14.5px]",
+            "text-sm disabled:cursor-not-allowed disabled:opacity-50 w-full outline-hidden v3:min-w-0 v3:flex-1 v3:border-0 v3:bg-transparent v3:outline-none v3:ring-0 v3:placeholder:text-faint v3:in-data-[slot=dialog-content]:placeholder:text-muted-ink! v3:focus-visible:outline-none v3:focus-visible:ring-0 v3:in-data-[slot=dialog-content]:text-[14.5px]",
             className
           )}
           {...props}

@@ -252,3 +252,20 @@ describe('⌘K 句子型查詢', () => {
     await waitFor(() => expect(selected('在內文中搜尋「不存在的詞」')).toBe('true'))
   })
 })
+
+describe('⌘K 交給夥伴的確認狀態', () => {
+  it('第一次 Enter 後說明會發生什麼，底部提示改成「送出／取消」', async () => {
+    const { user } = await openPalette('週報')
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(selected('交給 Mia · 指揮官 產生提案：週報')).toBe('true'))
+    expect(screen.getByText('新視窗')).toBeInTheDocument()
+
+    await user.keyboard('{Enter}')
+    const row = await screen.findByRole('option', { name: '再按一次 Enter 交給 Mia · 指揮官 產生提案：週報' })
+    expect(row).toHaveAccessibleDescription('會在工作台產生一張提案，你接受後才寫進筆記庫')
+    expect(screen.getByText('送出')).toBeInTheDocument()
+    expect(screen.getByText('取消')).toBeInTheDocument()
+    expect(screen.queryByText('新視窗')).toBeNull()
+    expect(screen.queryByText('打開')).toBeNull()
+  })
+})

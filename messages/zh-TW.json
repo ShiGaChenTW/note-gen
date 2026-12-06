@@ -9364,7 +9364,8 @@
         "openWorkbench": "打開工作台",
         "failed": "沒有交給 {name}，請再試一次",
         "confirm": "再按一次 Enter 交給 {name}",
-        "confirmLabel": "再按一次 Enter 交給 {name} 產生提案：{query}"
+        "confirmLabel": "再按一次 Enter 交給 {name} 產生提案：{query}",
+        "consequence": "會在工作台產生一張提案，你接受後才寫進筆記庫"
       },
       "fulltext": {
         "group": "內文",
@@ -9392,7 +9393,9 @@
         "open": "打開",
         "newWindow": "新視窗",
         "commands": "只列指令",
-        "back": "返回"
+        "back": "返回",
+        "send": "送出",
+        "cancel": "取消"
       }
     },
     "maintenance": {
