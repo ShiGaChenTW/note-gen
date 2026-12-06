@@ -1373,6 +1373,14 @@ export const EditorLayout = memo(function EditorLayout({
   const handleNewBrowserRef = useRef(handleNewBrowser)
   handleNewBrowserRef.current = handleNewBrowser
 
+  // Fork（almanac ALMNC-111.6）：⌘K 與側欄「＋」選單送來的「開瀏覽器分頁」（browser-tab-request.ts），開在作用中群組。
+  useEffect(() => {
+    if (!layoutReady) return
+    const onNewBrowserTab = () => handleNewBrowserRef.current(layoutRef.current.activeGroupId)
+    emitter.on('editor-new-browser-tab', onNewBrowserTab)
+    return () => emitter.off('editor-new-browser-tab', onNewBrowserTab)
+  }, [layoutReady])
+
   // Fork（almanac ALMNC-101）：V3 滑動書背窗格。新窗格開在作用中窗格右邊並成為作用中。
   const bookSpine = useBookSpineStore(useShallow(state => ({
     enabled: state.enabled,

@@ -3,9 +3,11 @@
 // Fork（almanac ALMNC-122.9）：V3 狀態列的背景作業（同步、RSS 抓取、夥伴產生提案）。
 // 狀態列顯示產品狀態：失敗以紅色常駐（停留到重試成功或略過）、否則顯示同步中／夥伴進行中；點開是背景作業清單。
 // 狀態轉換在 src/lib/background-ops/model.ts，store 在 src/stores/background-ops.ts。
+// Fork（almanac ALMNC-111.3）：清單底部「查看任務」打開背景任務清單（任務抽屜，可續跑沒做完的任務），
+// V3 不另做一套入口；classic 是首頁任務卡的「查看全部」。
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Activity, CircleAlert, LoaderCircle } from 'lucide-react'
+import { Activity, CircleAlert, ListRestart, LoaderCircle } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
@@ -13,6 +15,7 @@ import { listedOps, summarizeOps, type BackgroundOp, type BackgroundOpKind } fro
 import { useBackgroundOpsStore } from '@/stores/background-ops'
 import { useSettingsDialogStore, type SettingSection } from '@/stores/settings-dialog'
 import { cn } from '@/lib/utils'
+import { openBackgroundTasks } from './anywhere/maintenance-commands'
 
 /** 「前往設定」開哪一頁：同步設定、RSS 訂閱（在電子紙頁）、夥伴用的 AI 模型。 */
 const SETTINGS_SECTION: Record<BackgroundOpKind, SettingSection> = {
@@ -112,6 +115,17 @@ export function BackgroundOpsStatus() {
             {items.map(op => <OpRow key={op.kind} op={op} onNavigate={() => setOpen(false)} />)}
           </ul>
           : <p className="px-2 pb-2 text-muted-ink">{t('empty')}</p>}
+        <div className="border-t border-line-soft px-1 pt-2">
+          <Button type="button" size="sm" variant="ghost" className="h-7 text-muted-ink"
+            aria-label={t('openTasksLabel')}
+            onClick={() => {
+              setOpen(false)
+              openBackgroundTasks()
+            }}>
+            <ListRestart className="size-3.5" aria-hidden />
+            {t('openTasks')}
+          </Button>
+        </div>
       </PopoverContent>
     </Popover>
   )

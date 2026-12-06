@@ -114,11 +114,11 @@ it('puts 新增資料源, 新增對話 and 新增畫布 in the ＋ menu next to 
   const trigger = host.querySelector<HTMLButtonElement>('[data-testid="sidebar-quick"]')!
   expect(trigger.getAttribute('aria-label')).toBe(zhTW.workbench.quick.label)
   const items = await openQuickMenu()
-  // ALMNC-93：加「新增畫布」
-  expect(items.map(item => item.dataset.quick)).toEqual(['source', 'thread', 'canvas'])
-  expect(items.map(item => item.textContent)).toEqual(['新增資料源', '新增對話', '新增畫布'])
+  // ALMNC-93：加「新增畫布」；ALMNC-111.6：加「新增瀏覽器分頁」
+  expect(items.map(item => item.dataset.quick)).toEqual(['source', 'thread', 'canvas', 'browser'])
+  expect(items.map(item => item.textContent)).toEqual(['新增資料源', '新增對話', '新增畫布', '新增瀏覽器分頁'])
   // ALMNC-56.4：工作台沒開時單鍵 N／T 不作用，就不標（見下一則測試）
-  expect(items.map(item => item.getAttribute('aria-keyshortcuts'))).toEqual([null, null, null])
+  expect(items.map(item => item.getAttribute('aria-keyshortcuts'))).toEqual([null, null, null, null])
   const opened = vi.fn()
   emitter.on('unified-record-open', opened)
   await act(async () => items[0].click())
@@ -133,13 +133,13 @@ it('labels N / T in the ＋ menu only while the workbench is open and the settin
   await render(React.createElement(LeftSidebar))
   let items = await openQuickMenu()
   // 新增畫布沒有單鍵快捷鍵
-  expect(items.map(item => item.getAttribute('aria-keyshortcuts'))).toEqual(['N', 'T', null])
-  expect(items.map(item => item.textContent)).toEqual(['新增資料源N', '新增對話T', '新增畫布'])
+  expect(items.map(item => item.getAttribute('aria-keyshortcuts'))).toEqual(['N', 'T', null, null])
+  expect(items.map(item => item.textContent)).toEqual(['新增資料源N', '新增對話T', '新增畫布', '新增瀏覽器分頁'])
   await act(async () => { keyDown(items[0], 'Escape') })
 
   await act(async () => useSettingStore.setState({ workbenchSingleKeys: false }))
   items = await openQuickMenu()
-  expect(items.map(item => item.getAttribute('aria-keyshortcuts'))).toEqual([null, null, null])
+  expect(items.map(item => item.getAttribute('aria-keyshortcuts'))).toEqual([null, null, null, null])
   await act(async () => { keyDown(items[0], 'Escape') })
 
   await act(async () => {

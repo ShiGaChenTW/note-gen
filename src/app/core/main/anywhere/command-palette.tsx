@@ -9,6 +9,8 @@
 // Fork（almanac ALMNC-111.1）：「搜尋內文」模式（palette-fulltext.tsx）。有查詢時最後一組是「在內文中搜尋「…」」，
 // 選了切到內文結果（標題＋命中片段，關鍵字高亮），選結果打開筆記並捲到命中處；空輸入框按 ⌫ 回到一般模式。
 // 「聚焦側欄搜尋」在 V3 改成直接進這個模式（外掛與 ⌘F 的請求由 search-bridge.ts 轉過來）。
+// Fork（almanac ALMNC-111.3）：V3 加「查看背景任務」（任務抽屜）與「重新掃描筆記庫索引」（maintenance-commands.ts）。
+// Fork（almanac ALMNC-111.6）：V3 加「新增瀏覽器分頁」（browser-tab-request.ts，editor-layout 開在作用中群組）。
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
@@ -19,6 +21,7 @@ import {
   FileText, FolderInput, Inbox, House, MessageSquarePlus, MessageCircleQuestion, Moon, PanelLeft, PanelRight, Search, Settings, Shapes, TabletSmartphone, BookmarkPlus, Focus,
   ArrowLeftToLine, ArrowRightToLine, Columns2, SquareX, BookOpen, Library, FlaskConical,
   ClipboardCheck, CalendarDays, NotebookPen, ListTodo, Files, FilePlus, ArrowDownToLine, Keyboard, ClipboardList, Send,
+  ListRestart, RefreshCw, Globe2,
 } from 'lucide-react'
 import { APP_COMMANDS, paletteShortcut } from '@/lib/commands/app-commands'
 import { runAppCommand } from '@/lib/commands/run-app-command'
@@ -63,6 +66,8 @@ import { createAndOpenCanvas, openCanvas } from '../canvas/open-canvas'
 import useEditorShortcutStore from '@/stores/editor-shortcut'
 import { BOOK_SPINE_COMMANDS, runBookSpineCommand, type BookSpineCommand } from '@/stores/book-spine'
 import { formatShortcutForDisplay } from '@/lib/editor-shortcut-utils'
+import { openBackgroundTasks, rescanVaultIndex } from './maintenance-commands'
+import { requestNewBrowserTab } from '../editor/browser-tab-request'
 
 import useSettingStore from '@/stores/setting'
 import { useLivePagesSupported } from '@/lib/live-pages/availability'
@@ -72,7 +77,12 @@ const LivePagesDialog = dynamic(() => import('../live-pages/live-pages-dialog'),
 type CoreCommandId = 'ask' | 'newChat' | 'home' | 'collect' | 'inbox' | 'searchSidebar' | 'leftSidebar' | 'rightSidebar' | 'theme' | 'settings' | 'scanTopics'
   | 'organize' | 'einkPin' | 'einkUnpin' | 'readLater' | 'focusMode' | 'newCanvas' | 'livePages' | BookSpineCommand
   | V3CommandId
+  | MaintenanceCommandId
+  | 'newBrowserTab'
 
+// Fork（almanac ALMNC-111.3）：V3 的維護指令（classic 首頁任務卡、今日頁「重新掃描」的替代入口）。
+type MaintenanceCommandId = 'backgroundTasks' | 'rescanIndex'
+const MAINTENANCE_COMMANDS: readonly MaintenanceCommandId[] = ['backgroundTasks', 'rescanIndex']
 // Fork（almanac ALMNC-122.6）：指令清單（app-commands.ts）裡有 paletteId 的指令，執行交給 runAppCommand。
 type V3CommandId = 'workbench' | 'calendar' | 'journal' | 'todos' | 'knowledge' | 'allNotes' | 'newNote' | 'addSource' | 'shortcuts'
 const V3_PALETTE_COMMANDS = APP_COMMANDS.filter(command => command.paletteId).map(command => ({ paletteId: command.paletteId!, id: command.id }))
@@ -113,6 +123,9 @@ const CORE_COMMAND_ICONS: Record<CoreCommandId, typeof Search> = {
   newNote: FilePlus,
   addSource: ArrowDownToLine,
   shortcuts: Keyboard,
+  backgroundTasks: ListRestart,
+  rescanIndex: RefreshCw,
+  newBrowserTab: Globe2,
 }
 const CORE_COMMAND_ORDER: CoreCommandId[] = ['ask', 'newChat', 'home', 'collect', 'inbox', 'searchSidebar', 'leftSidebar', 'rightSidebar', 'theme', 'settings', 'newCanvas']
 const SHORTCUT_SYMBOLS: Record<string, string> = { Mod: '⌘', Shift: '⇧', Alt: '⌥', Ctrl: '⌃', Meta: '⌘' }
@@ -189,6 +202,10 @@ export function AnywhereCommandPalette() {
     // Fork（almanac ALMNC-101）：V3 滑動書背窗格的五個快捷動作
     coreIds.push(...BOOK_SPINE_COMMANDS)
     if (livePagesEnabled) coreIds.push('livePages')
+    // Fork（almanac ALMNC-111.3）：背景任務清單、重新掃描筆記庫索引
+    coreIds.push(...MAINTENANCE_COMMANDS)
+    // Fork（almanac ALMNC-111.6）：開第一個瀏覽器分頁（原本只能從已開的瀏覽器分頁點連結開新的）
+    coreIds.push('newBrowserTab')
     // Fork（almanac ALMNC-113.1）：V3 的首頁是「總覽」，同一個指令（⌘⇧H）改用總覽的名稱。
     // Fork（almanac ALMNC-111.1）：V3 沒有側欄搜尋框，「聚焦側欄搜尋」改叫「搜尋筆記內文」。
     const textKey = (id: CoreCommandId) => (id === 'home' ? 'overview' : id === 'searchSidebar' ? 'searchContent' : id)
@@ -289,6 +306,22 @@ export function AnywhereCommandPalette() {
       case 'focusMode': useEditorFocusStore.getState().toggleFocusMode(); break
       case 'newCanvas': await createAndOpenCanvas(tCanvas('templates.blank')); break
       case 'livePages': if (livePagesEnabled) setLivePagesOpen(true); break
+      // Fork（almanac ALMNC-111.3）
+      case 'backgroundTasks': openBackgroundTasks(); break
+      case 'rescanIndex':
+        await rescanVaultIndex({
+          scanning: t('maintenance.rescan.scanning'),
+          done: files => t('maintenance.rescan.done', { count: files }),
+          failed: t('maintenance.rescan.failed'),
+          unavailable: t('maintenance.rescan.unavailable'),
+        })
+        break
+      // Fork（almanac ALMNC-111.6）
+      case 'newBrowserTab':
+        await sidebar.showCenterPanel()
+        router.push('/core/main')
+        if (!requestNewBrowserTab()) toast.error(t('commands.newBrowserTab.failed'))
+        break
       default:
         if (isV3CommandId(id)) {
           const command = V3_PALETTE_COMMANDS.find(item => item.paletteId === id)
@@ -301,7 +334,7 @@ export function AnywhereCommandPalette() {
           runBookSpineCommand(id)
         }
     }
-  }, [resolvedTheme, setTheme, einkPinTarget, tEink, tCanvas, router, livePagesEnabled])
+  }, [resolvedTheme, setTheme, einkPinTarget, tEink, tCanvas, router, livePagesEnabled, t])
 
   // Fork（almanac ALMNC-111.1）：match 有值時（內文搜尋的結果）照 classic 側欄搜尋的做法捲到命中處並帶入關鍵字。
   const openNote = useCallback(async (path: string, match?: { index?: number, keyword: string }) => {
