@@ -15,7 +15,6 @@ import { EmitterRecordEvents } from '@/config/emitters'
 import type { Mark } from '@/db/marks'
 import { prepareActiveEditorPathMutationDurably } from '@/lib/editor-deactivation'
 import emitter from '@/lib/emitter'
-import { useUiV3 } from '@/lib/fork-ui'
 import { PLAIN_ROW, recordRowTone } from './row-tone'
 import { addTagToRecords, convertRecordsToNotes, notifyRecordSaved, restoreRecords, setRecordsProcessed, setRecordsUnprocessed, trashRecords } from '@/lib/inbox/actions'
 import { formatListTime } from '@/lib/time-format'
@@ -36,7 +35,7 @@ import { OrganizePromptDialog } from '../mark/organize-prompt-dialog'
 import { Count } from '@/components/v3/count'
 import { EmptyState } from '@/components/v3/empty-state'
 import { SectionLabel } from '@/components/v3/section-label'
-import { Count as ClassicCount, EmptyState as ClassicEmptyState, PageHeader, PageSurface } from '../page-ui'
+import { PageHeader, PageSurface } from '../page-ui'
 import { CollectTabs } from '../sidebar-v3/section-tabs'
 import { PROMPT_LIBRARY_ENABLED } from '@/lib/prompt-library/feature'
 
@@ -73,20 +72,12 @@ function noteTitle(path: string) {
   return (path.split('/').pop() ?? path).replace(/\.md$/i, '')
 }
 
-function Section({ title, count, children, isV3 }: { title: string, count: number, children: ReactNode, isV3: boolean }) {
+function Section({ title, count, children }: { title: string, count: number, children: ReactNode }) {
   return (
     <section className="flex flex-col">
-      {isV3 ? (
-        <SectionLabel as="h2" underline className="sticky top-0 z-10 h-9 bg-bg px-3 py-0" trailing={<Count value={count} />}>
-          {title}
-        </SectionLabel>
-      ) : (
-        <div className="sticky top-0 z-10 flex h-9 items-center gap-2 border-b bg-card px-3 text-xs v3:text-ui-compact font-medium text-muted-foreground">
-          <span>{title}</span>
-          <ClassicCount value={count} />
-          <div className="ml-auto flex items-center gap-1" />
-        </div>
-      )}
+      <SectionLabel as="h2" underline className="sticky top-0 z-10 h-9 bg-bg px-3 py-0" trailing={<Count value={count} />}>
+        {title}
+      </SectionLabel>
       {children}
     </section>
   )
@@ -122,9 +113,7 @@ function RecordRow({ record, selected, focused, processed, locale, onToggle, onF
 export function InboxScreen() {
   const t = useTranslations('inbox')
   const tTabs = useTranslations('sidebarV3.tabs')
-  const isV3 = useUiV3()
-  const title = isV3 ? tTabs('inbox') : 'Inbox'
-  const InboxEmptyState = isV3 ? EmptyState : ClassicEmptyState
+  const title = tTabs('inbox')
   const visible = useInboxStore(state => state.visible)
   const hide = useInboxStore(state => state.hide)
   const records = useInboxStore(state => state.records)
@@ -274,16 +263,14 @@ export function InboxScreen() {
         tabs={<CollectTabs active="inbox" />}
         actions={(
           <>
-            {isV3 && processedToggle}
+            {processedToggle}
             <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground v3:rounded-(--r)" onClick={() => setTrash(!trash)}>
               {trash ? <Undo2 className="size-4" aria-hidden /> : <Trash2 className="size-4" aria-hidden />}
-              {trash ? t(isV3 ? 'backToRecords' : 'backToInbox') : t('trash')}
+              {trash ? t('backToRecords') : t('trash')}
             </Button>
           </>
         )}
-      >
-        {!isV3 && processedToggle}
-      </PageHeader>
+      />
 
       <div className="flex min-h-0 flex-1">
         <div className="flex w-[440px] min-w-[320px] shrink-0 flex-col border-r">
@@ -358,9 +345,9 @@ export function InboxScreen() {
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <Section title={t('records')} count={list.length} isV3={isV3}>
+            <Section title={t('records')} count={list.length}>
               {list.length === 0 ? (
-                <InboxEmptyState className="px-3 py-4" icon={trash ? Trash2 : Inbox} text={trash ? t('trashEmpty') : t('empty')} />
+                <EmptyState className="px-3 py-4" icon={trash ? Trash2 : Inbox} text={trash ? t('trashEmpty') : t('empty')} />
               ) : list.map(record => (
                 <RecordRow
                   key={record.id}
@@ -376,9 +363,9 @@ export function InboxScreen() {
             </Section>
 
             {!trash && (
-              <Section title={t('folderNotes', { folder: inboxFolder })} count={folderNotes.length} isV3={isV3}>
+              <Section title={t('folderNotes', { folder: inboxFolder })} count={folderNotes.length}>
                 {folderNotes.length === 0 ? (
-                  <InboxEmptyState className="px-3 py-4" icon={FolderInput} text={t('folderEmpty')} />
+                  <EmptyState className="px-3 py-4" icon={FolderInput} text={t('folderEmpty')} />
                 ) : folderNotes.map(note => (
                   <div key={note.path} className={cn('group flex items-center gap-2 border-b px-3 text-sm', PLAIN_ROW)}>
                     {/* 對齊記錄列：勾選框那一欄留空，再放檔案圖示 */}
@@ -430,8 +417,8 @@ export function InboxScreen() {
               </div>
             </div>
           ) : (
-            <div className={isV3 ? "px-2" : "grid h-full place-items-center"}>
-              <InboxEmptyState className="px-3 py-4" icon={MousePointerClick} text={t('noSelection')} />
+            <div className="px-2">
+              <EmptyState className="px-3 py-4" icon={MousePointerClick} text={t('noSelection')} />
             </div>
           )}
         </div>

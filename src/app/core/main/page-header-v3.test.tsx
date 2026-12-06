@@ -1,4 +1,4 @@
-// almanac ALMNC-22 / ALMNC-94.1：新介面不顯示「回到工作區」，舊介面照舊（改寫為 Testing Library + renderV3 示範）。
+// almanac ALMNC-22 / ALMNC-94.1：頁首不顯示「回到工作區」（改寫為 Testing Library + renderV3 示範）。
 import { describe, expect, it, vi } from 'vitest'
 import zhTW from '../../../../messages/zh-TW.json'
 import { renderV3, screen } from '@/test/render-v3'
@@ -8,14 +8,6 @@ describe('PageHeader back button', () => {
   it('is hidden in the new interface', () => {
     renderV3(<PageHeader title="今天" onBack={vi.fn()} backShortcut="⌘⇧H" />)
     expect(screen.queryByRole('button', { name: new RegExp(zhTW.home.backToWorkspace) })).not.toBeInTheDocument()
-  })
-
-  it('stays in classic and still goes back', async () => {
-    const onBack = vi.fn()
-    const { user } = renderV3(<PageHeader title="今天" onBack={onBack} backShortcut="⌘⇧H" />, { mode: 'classic' })
-    const button = screen.getByRole('button', { name: new RegExp(zhTW.home.backToWorkspace) })
-    await user.click(button)
-    expect(onBack).toHaveBeenCalledOnce()
   })
 })
 
