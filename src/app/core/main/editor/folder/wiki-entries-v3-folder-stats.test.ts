@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-// almanac ALMNC-83.1 驗收 #2：V3 的資料夾檢視沒有 LLM Wiki 卡，只留語意檢索卡；classic 兩張都有。
+// almanac ALMNC-83.1 驗收 #2：V3 的資料夾檢視沒有 LLM Wiki 卡，只留語意檢索卡。
 // 既有 wiki 資料不刪：V3 照樣讀 wiki 資料（useWikiData），但不呼叫任何 wiki 寫入、刪除或清理。
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import zhTW from '../../../../../../messages/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 
 const spies = vi.hoisted(() => ({
   useWikiData: vi.fn(),
@@ -94,7 +93,6 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
-  useUiModeStore.setState({ mode: 'v3' })
 })
 
 async function render() {
@@ -123,7 +121,6 @@ function expectNoWikiWriteOrDeletion() {
 }
 
 it('V3：資料夾檢視只有語意檢索卡，沒有 LLM Wiki 卡；wiki 資料照讀、不寫不刪', async () => {
-  useUiModeStore.setState({ mode: 'v3' })
   await render()
   expect(headings()).toEqual([zhTW.settings.rag.ragTitle])
   expect(host.textContent).not.toMatch(/wiki/i)
@@ -131,33 +128,5 @@ it('V3：資料夾檢視只有語意檢索卡，沒有 LLM Wiki 卡；wiki 資�
   expect(host.textContent).not.toContain(zhTW.article.file.folderView.organizeFolder)
   expect(host.textContent).not.toContain(zhTW.article.file.folderView.updateFolder)
   expect(spies.useWikiData).toHaveBeenCalled()
-  expectNoWikiWriteOrDeletion()
-})
-
-it('classic：資料夾檢視有 LLM Wiki 卡與語意檢索卡', async () => {
-  useUiModeStore.setState({ mode: 'classic' })
-  await render()
-  expect(headings()).toEqual([zhTW.wiki.wikiTitle, zhTW.settings.rag.ragTitle])
-  expect(wikiToggle()).not.toBeNull()
-  expect(host.textContent).toContain(zhTW.article.file.folderView.updateFolder)
-  expectNoWikiWriteOrDeletion()
-})
-
-it('classic 的 Wiki 開關確實會寫 wiki（證明間諜有接上，V3 的「沒呼叫」不是空測）', async () => {
-  useUiModeStore.setState({ mode: 'classic' })
-  await render()
-  await act(async () => wikiToggle()!.click())
-  expect(spies.setWikiFolderEnabled).toHaveBeenCalledWith('notes', false, 'ctx')
-})
-
-it('classic → V3 → classic：LLM Wiki 卡隱藏後原樣回來，切換過程不寫不刪 wiki', async () => {
-  useUiModeStore.setState({ mode: 'classic' })
-  await render()
-  expect(headings()).toContain(zhTW.wiki.wikiTitle)
-  await act(async () => useUiModeStore.setState({ mode: 'v3' }))
-  expect(headings()).toEqual([zhTW.settings.rag.ragTitle])
-  await act(async () => useUiModeStore.setState({ mode: 'classic' }))
-  expect(headings()).toEqual([zhTW.wiki.wikiTitle, zhTW.settings.rag.ragTitle])
-  expect(host.textContent).toContain(zhTW.article.file.folderView.updateFolder)
   expectNoWikiWriteOrDeletion()
 })

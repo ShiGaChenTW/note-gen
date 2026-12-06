@@ -5,7 +5,7 @@ import { platform } from '@tauri-apps/plugin-os'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import { isMobileDevice } from '@/lib/check'
-import { Minus, Square, Copy, X, PanelRight, SquarePen, BookOpen } from 'lucide-react'
+import { Minus, Square, Copy, X, PanelRight, SquarePen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useSidebarStore } from '@/stores/sidebar'
 import { useDesktopOnboardingStore } from '@/stores/desktop-onboarding'
@@ -14,12 +14,9 @@ import { PinToggle } from './pin-toggle'
 import AppStatus from './app-status'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
-import { useToolbarShortcuts } from '@/hooks/use-toolbar-shortcuts'
 import { LeftSidebarToggleButton, SettingsButton, usePanelVisibility, wouldCauseLeftOnly, type PanelKey } from './shell-buttons'
 import { ControlText } from '@/app/core/main/mark/control-text'
 import { UnifiedRecordButton } from '@/app/core/main/mark/unified-record-dialog'
-import { useUiV3 } from '@/lib/fork-ui'
-import { useWikiNavigation } from '@/components/wiki/use-wiki-navigation'
 
 type Platform = 'macos' | 'windows' | 'linux' | 'unknown'
 
@@ -28,7 +25,6 @@ type Platform = 'macos' | 'windows' | 'linux' | 'unknown'
  * 右欄有自己的 48px 頂列（v3-top-bar.tsx），不再畫橫跨全寬的 36px 標題列。Windows／Linux 與行動版照舊。
  */
 export function useV3MacFrame(): boolean {
-  const v3 = useUiV3()
   const [mac, setMac] = useState(false)
   useEffect(() => {
     try {
@@ -37,11 +33,10 @@ export function useV3MacFrame(): boolean {
       setMac(false)
     }
   }, [])
-  return v3 && mac
+  return mac
 }
 
 export function TitleBar({ minimal = false }: { minimal?: boolean }) {
-  const { openFolder: openWikiFolder } = useWikiNavigation()
   const [currentPlatform, setCurrentPlatform] = useState<Platform>('unknown')
   const [isMobile, setIsMobile] = useState(true)
   const [isMaximized, setIsMaximized] = useState(false)
@@ -51,13 +46,12 @@ export function TitleBar({ minimal = false }: { minimal?: boolean }) {
   const blocked = (panel: PanelKey) => wouldCauseLeftOnly(visibility, panel)
   const showPracticeRecordTrigger = useDesktopOnboardingStore(state => state.attempt?.step === 'create-record')
   const t = useTranslations()
-  const v3 = useUiV3()
   const v3MacFrame = useV3MacFrame()
   const centerLabel = t(centerPanelVisible ? 'navigation.hideCenterPanel' : 'navigation.showCenterPanel')
   const rightLabel = t(rightSidebarVisible ? 'navigation.hideRightSidebar' : 'navigation.showRightSidebar')
-  // Fork（almanac ALMNC-62）：V3 側欄展開時，左側欄開關與設定移到側欄頂端，標題列就不再重複顯示。
-  const shellButtonsInSidebar = v3 && leftSidebarVisible
-  useToolbarShortcuts()
+  // Fork（almanac ALMNC-62）：側欄展開時，左側欄開關與設定移到側欄頂端，標題列就不再重複顯示。
+  const shellButtonsInSidebar = leftSidebarVisible
+  // Fork（almanac ALMNC-111.9）：不再掛 useToolbarShortcuts（⌘1～⌘7 開新增資料源）。V3 的 ⌘1～⌘7 是切頁（指令清單），新增資料源改用 ⌘⇧N。
 
   useEffect(() => {
     // 检查是否为移动设备
@@ -177,8 +171,8 @@ export function TitleBar({ minimal = false }: { minimal?: boolean }) {
       >
         {!minimal && <>
           <div id="onboarding-target-record-toolbar" className="flex items-center gap-0.5 px-2 shrink-0" data-tauri-drag-region="false">
-            {/* V3 的「＋」開啟新增資料源，classic 則開啟記錄對話框。 */}
-            <UnifiedRecordButton compact target={v3 ? 'source' : undefined} />
+            {/* 「＋」開啟新增資料源。 */}
+            <UnifiedRecordButton compact target="source" />
             {showPracticeRecordTrigger && <ControlText setupCapturePath="/core/main" />}
           </div>
           <PluginTitleBar location="title-bar-left" />
@@ -191,11 +185,7 @@ export function TitleBar({ minimal = false }: { minimal?: boolean }) {
         {/* 右侧按钮 */}
         {!minimal && <div className="flex items-center gap-0.5 px-2 shrink-0" data-tauri-drag-region="false">
           <PluginTitleBar location="title-bar-right" />
-          {/* Fork（almanac ALMNC-83.1）：V3 下 LLM Wiki 入口隱藏 */}
-          {!v3 && <Tooltip>
-            <TooltipTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label={t('wiki.open')} onClick={() => void openWikiFolder()}><BookOpen /></Button></TooltipTrigger>
-            <TooltipContent side="bottom">{t('wiki.title')}</TooltipContent>
-          </Tooltip>}
+          {/* Fork（almanac ALMNC-83.1、111.9）：LLM Wiki 入口不顯示 */}
           {!shellButtonsInSidebar && <LeftSidebarToggleButton />}
 
           {/* 中间面板切换按钮 */}
@@ -205,8 +195,8 @@ export function TitleBar({ minimal = false }: { minimal?: boolean }) {
                 variant="ghost"
                 size="icon"
                 className={`h-8 w-8 ${blocked('center') ? 'cursor-not-allowed opacity-50' : ''}`}
-                aria-label={v3 ? centerLabel : undefined}
-                aria-disabled={v3 && blocked('center') ? true : undefined}
+                aria-label={centerLabel}
+                aria-disabled={blocked('center') ? true : undefined}
                 onClick={() => {
                   if (!blocked('center')) {
                     toggleCenterPanel()
@@ -228,8 +218,8 @@ export function TitleBar({ minimal = false }: { minimal?: boolean }) {
                 variant="ghost"
                 size="icon"
                 className={`h-8 w-8 ${blocked('right') ? 'cursor-not-allowed opacity-50' : ''}`}
-                aria-label={v3 ? rightLabel : undefined}
-                aria-disabled={v3 && blocked('right') ? true : undefined}
+                aria-label={rightLabel}
+                aria-disabled={blocked('right') ? true : undefined}
                 onClick={() => {
                   if (!blocked('right')) {
                     toggleRightSidebar()
@@ -244,7 +234,7 @@ export function TitleBar({ minimal = false }: { minimal?: boolean }) {
             </TooltipContent>
           </Tooltip>
           
-          <PinToggle withTooltip={v3} />
+          <PinToggle withTooltip />
           
           {!shellButtonsInSidebar && <SettingsButton />}
           

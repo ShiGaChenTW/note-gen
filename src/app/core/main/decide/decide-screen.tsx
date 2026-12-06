@@ -6,7 +6,7 @@
 // 清單都是從來源現況投影（lib/workbench），這一頁不存待決狀態；先放著、復原堆疊、勾選等畫面狀態在 stores/workbench。
 // 鍵盤（v14）：審核 ↑↓／J K 選擇、↵ 展開、A 主要動作、D 再次討論、X 放棄、C 完成、T 攤到檯面、S 先放著、Z 復原；
 // 資料源 J K 選擇、空白鍵勾選、E 編輯、A 照建議處理、X 不採用、Z 復原；編輯器 ⌘S 存、Esc 取消；檯面 Esc 回工作台。
-// 單鍵（V3、工作台開著、沒在打字；設定可關，ALMNC-56.4）：N 新增資料源、T 新增對話。只在新介面（v3）出現。
+// 單鍵（V3、工作台開著、沒在打字；設定可關，ALMNC-56.4）：N 新增資料源、T 新增對話。
 // Fork（almanac ALMNC-122.11）：段落焦點模式（焦點在展開提案的某一段上）：J／K 換段、A 接受這段、S 略過這段、R 退回上一次套用（lib/workbench/hunk-keys.ts）。
 import { useEffect, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
@@ -16,7 +16,6 @@ import { V3_BUTTON_SHAPE } from '@/components/v3/button-shape'
 import { Count } from '@/components/v3/count'
 import { Segmented } from '@/components/v3/segmented'
 import { useAgentTaskStore } from '@/lib/agent-tasks'
-import { useUiV3 } from '@/lib/fork-ui'
 import { refreshJournal } from '@/lib/decide/actions'
 import { useJournalPolling } from '@/lib/decide/journal-refresh'
 import { isEditableKeyboardTarget } from '@/lib/is-editable-keyboard-target'
@@ -216,7 +215,6 @@ function WorkbenchPage() {
           <div className="contents" data-testid="workbench-header">
             <PageHeader
               title={t('title')}
-              onBack={hide}
               tabs={<Tabs review={data.visible.length} sources={waitingCount(rows)} />}
               actions={tab === 'review' && (
                 <Button
@@ -250,10 +248,10 @@ function WorkbenchPage() {
  * 單鍵：N 新增資料源、T 新增對話（v14）。打字中、有對話框、檯面上都不攔。
  * Fork（almanac ALMNC-56.4，A02）：只在工作台畫面開著時生效，設定裡可以關掉；焦點在選單上時字母留給選單跳項目。
  */
-function useGlobalShortcuts(isV3: boolean, workbenchOpen: boolean) {
+function useGlobalShortcuts(workbenchOpen: boolean) {
   const enabled = useSettingStore(state => state.workbenchSingleKeys !== false)
   useEffect(() => {
-    if (!isV3 || !enabled || !workbenchOpen) return
+    if (!enabled || !workbenchOpen) return
     function onKeyDown(event: KeyboardEvent) {
       if (!plainKey(event) || event.shiftKey || event.repeat || isEditableKeyboardTarget(event.target) || keyBelongsToTarget(event.target, event.key) || anyDialogOpen()) return
       const shortcut = globalShortcutFor(event.key, { enabled, workbenchOpen: useDecideStore.getState().visible, deskOpen: useWorkbenchStore.getState().desk.open })
@@ -264,12 +262,11 @@ function useGlobalShortcuts(isV3: boolean, workbenchOpen: boolean) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isV3, enabled, workbenchOpen])
+  }, [enabled, workbenchOpen])
 }
 
 /** 一直掛著：讀回保存的收集提案、先放著、今日日誌；舊的收集／Inbox 入口在新介面一律轉到工作台的資料源分頁。 */
 export function DecideScreen() {
-  const isV3 = useUiV3()
   const visible = useDecideStore(state => state.visible)
   const hydrate = useCollectStore(state => state.hydrate)
   const hydrateTrail = useProposalTrailStore(state => state.hydrate)
@@ -277,22 +274,20 @@ export function DecideScreen() {
   const items = useCollectStore(state => state.items)
   const waiting = useMemo(() => items.reduce((n, item) => n + item.proposals.filter(p => p.status === 'wait').length, 0), [items])
 
-  useGlobalShortcuts(isV3, visible)
+  useGlobalShortcuts(visible)
   useEffect(() => {
-    if (!isV3) return
     void hydrate()
     void hydrateTrail()
     void hydrateAside()
     void refreshSources()
-  }, [isV3, hydrate, hydrateTrail, hydrateAside])
+  }, [hydrate, hydrateTrail, hydrateAside])
   useEffect(() => {
-    if (isV3) void refreshJournal()
-  }, [isV3, visible, waiting])
+    void refreshJournal()
+  }, [visible, waiting])
   // Fork（almanac ALMNC-56.7，P06）：只在工作台開著、視窗沒隱藏時每分鐘讀一次日誌。
-  useJournalPolling(isV3 && visible, refreshJournal)
+  useJournalPolling(visible, refreshJournal)
   // Fork（almanac ALMNC-54.8）：主選單沒有「收集」了；舊入口（命令面板、記錄存好的「查看」…）打開收集或 Inbox 時改開資料源分頁。
   useEffect(() => {
-    if (!isV3) return
     const toSources = (rowId?: string) => queueMicrotask(() => openWorkbench('sources', rowId))
     const offCollect = useCollectStore.subscribe((state, previous) => {
       if (!state.visible || previous.visible) return
@@ -313,12 +308,12 @@ export function DecideScreen() {
     if (useCollectStore.getState().visible) { useCollectStore.getState().hide(); toSources() }
     redirectInbox(useInboxStore.getState())
     return () => { offCollect(); offInbox() }
-  }, [isV3])
+  }, [])
   // 開發預覽用：瀏覽器沒有 Tauri，截圖時要從頁面塞示範資料進 store。
   useEffect(() => {
     if (process.env.NODE_ENV === 'production') return
     ;(window as unknown as Record<string, unknown>).__almanac = { collect: useCollectStore, decide: useDecideStore, tasks: useAgentTaskStore, workbench: useWorkbenchStore, inbox: useInboxStore }
   }, [])
 
-  return isV3 && visible ? <WorkbenchPage /> : null
+  return visible ? <WorkbenchPage /> : null
 }

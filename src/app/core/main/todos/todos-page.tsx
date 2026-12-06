@@ -144,7 +144,6 @@ export function TodosPage() {
       <PageHeader
         title={t('title')}
         subtitle={subtitle}
-        onBack={hide}
         actions={(
           <div className="flex items-center gap-3">
             <Input

@@ -58,7 +58,7 @@ beforeEach(() => {
   useSettingStore.setState({ workspacePath: '/vault', almanacResearchMapV1: true })
   useResearchMapStore.setState({
     ...useResearchMapStore.getInitialState(),
-    scopeSnapshot: { status: 'ready', scope, settingsKey: JSON.stringify(['/vault', true, 'v3']), epoch: 1 }, reconciledEpoch: 1,
+    scopeSnapshot: { status: 'ready', scope, settingsKey: JSON.stringify(['/vault', true]), epoch: 1 }, reconciledEpoch: 1,
   })
   useCollectStore.setState({ items: [], loadError: null, visible: false })
   useDecideStore.setState({ visible: false, selected: null })

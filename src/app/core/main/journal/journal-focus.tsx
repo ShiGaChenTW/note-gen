@@ -10,7 +10,6 @@ import { ArrowDownToLine, Check, Moon, Sun, Target } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { dailyNotePath, toDateKey } from '@/lib/daily/format'
 import type { DailyMit } from '@/lib/daily/daily-note'
-import { useUiV3 } from '@/lib/fork-ui'
 import { useMainPageOverlay } from '@/lib/sidebar-v3/main-page-overlay'
 import { useCarryable, useDailyNote, useNow } from '@/lib/today/use-today-note'
 import { cn } from '@/lib/utils'
@@ -27,11 +26,10 @@ const ACTION_BUTTON = 'inline-flex h-7 shrink-0 cursor-pointer items-center gap-
 const FIELD = 'h-7 min-w-0 flex-1 rounded-(--r-ctl) border border-transparent bg-transparent px-1.5 text-ui-compact text-ink outline-none placeholder:text-faint hover:border-line-soft focus:border-line focus-visible:ring-1 focus-visible:ring-ink/60'
 
 export function JournalFocusPanel() {
-  const isV3 = useUiV3()
   const open = useMainPageOverlay(state => state.page === 'journal')
   const activeDate = useActiveDailyDate()
   const now = useNow()
-  if (!isV3 || !open || !activeDate || toDateKey(activeDate) !== toDateKey(now)) return null
+  if (!open || !activeDate || toDateKey(activeDate) !== toDateKey(now)) return null
   return <FocusPanel now={now} />
 }
 

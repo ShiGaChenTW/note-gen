@@ -1,4 +1,4 @@
-// Fork（almanac ALMNC-114）：設定「你的名字」——讀取、寫入（去空白）、清空（刪鍵）、名字不變不寫、寫入失敗退回、classic 不出現。
+// Fork（almanac ALMNC-114）：設定「你的名字」——讀取、寫入（去空白）、清空（刪鍵）、名字不變不寫、寫入失敗退回。
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderV3, screen, waitFor } from '@/test/render-v3'
 import { USER_NAME_KEY, useUserNameStore } from '@/lib/overview/user-name'
@@ -94,10 +94,5 @@ describe('設定：你的名字', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('名字沒有存成功，請再試一次。'))
     expect(field()).toHaveValue('Scott')
     expect(useUserNameStore.getState().name).toBe('Scott')
-  })
-
-  it('classic 不出現', () => {
-    renderV3(<UserNameSettings />, { mode: 'classic' })
-    expect(screen.queryByRole('textbox', { name: '你的名字' })).not.toBeInTheDocument()
   })
 })

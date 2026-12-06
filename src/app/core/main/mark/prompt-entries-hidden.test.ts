@@ -44,7 +44,6 @@ vi.mock('./record-dialog-v3', async (importOriginal) => ({
 
 const { UnifiedRecordDialog } = await import('./unified-record-dialog')
 const { default: emitter } = await import('@/lib/emitter')
-const { useUiModeStore } = await import('@/lib/fork-ui')
 
 const PROMPT_DRAFT = messages.record.mark.type['prompt-draft']
 
@@ -67,17 +66,16 @@ afterEach(async () => {
 
 const flush = (ms = 0) => act(async () => { await new Promise(resolve => setTimeout(resolve, ms)) })
 
-async function openDialog(mode: 'v3' | 'classic', payload?: { type?: string }) {
-  useUiModeStore.setState({ mode })
+async function openDialog(payload?: { type?: string }) {
   await act(async () => root.render(h(NextIntlClientProvider, { locale: 'zh-TW', messages: { ...messages, common }, timeZone: 'Asia/Taipei', children: h(UnifiedRecordDialog) })))
   act(() => emitter.emit('unified-record-open', payload as never))
   await flush(60)
   expect(document.body.querySelector('[role="dialog"]')).not.toBeNull()
 }
 
-const classicSelect = () => document.body.querySelector<HTMLSelectElement>('[role="dialog"] select')!
-const classicOptionValues = () => [...classicSelect().options].map(option => option.value)
 const v3Options = () => document.body.querySelector<HTMLElement>('[data-testid="v3-type-options"]')!
+const v3OptionValues = () => [...v3Options().querySelectorAll('li')].map(li => li.getAttribute('data-value'))
+const selectedType = () => v3Options().getAttribute('data-value')
 
 // jsdom 的 navigator.platform 是空字串，對話框會走 Windows 的 Alt+數字。
 function pressTypeShortcut(digit: string) {
@@ -90,44 +88,34 @@ describe('ALMNC-83.3 unified record dialog follows PROMPT_LIBRARY_ENABLED', () =
     expect(flag.actual).toBe(false)
   })
 
-  it('classic: the type select has no Prompt 素材 option', async () => {
-    await openDialog('classic')
-    expect(classicOptionValues()).toEqual(['auto', 'link', 'text', 'image', 'file', 'recording', 'scan', 'todo'])
-    expect(classicSelect().textContent).not.toContain(PROMPT_DRAFT)
-  })
-
   it('v3: the type menu receives no Prompt 素材 option', async () => {
-    await openDialog('v3')
-    const values = [...v3Options().querySelectorAll('li')].map(li => li.getAttribute('data-value'))
-    expect(values).toEqual(['auto', 'link', 'text', 'image', 'file', 'recording', 'scan', 'todo'])
+    await openDialog()
+    expect(v3OptionValues()).toEqual(['auto', 'link', 'text', 'image', 'file', 'recording', 'scan', 'todo'])
     expect(v3Options().textContent).not.toContain(PROMPT_DRAFT)
   })
 
   it('the 8th type shortcut selects nothing (7th still picks 待辦)', async () => {
-    await openDialog('classic')
+    await openDialog()
     pressTypeShortcut('8')
-    expect(classicSelect().value).toBe('auto')
+    expect(selectedType()).toBe('auto')
     pressTypeShortcut('7')
-    expect(classicSelect().value).toBe('todo')
+    expect(selectedType()).toBe('todo')
   })
 
   it('opening with type prompt-draft (tray menu / external caller) falls back to auto-detect', async () => {
-    await openDialog('classic', { type: 'prompt-draft' })
-    expect(classicSelect().value).toBe('auto')
-    await act(async () => root.render(null))
-    await openDialog('v3', { type: 'prompt-draft' })
-    expect(v3Options().getAttribute('data-value')).toBe('auto')
+    await openDialog({ type: 'prompt-draft' })
+    expect(selectedType()).toBe('auto')
   })
 
   it('control: with the flag on, Prompt 素材 is listed, the 8th shortcut picks it and an explicit open keeps it', async () => {
     flag.value = true
-    await openDialog('classic')
-    expect(classicOptionValues()).toContain('prompt-draft')
+    await openDialog()
+    expect(v3OptionValues()).toContain('prompt-draft')
     pressTypeShortcut('8')
-    expect(classicSelect().value).toBe('prompt-draft')
+    expect(selectedType()).toBe('prompt-draft')
     await act(async () => root.render(null))
-    await openDialog('v3', { type: 'prompt-draft' })
+    await openDialog({ type: 'prompt-draft' })
     expect(v3Options().textContent).toContain(PROMPT_DRAFT)
-    expect(v3Options().getAttribute('data-value')).toBe('prompt-draft')
+    expect(selectedType()).toBe('prompt-draft')
   })
 })

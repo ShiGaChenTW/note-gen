@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { MessageScrollerItem } from '@/components/ui/message-scroller'
 import { useAgentTaskStore } from '@/lib/agent-tasks'
-import { useUiV3 } from '@/lib/fork-ui'
 import { jobCenter, useJobs } from '@/lib/jobs'
 import { jobsForThread } from '@/lib/jobs/projection'
 import { JOB_CONCURRENCY, satisfiesDependency, type Job, type StepAction } from '@/lib/jobs/schedule'
@@ -104,10 +103,9 @@ function JobResultCard({ job }: { job: Job }) {
 
 /** Render job cards in their conversation's message stream, using the same persisted source as Decide. */
 export function JobMessages({ conversationId }: { conversationId: number | null }) {
-  const v3 = useUiV3()
   const conversation = useChatStore(state => state.isTemporaryConversation ? undefined : state.conversations.find(entry => entry.id === conversationId))
   const jobs = useJobs(state => state.jobs)
-  if (!v3 || !conversation) return null
+  if (!conversation) return null
 
   return jobsForThread(jobs, threadKey(conversation)).map(job => (
     <MessageScrollerItem key={job.id} messageId={`job:${job.id}`} className="w-full">

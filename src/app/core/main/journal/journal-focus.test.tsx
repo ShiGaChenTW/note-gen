@@ -74,7 +74,7 @@ describe('JournalFocusPanel（ALMNC-111.4）', () => {
     expect(within(panel).getByRole('button', { name: '整日復盤' })).toBeEnabled()
   })
 
-  it('看其他日期、沒開日誌頁、classic 介面時不顯示', () => {
+  it('看其他日期、沒開日誌頁時不顯示', () => {
     useArticleStore.setState({ activeFilePath: `${FOLDER}/20261205.md` })
     const { unmount } = renderV3(<JournalFocusPanel />)
     expect(screen.queryByRole('region', { name: '今日焦點' })).toBeNull()
@@ -85,10 +85,6 @@ describe('JournalFocusPanel（ALMNC-111.4）', () => {
     const second = renderV3(<JournalFocusPanel />)
     expect(screen.queryByRole('region', { name: '今日焦點' })).toBeNull()
     second.unmount()
-
-    useMainPageOverlay.setState({ visible: true, page: 'journal' })
-    renderV3(<JournalFocusPanel />, { mode: 'classic' })
-    expect(screen.queryByRole('region', { name: '今日焦點' })).toBeNull()
   })
 
   it('改唯一要務按 Enter、填第三件 MIT 離開欄位，都寫進今天的日誌', async () => {

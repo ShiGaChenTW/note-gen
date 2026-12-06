@@ -6,7 +6,6 @@ import { loadCalendarEvents } from '@/lib/calendar/calendar'
 import { askCollectModel } from '@/lib/collect/ai'
 import { dailyNotePath, toDateKey } from '@/lib/daily/format'
 import { readNote } from '@/lib/daily/note-io'
-import { isUiV3 } from '@/lib/fork-ui'
 import useCollectStore from '@/stores/collect'
 import useDailySettingsStore from '@/stores/daily-settings'
 import useSettingStore from '@/stores/setting'
@@ -18,7 +17,7 @@ const attemptedWorkspaces = new Set<string>()
 
 /** Check the current journal when the main V3 window is ready, focused, or ticks into a new day. */
 export async function offerTodaySlots(): Promise<void> {
-  if (active || !isUiV3() || !isTauri() || getCurrentWindow().label !== 'main') return
+  if (active || !isTauri() || getCurrentWindow().label !== 'main') return
   const now = new Date()
   const due = toDateKey(now)
   const workspace = useSettingStore.getState().workspacePath
@@ -29,7 +28,7 @@ export async function offerTodaySlots(): Promise<void> {
   if (attemptedWorkspaces.has(workspace)) return
 
   const id = `scheduler:${workspace}:${due}`
-  const stillCurrent = () => isUiV3() && useSettingStore.getState().workspacePath === workspace && toDateKey(new Date()) === due
+  const stillCurrent = () => useSettingStore.getState().workspacePath === workspace && toDateKey(new Date()) === due
   active = true
   try {
     await useCollectStore.getState().hydrate()

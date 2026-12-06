@@ -47,8 +47,8 @@ const decisions = () => {
 
 let stop: (() => void) | undefined
 beforeEach(() => {
-  useUiModeStore.setState({ mode: 'v3', loaded: true })
-  applyUiMode('v3')
+  useUiModeStore.setState({ loaded: true })
+  applyUiMode()
   useSettingStore.setState({ workspacePath: '/a', almanacResearchMapV1: true })
   useCollectStore.setState({ items: [plain, A, B] })
   useResearchMapStore.setState(useResearchMapStore.getInitialState())

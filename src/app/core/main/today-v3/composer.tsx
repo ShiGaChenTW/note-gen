@@ -3,7 +3,6 @@
 // Fork（almanac ALMNC-16.2）：v5 底部「記／問」輸入列。Tab 從記切到問，下一次 Tab 繼續前進。
 //   記 → 新增資料源，由 stores/collect 拆成提案並顯示在工作台。
 //   問 → 走隨處對話（打開 AnywhereChatPanel，送出沿用 'quick-prompt-send'，由右側欄的 ChatInput 帶上下文送出）
-import { Kbd } from '@/components/ui/kbd'
 import { KbdHint } from '@/components/v3/kbd-hint'
 import { Segmented } from '@/components/v3/segmented'
 import { useEffect, useState } from 'react'
@@ -13,7 +12,6 @@ import { COMPOSER_FIELD, COMPOSER_FRAME } from '@/components/v3/composer-styles'
 import { Button } from '@/components/ui/button'
 import { V3_BUTTON_SHAPE } from '@/components/v3/button-shape'
 import emitter from '@/lib/emitter'
-import { useUiV3 } from '@/lib/fork-ui'
 import { useRightSidebarChatVisible } from '../right-sidebar-visibility'
 import { useAnywhereStore } from '@/lib/anywhere/store'
 import { extractSchedule } from '@/lib/collect/split'
@@ -39,9 +37,8 @@ export function detectNote(text: string, now: Date): 'task' | 'link' | 'text' | 
 export function TodayComposer({ viewingLabel = null }: { viewingLabel?: string | null }) {
   const t = useTranslations('todayV3.composer')
   const blocked = useTranslations('researchMap.proposal.notice')
-  const isV3 = useUiV3()
   const rightSidebarChatVisible = useRightSidebarChatVisible()
-  const noteOnly = isV3 && rightSidebarChatVisible
+  const noteOnly = rightSidebarChatVisible
   const [selectedMode, setMode] = useState<Mode>('note')
   const mode = noteOnly ? 'note' : selectedMode
   useEffect(() => {
@@ -85,7 +82,7 @@ export function TodayComposer({ viewingLabel = null }: { viewingLabel?: string |
       className={cn(
         'absolute bottom-4 z-10 flex items-center gap-2',
         COMPOSER_FRAME,
-        isV3 && '@container',
+        '@container',
         // 隨處對話面板（右下 400px）開著時，輸入列讓到它左邊，免得送出鈕被蓋住
         chatOpen ? 'left-6 w-[min(640px,calc(100%-456px))]' : 'left-1/2 w-[min(640px,calc(100%-48px))] -translate-x-1/2',
       )}
@@ -118,10 +115,7 @@ export function TodayComposer({ viewingLabel = null }: { viewingLabel?: string |
       <span className={cn('shrink-0 rounded-(--r-kbd) bg-hover px-[7px] py-px text-xs font-semibold text-muted-ink transition-opacity duration-100', detected ? 'opacity-100' : 'opacity-0')} aria-hidden={!detected}>
         {detected ? t(`detect.${detected}`) : ''}
       </span>
-      {!noteOnly && mode === 'note' && (isV3
-        ? <KbdHint description={t('tabHint')} />
-        : <Kbd className="shrink-0">Tab</Kbd>
-      )}
+      {!noteOnly && mode === 'note' && <KbdHint description={t('tabHint')} />}
       <Button type="button" size="sm" className={V3_BUTTON_SHAPE} onClick={submit} aria-disabled={!value.trim()}>{t(mode === 'note' ? 'submitNote' : 'submitAsk')}</Button>
     </div>
   )

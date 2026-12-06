@@ -40,7 +40,7 @@ export function KnowledgePage() {
 
   return (
     <PageSurface label={title} onDismiss={hide} className="bg-bg text-ink">
-      <PageHeader title={title} subtitle={t('knowledgePage.subtitle')} onBack={hide} actions={<NewDomainButton />} />
+      <PageHeader title={title} subtitle={t('knowledgePage.subtitle')} actions={<NewDomainButton />} />
       {/* data-left-sidebar：在這裡開筆記時沿用「從左側欄開檔就收起覆蓋層」的規則 */}
       <div className="flex min-h-0 flex-1 overflow-clip" data-left-sidebar>
         <nav className="w-60 shrink-0 overflow-y-auto border-r border-line-soft" aria-label={t('knowledgePage.tree')}>

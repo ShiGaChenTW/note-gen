@@ -12,7 +12,6 @@ import useCollectStore from '@/stores/collect'
 import useDailySettingsStore from '@/stores/daily-settings'
 import useDecideStore from '@/stores/decide'
 import useSettingStore from '@/stores/setting'
-import { useUiModeStore } from '@/lib/fork-ui'
 import { SlotUnavailable } from './apply'
 import { offerTodaySlots } from './service'
 
@@ -54,7 +53,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   content = original
   agent.enabled = true
-  useUiModeStore.setState({ mode: 'v3' })
   useDailySettingsStore.setState({ initialized: true })
   useCollectStore.setState({ items: [] })
   useDecideStore.setState({ journal: null })
@@ -93,12 +91,8 @@ describe('scheduler through collect and decide', () => {
     expect(content).toBe(original)
   })
 
-  it('does not publish with denied access or classic mode and suppresses repeated AI failures', async () => {
+  it('does not publish with denied access and suppresses repeated AI failures', async () => {
     useSettingStore.setState({ workspacePath: '/fixture/denied' })
-    useUiModeStore.setState({ mode: 'classic' })
-    await offerTodaySlots()
-    expect(loadCalendarEvents).not.toHaveBeenCalled()
-    useUiModeStore.setState({ mode: 'v3' })
 
     agent.enabled = false
     await offerTodaySlots()

@@ -12,7 +12,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { RecordSaveTarget } from '@/app/core/main/mark/record-save-target'
 import { applyAppFontFamily } from '@/lib/font-settings'
 import { applyThemeColors } from '@/lib/theme-utils'
 import { hideQuickRecordWindow, requestQuickRecord, type QuickRecordContext, type QuickRecordRequest } from '@/lib/quick-record-window'
@@ -23,15 +22,12 @@ export default function QuickRecordPage() {
   const t = useTranslations()
   const [context, setContext] = useState<QuickRecordContext | null>(null)
   const [text, setText] = useState('')
-  const [tagId, setTagId] = useState(0)
   const [autoRead, setAutoRead] = useState(true)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [creatingTag, setCreatingTag] = useState(false)
   const [uncertain, setUncertain] = useState(false)
   const [error, setError] = useState('')
   const textRef = useRef('')
-  const tagRef = useRef(0)
   // Fork（almanac ALMNC-83.4）：貼上與自動讀剪貼簿帶進來的字數，存成資料源時判斷是不是外部擷取
   const pastedRef = useRef(0)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -42,7 +38,6 @@ export default function QuickRecordPage() {
   const persistDraft = useCallback(() => {
     localStorage.setItem(DRAFT_KEY, JSON.stringify({
       text: textRef.current,
-      tagId: tagRef.current,
       pastedChars: pastedRef.current,
       pending: pendingRef.current,
     }))
@@ -82,10 +77,6 @@ export default function QuickRecordPage() {
       const next = response.context
       setContext(next)
       setAutoRead(next.autoReadClipboard)
-      if (!pendingRef.current && (!textRef.current || !next.tags.some(tag => tag.id === tagRef.current))) {
-        tagRef.current = next.selectedTagId
-      }
-      setTagId(tagRef.current)
       persistDraft()
       document.documentElement.style.fontSize = `${next.uiScale || 100}%`
       applyAppFontFamily(next.appFontFamily)
@@ -105,14 +96,12 @@ export default function QuickRecordPage() {
     const cleanup: (() => void)[] = []
     try {
       const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null')
-      if (draft && typeof draft.text === 'string' && typeof draft.tagId === 'number') {
+      if (draft && typeof draft.text === 'string') {
         textRef.current = draft.text
-        tagRef.current = draft.tagId
         pastedRef.current = typeof draft.pastedChars === 'number' ? draft.pastedChars : 0
         setText(draft.text)
-        setTagId(draft.tagId)
         if (draft.pending?.action === 'save' && typeof draft.pending.id === 'string'
-          && draft.pending.text === draft.text && draft.pending.tagId === draft.tagId) {
+          && draft.pending.text === draft.text) {
           pendingRef.current = draft.pending
           setUncertain(true)
         }
@@ -146,17 +135,14 @@ export default function QuickRecordPage() {
     }
   }, [prepare, t])
 
-  // V3 存成資料源，不需要選記錄標籤；classic 照舊（舊主視窗沒給 target 也當 record）
-  const sourceMode = context?.target === 'source'
-
+  // Fork（almanac ALMNC-83.4／111.9）：一律存成資料源，不選記錄標籤（Classic 的存成記錄已移除）。
   const save = async () => {
-    if (savingRef.current || loading || creatingTag || !textRef.current.trim() || (!sourceMode && !tagRef.current)) return
+    if (savingRef.current || loading || !textRef.current.trim()) return
     savingRef.current = true
     setSaving(true)
     setError('')
     const request = pendingRef.current ?? {
-      id: crypto.randomUUID(), action: 'save' as const, text: textRef.current, tagId: tagRef.current,
-      ...(sourceMode ? { target: 'source' as const, pastedChars: pastedRef.current } : {}),
+      id: crypto.randomUUID(), action: 'save' as const, text: textRef.current, target: 'source' as const, pastedChars: pastedRef.current,
     }
     pendingRef.current = request
     persistDraft()
@@ -212,30 +198,6 @@ export default function QuickRecordPage() {
                 persistDraft()
               }} />
           </Field>
-          {context && !sourceMode && <RecordSaveTarget
-            selectedTagId={tagId}
-            tags={context.tags}
-            disabled={loading || saving || uncertain}
-            onCreatingChange={setCreatingTag}
-            onTagChange={value => {
-              tagRef.current = value
-              setTagId(value)
-              persistDraft()
-            }}
-            onCreateTag={async name => {
-              const response = await requestQuickRecord({ id: crypto.randomUUID(), action: 'createTag', tagName: name })
-              const tag = response.createdTag
-              if (!tag) throw new Error('createTag')
-              tagRef.current = tag.id
-              setTagId(tag.id)
-              setContext(current => current ? {
-                ...current,
-                tags: [...current.tags.filter(item => item.id !== tag.id), tag],
-              } : current)
-              persistDraft()
-              return tag
-            }}
-          />}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
             <Field orientation="horizontal" className="w-auto">
               <Checkbox id="quick-record-clipboard" checked={autoRead} disabled={loading || saving || uncertain}
@@ -255,7 +217,7 @@ export default function QuickRecordPage() {
               <span className="text-xs text-muted-foreground">{t('record.mark.text.characterCount', { count: text.length })}</span>
               {!context && !loading
                 ? <Button type="button" onClick={() => void prepare()}>{t('quickRecordWindow.retry')}</Button>
-                : <Button type="submit" disabled={loading || saving || creatingTag || !text.trim() || (!sourceMode && !tagId)}>
+                : <Button type="submit" disabled={loading || saving || !text.trim()}>
                   {(loading || saving) && <Spinner data-icon="inline-start" />}
                   {uncertain ? t('quickRecordWindow.retry') : t('record.mark.text.save')}
                 </Button>}

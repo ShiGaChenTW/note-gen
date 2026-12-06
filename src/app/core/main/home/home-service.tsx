@@ -1,6 +1,6 @@
 'use client'
 
-// Fork（#31）：載入首頁設定、註冊 ⌘⇧H、從左側欄開檔時收起首頁，並掛上首頁、Inbox 頁（#46）與提示詞庫頁（#53）。由 fork-services.tsx 掛一次。
+// Fork（#31）：載入首頁設定、註冊 ⌘0 切換、從左側欄開檔時收起首頁，並掛上首頁、Inbox 頁（#46）與提示詞庫頁（#53）。由 fork-services.tsx 掛一次。
 import { useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import useArticleStore from '@/stores/article'
@@ -10,9 +10,9 @@ import useInboxStore from '@/stores/inbox'
 import usePromptLibraryStore from '@/stores/prompt-library'
 import useThreadsStore from '@/stores/threads'
 import useDecideStore from '@/stores/decide'
-import { hideAllOverlays, hideWhen, linkExclusiveOverlays, toggleWorkspace } from '@/lib/fork-overlays/exclusive'
+import { hideAllOverlays, linkExclusiveOverlays, toggleWorkspace } from '@/lib/fork-overlays/exclusive'
 import emitter from '@/lib/emitter'
-import { isUiV3, useUiModeStore, useUiV3 } from '@/lib/fork-ui'
+import { useUiModeStore } from '@/lib/fork-ui'
 import { useWeekOverlay } from '@/lib/week/overlay'
 import { useMainPageOverlay } from '@/lib/sidebar-v3/main-page-overlay'
 import { keepsJournalPage } from '@/lib/journal/keep-journal-page'
@@ -29,11 +29,8 @@ import { DecideScreen } from '../decide/decide-screen'
 import { InboxScreen } from '../inbox/inbox-screen'
 import { PromptLibraryScreen } from '../prompt-library/prompt-library-screen'
 import { ThreadsScreen } from '../threads/threads-screen'
-import { HOME_CARDS } from './home-cards'
 import { HomeScreen } from './home-screen'
 import { ActivityTracker } from './cards/footprint-card'
-import { ReportService } from './cards/report-card'
-import { ReportDrawer } from './cards/report-drawer'
 
 /** 碰過左側欄後多久內的開檔算是從左側欄打開（搜尋、讀檔是非同步的）。 */
 const LEFT_SIDEBAR_OPEN_WINDOW_MS = 3000
@@ -47,23 +44,17 @@ export function HomeService() {
   const homeLoaded = useHomeStore(state => state.loaded)
   const uiLoaded = useUiModeStore(state => state.loaded)
   const requestedPage = useSearchParams()?.get('page')
-  const isV3 = useUiV3()
 
   useEffect(() => {
-    void init(HOME_CARDS)
+    // Classic 的首頁卡片已移除（ALMNC-111.9），不再登記卡片；只讀「啟動時顯示首頁」與 loaded
+    void init([])
   }, [init])
 
-  // Fork（almanac 段1）：全頁覆蓋層一次只開一個；切回 classic 時關掉 V3 專屬頁。
+  // Fork（almanac 段1）：全頁覆蓋層一次只開一個。
   useEffect(() => {
     // Fork（almanac ALMNC-54.17）：「我的筆記」中間欄也加入互斥——開其他頁就收起，開清單就回到編輯器。
-    // 它不在 ALL_OVERLAYS 裡：從檔案樹開檔、⌘⇧H 都不會收掉清單。
-    const v3Only = [useCollectStore, useDecideStore, useThreadsStore, useWeekOverlay, useMainPageOverlay, useNoteListStore, useResearchMapStore]
-    const unlink = linkExclusiveOverlays([useHomeStore, useInboxStore, usePromptLibraryStore, ...v3Only])
-    const unsubscribeMode = useUiModeStore.subscribe(state => hideWhen(() => state.mode !== 'v3', v3Only))
-    return () => {
-      unlink()
-      unsubscribeMode()
-    }
+    // 它不在 ALL_OVERLAYS 裡：從檔案樹開檔、⌘0 都不會收掉清單。
+    return linkExclusiveOverlays([useHomeStore, useInboxStore, usePromptLibraryStore, useCollectStore, useDecideStore, useThreadsStore, useWeekOverlay, useMainPageOverlay, useNoteListStore, useResearchMapStore])
   }, [])
 
   // 等啟動總覽與介面模式都讀完，再開連結指定的桌面頁。
@@ -72,22 +63,10 @@ export function HomeService() {
   }, [homeLoaded, uiLoaded, requestedPage])
 
   useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      // Fork（almanac ALMNC-122.6）：V3 改用 ⌘0（指令清單），讓出 ⇧⌘H 給編輯器的螢光標記；這裡只剩 classic。
-      if (isUiV3()) return
-      if (!(event.metaKey || event.ctrlKey) || !event.shiftKey || event.altKey) return
-      // 注音等輸入法下 key 可能不是 h，所以也看實體鍵位。
-      if (event.code !== 'KeyH' && event.key.toLowerCase() !== 'h' && event.keyCode !== 72) return
-      event.preventDefault()
-      // Fork（ALMNC-22）：新介面沒有「回到工作區」按鈕，⌘⇧H 負責在全頁畫面與編輯器之間切換
-      useHomeStore.getState().toggle()
-    }
-    // V3 的 ⌘0／選單「切換全頁畫面」：在全頁畫面與編輯器之間切換
-    const onToggleWorkspace = () => { if (isUiV3()) toggleWorkspace(ALL_OVERLAYS, () => useHomeStore.getState().show()) }
-    window.addEventListener('keydown', onKeyDown, true)
+    // Fork（almanac ALMNC-122.6）：⌘0／選單「切換全頁畫面」在全頁畫面與編輯器之間切換（⇧⌘H 讓給編輯器的螢光標記）。
+    const onToggleWorkspace = () => { toggleWorkspace(ALL_OVERLAYS, () => useHomeStore.getState().show()) }
     emitter.on('toggle-workspace', onToggleWorkspace)
     return () => {
-      window.removeEventListener('keydown', onKeyDown, true)
       emitter.off('toggle-workspace', onToggleWorkspace)
     }
   }, [])
@@ -148,7 +127,7 @@ export function HomeService() {
     })
     // ALMNC-22：新介面點檔案樹裡「已經開著的那篇」也回到編輯器（開著的檔案沒變，上面的訂閱不會觸發）
     function onActiveFileClick(event: MouseEvent) {
-      if (!isUiV3() || !(event.target instanceof Element)) return
+      if (!(event.target instanceof Element)) return
       if (event.target.closest('[data-left-sidebar] .file-manager-item.active')) hideAllOverlays(ALL_OVERLAYS)
     }
     document.addEventListener('click', onActiveFileClick, true)
@@ -166,9 +145,6 @@ export function HomeService() {
   return (
     <>
       <ActivityTracker />
-      {/* Fork（almanac ALMNC-111.8）：知識報告排程只在 Classic 掛；V3 不再自動產生報告耗 token。已產生的報告（筆記 frontmatter）照常可讀。 */}
-      {!isV3 && <ReportService />}
-      <ReportDrawer />
       <HomeScreen />
       <InboxScreen />
       <PromptLibraryScreen />

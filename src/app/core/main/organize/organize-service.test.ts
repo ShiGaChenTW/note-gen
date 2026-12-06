@@ -6,7 +6,6 @@ import { expect, it, vi } from 'vitest'
 import { agentTaskCenter } from '@/lib/agent-tasks'
 import emitter from '@/lib/emitter'
 import { projectDecisions } from '@/lib/decide/project'
-import { useUiModeStore } from '@/lib/fork-ui'
 import { HOUR } from '@/lib/organize/detect'
 import { useOrganizeSettings } from '@/lib/organize/settings'
 import { indexNote } from '@/lib/vault-index/index-note'
@@ -64,7 +63,6 @@ it('submits merge, tag and link drafts only after a full idle hour in enabled V3
   useVaultIndexStore.getState().upsert([...files].map(([path, content]) => indexNote(path, content, mtime)))
   useVaultIndexStore.getState().setStatus('ready')
   useOrganizeSettings.setState({ ready: true, enabled: false })
-  useUiModeStore.setState({ mode: 'v3' })
   const root = createRoot(document.createElement('div'))
   const snapshot = [...files]
   const intl = {
@@ -88,9 +86,6 @@ it('submits merge, tag and link drafts only after a full idle hour in enabled V3
     ])
     expect([...files]).toEqual(snapshot)
 
-    await act(async () => { await vi.advanceTimersByTimeAsync(2 * HOUR) })
-    expect(persist).toHaveBeenCalledTimes(1)
-    await act(async () => useUiModeStore.setState({ mode: 'classic' }))
     await act(async () => { await vi.advanceTimersByTimeAsync(2 * HOUR) })
     expect(persist).toHaveBeenCalledTimes(1)
   } finally {

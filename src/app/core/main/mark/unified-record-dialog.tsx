@@ -32,7 +32,6 @@ import {
   DROP_EXTENSIONS, extensionOf, importEmailFiles, importMeetingFiles, MEETING_EXTENSIONS, pickImportFiles, readDroppedFiles, type ImportFile, type ImportSummary,
 } from '@/lib/source-import/import-files'
 import { rssErrorText, rssSubscribeErrorText } from '@/lib/source-import/rss-errors'
-import { useUiV3 } from '@/lib/fork-ui'
 import { ImportProgress, ReadLaterButton, SourceStartOptions, V3_STOP_RECORDING_CLASS, V3TypeRow, type ImportBusyKind } from './record-dialog-v3'
 
 const typeIcon: Record<UnifiedRecordType, ReactNode> = {
@@ -68,7 +67,6 @@ function formatRecordingDuration(seconds: number) {
 export function UnifiedRecordButton({ compact = false, target, block = false, buttonClassName }: { compact?: boolean, target?: 'source', block?: boolean, buttonClassName?: string }) {
   const t = useTranslations()
   const { isRecording, recordingDuration } = useRecordingStore()
-  const isV3 = useUiV3()
   const label = target === 'source' ? t('workbench.quick.addSource') : t('record.mark.unified.title')
   return (
     <div className={block ? 'flex w-full items-center gap-1' : 'flex items-center gap-1'}>
@@ -90,7 +88,7 @@ export function UnifiedRecordButton({ compact = false, target, block = false, bu
           type="button"
           size="sm"
           variant="ghost"
-          className={isV3 ? V3_STOP_RECORDING_CLASS : 'text-red-500 hover:text-red-600'}
+          className={V3_STOP_RECORDING_CLASS}
           aria-label={t('record.mark.unified.stopRecording')}
           title={t('record.mark.unified.stopRecording')}
           onClick={() => emitter.emit('toolbar-shortcut-recording')}
@@ -133,7 +131,6 @@ export function UnifiedRecordDialog() {
       target?.focus()
     })
   }
-  const isV3 = useUiV3()
   const [creatingTag, setCreatingTag] = useState(false)
   const [todo, setTodo] = useState<TodoFormData>({ title: '', description: '', priority: 'medium' })
   const { currentTagId, tags, fetchTags, initTags } = useTagStore()
@@ -212,7 +209,7 @@ export function UnifiedRecordDialog() {
   // 關閉視窗不清空草稿：媒體流程有自己的原生視窗，結束後重新打開仍可接著寫。
   const triggerMedia = (type: UnifiedMediaType) => {
     setOpen(false)
-    emitter.emit(`toolbar-shortcut-${type}`, isV3 && type !== 'recording' ? { fromRecordDialog: true } : undefined)
+    emitter.emit(`toolbar-shortcut-${type}`, type !== 'recording' ? { fromRecordDialog: true } : undefined)
     // 資料源模式：媒體仍走原生存檔流程，存好後由各控制項登錄資料源。
     if (target === 'source') openWorkbench('sources')
   }
@@ -496,34 +493,18 @@ export function UnifiedRecordDialog() {
             )}
           </div>
           {importBusy && <ImportProgress kind={importBusy} />}
-          {isV3 ? (
-            <V3TypeRow
-              icon={typeIcon[resolvedType]}
-              summary={t(selection === 'auto' ? 'record.mark.unified.detected' : 'record.mark.unified.manual', { type: typeLabel })}
-              value={selection}
-              label={t('record.mark.unified.typeLabel')}
-              disabled={saving}
-              onChange={setSelection}
-              options={[
-                { value: 'auto' as UnifiedRecordSelection, label: t('record.mark.unified.autoDetect'), shortcut: `${modifierLabel}0` },
-                ...availableUnifiedRecordTypes().map((type, index) => ({ value: type as UnifiedRecordSelection, label: t(`record.mark.type.${typeTranslationKey(type)}`), shortcut: `${modifierLabel}${index + 1}` })),
-              ]}
-            />
-          ) : (
-            <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted/60 px-3 py-2 text-xs">
-              <div className="flex min-w-0 items-center gap-2 font-medium">{typeIcon[resolvedType]}<span>{t(selection === 'auto' ? 'record.mark.unified.detected' : 'record.mark.unified.manual', { type: typeLabel })}</span></div>
-              <select
-                value={selection}
-                aria-label={t('record.mark.unified.typeLabel')}
-                disabled={saving}
-                className="ml-auto h-8 rounded-md border bg-background px-2 text-xs"
-                onChange={event => setSelection(event.target.value as UnifiedRecordSelection)}
-              >
-                <option value="auto">{t('record.mark.unified.autoDetect')} · {modifierLabel}0</option>
-                {availableUnifiedRecordTypes().map((type, index) => <option key={type} value={type}>{t(`record.mark.type.${typeTranslationKey(type)}`)} · {modifierLabel}{index + 1}</option>)}
-              </select>
-            </div>
-          )}
+          <V3TypeRow
+            icon={typeIcon[resolvedType]}
+            summary={t(selection === 'auto' ? 'record.mark.unified.detected' : 'record.mark.unified.manual', { type: typeLabel })}
+            value={selection}
+            label={t('record.mark.unified.typeLabel')}
+            disabled={saving}
+            onChange={setSelection}
+            options={[
+              { value: 'auto' as UnifiedRecordSelection, label: t('record.mark.unified.autoDetect'), shortcut: `${modifierLabel}0` },
+              ...availableUnifiedRecordTypes().map((type, index) => ({ value: type as UnifiedRecordSelection, label: t(`record.mark.type.${typeTranslationKey(type)}`), shortcut: `${modifierLabel}${index + 1}` })),
+            ]}
+          />
           {showFullFields && (
             <div className="space-y-3 border-t pt-3">
               {resolvedType === 'todo' ? (
@@ -548,8 +529,8 @@ export function UnifiedRecordDialog() {
           {target === 'source' && resolvedType === 'link' && (
             <Button type="button" variant="outline" disabled={saving} onClick={() => void subscribeRss()}><Rss />{t('workbench.import.subscribeRss')}</Button>
           )}
-          {/* Fork（almanac ALMNC-46 AC #6）：V3 新增資料源貼連結時可以改存成稍後讀（classic 不變） */}
-          {isV3 && target === 'source' && resolvedType === 'link' && (
+          {/* Fork（almanac ALMNC-46 AC #6）：新增資料源貼連結時可以改存成稍後讀 */}
+          {target === 'source' && resolvedType === 'link' && (
             <ReadLaterButton url={normalizeUnifiedLinkUrl(text)} disabled={saving} onAdded={resetAfterSave} />
           )}
           <Button type="button" disabled={saving || creatingTag} onClick={() => void handleSave()}>

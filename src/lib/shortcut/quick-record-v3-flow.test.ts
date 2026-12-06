@@ -104,7 +104,6 @@ await vi.hoisted(async () => {
   })
 })
 
-const { useUiModeStore } = await import('@/lib/fork-ui')
 const { default: initQuickRecordText } = await import('./quick-record-text')
 const { listSources } = await import('@/db/v3-sources')
 const { LEGACY_NOTE_KIND } = await import('@/lib/v3-model/source')
@@ -145,7 +144,6 @@ beforeEach(async () => {
   fake.clipboard = ''
   localStorage.clear()
   vi.spyOn(console, 'debug').mockImplementation(() => undefined)
-  useUiModeStore.setState({ mode: 'v3' })
   disposeHandler = await initQuickRecordText()
 }, 30000)
 
@@ -221,20 +219,6 @@ describe('主視窗處理快速記錄請求（V3）', () => {
   })
 })
 
-describe('classic 對照組', () => {
-  it('prepares the window for records and saves to the old record path, not as a source', async () => {
-    useUiModeStore.setState({ mode: 'classic' })
-    // 存好之後的舊版畫面刷新（標籤、記錄、對話 store）在測試環境讀不到資料庫，quick-record-text 會吞掉並記一筆錯誤。
-    vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    expect(await send({ id: 'prep-c', action: 'prepare' })).toMatchObject({ context: { target: 'record' } })
-    // classic 視窗送出時不帶 target，帶記錄標籤。
-    const response = await send({ id: 'qr-classic', action: 'save', text: '舊版記錄', tagId: 7 })
-    expect(response).toEqual({ id: 'qr-classic', saved: true })
-    expect(fake.insertExternalMark).toHaveBeenCalledWith(expect.objectContaining({ sourceId: 'quick-record:qr-classic', tagId: 7, type: 'text', content: '舊版記錄' }))
-    expect(await sourceListQuery()).toHaveLength(0)
-  })
-})
-
 describe('快速記錄視窗（page.tsx）在 V3', () => {
   let container: HTMLDivElement
   let root: Root
@@ -305,11 +289,5 @@ describe('快速記錄視窗（page.tsx）在 V3', () => {
     const rows = await sourceListQuery()
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ content: '剪貼簿上的一段文章', sourceType: 'external', status: 'awaiting_decision' })
-  })
-
-  it('keeps the record-tag picker in classic (control)', async () => {
-    useUiModeStore.setState({ mode: 'classic' })
-    await renderPage()
-    expect(container.textContent).toContain(zhTW.record.capture.saveTarget)
   })
 })

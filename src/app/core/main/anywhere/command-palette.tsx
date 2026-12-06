@@ -9,6 +9,8 @@
 // Fork（almanac ALMNC-111.1）：「搜尋內文」模式（palette-fulltext.tsx）。有查詢時最後一組是「在內文中搜尋「…」」，
 // 選了切到內文結果（標題＋命中片段，關鍵字高亮），選結果打開筆記並捲到命中處；空輸入框按 ⌫ 回到一般模式。
 // 「聚焦側欄搜尋」在 V3 改成直接進這個模式（外掛與 ⌘F 的請求由 search-bridge.ts 轉過來）。
+// Fork（almanac ALMNC-111.3）：V3 加「查看背景任務」（任務抽屜）與「重新掃描筆記庫索引」（maintenance-commands.ts）。
+// Fork（almanac ALMNC-111.6）：V3 加「新增瀏覽器分頁」（browser-tab-request.ts，editor-layout 開在作用中群組）。
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
@@ -19,6 +21,7 @@ import {
   FileText, FolderInput, Inbox, House, MessageSquarePlus, MessageCircleQuestion, Moon, PanelLeft, PanelRight, Search, Settings, Shapes, TabletSmartphone, BookmarkPlus, Focus,
   ArrowLeftToLine, ArrowRightToLine, Columns2, SquareX, BookOpen, Library, FlaskConical,
   ClipboardCheck, CalendarDays, NotebookPen, ListTodo, Files, FilePlus, ArrowDownToLine, Keyboard, ClipboardList, Send,
+  ListRestart, RefreshCw, Globe2,
 } from 'lucide-react'
 import { APP_COMMANDS, paletteShortcut } from '@/lib/commands/app-commands'
 import { runAppCommand } from '@/lib/commands/run-app-command'
@@ -53,7 +56,6 @@ import useHomeStore from '@/stores/home'
 import useInboxStore from '@/stores/inbox'
 import { useSidebarStore } from '@/stores/sidebar'
 import { useSettingsDialogStore } from '@/stores/settings-dialog'
-import { useUiV3 } from '@/lib/fork-ui'
 import { isPinned } from '@/lib/eink/pins'
 import useEinkStore from '@/stores/eink'
 import { useEditorFocusStore } from '@/stores/editor-focus'
@@ -64,6 +66,8 @@ import { createAndOpenCanvas, openCanvas } from '../canvas/open-canvas'
 import useEditorShortcutStore from '@/stores/editor-shortcut'
 import { BOOK_SPINE_COMMANDS, runBookSpineCommand, type BookSpineCommand } from '@/stores/book-spine'
 import { formatShortcutForDisplay } from '@/lib/editor-shortcut-utils'
+import { openBackgroundTasks, rescanVaultIndex } from './maintenance-commands'
+import { requestNewBrowserTab } from '../editor/browser-tab-request'
 
 import useSettingStore from '@/stores/setting'
 import { useLivePagesSupported } from '@/lib/live-pages/availability'
@@ -73,7 +77,12 @@ const LivePagesDialog = dynamic(() => import('../live-pages/live-pages-dialog'),
 type CoreCommandId = 'ask' | 'newChat' | 'home' | 'collect' | 'inbox' | 'searchSidebar' | 'leftSidebar' | 'rightSidebar' | 'theme' | 'settings' | 'scanTopics'
   | 'organize' | 'einkPin' | 'einkUnpin' | 'readLater' | 'focusMode' | 'newCanvas' | 'livePages' | BookSpineCommand
   | V3CommandId
+  | MaintenanceCommandId
+  | 'newBrowserTab'
 
+// Fork（almanac ALMNC-111.3）：V3 的維護指令（classic 首頁任務卡、今日頁「重新掃描」的替代入口）。
+type MaintenanceCommandId = 'backgroundTasks' | 'rescanIndex'
+const MAINTENANCE_COMMANDS: readonly MaintenanceCommandId[] = ['backgroundTasks', 'rescanIndex']
 // Fork（almanac ALMNC-122.6）：指令清單（app-commands.ts）裡有 paletteId 的指令，執行交給 runAppCommand。
 type V3CommandId = 'workbench' | 'calendar' | 'journal' | 'todos' | 'knowledge' | 'allNotes' | 'newNote' | 'addSource' | 'shortcuts'
 const V3_PALETTE_COMMANDS = APP_COMMANDS.filter(command => command.paletteId).map(command => ({ paletteId: command.paletteId!, id: command.id }))
@@ -114,6 +123,9 @@ const CORE_COMMAND_ICONS: Record<CoreCommandId, typeof Search> = {
   newNote: FilePlus,
   addSource: ArrowDownToLine,
   shortcuts: Keyboard,
+  backgroundTasks: ListRestart,
+  rescanIndex: RefreshCw,
+  newBrowserTab: Globe2,
 }
 const CORE_COMMAND_ORDER: CoreCommandId[] = ['ask', 'newChat', 'home', 'collect', 'inbox', 'searchSidebar', 'leftSidebar', 'rightSidebar', 'theme', 'settings', 'newCanvas']
 const SHORTCUT_SYMBOLS: Record<string, string> = { Mod: '⌘', Shift: '⇧', Alt: '⌥', Ctrl: '⌃', Meta: '⌘' }
@@ -147,8 +159,7 @@ export function AnywhereCommandPalette() {
   const editorShortcuts = useEditorShortcutStore(state => state.shortcuts)
   const [pluginCommands, setPluginCommands] = useState<RegisteredPluginCommand[]>(() => getPluginCommands())
   // Fork（almanac ALMNC-45）：V3 才有的電子紙指令；目前開著的是檔案才能釘選
-  const v3 = useUiV3()
-  const fulltext = v3 && paletteMode === 'fulltext'
+  const fulltext = paletteMode === 'fulltext'
   const livePagesSupported = useLivePagesSupported()
   const livePagesFlag = useSettingStore(state => state.almanacLivePagesV1)
   const workspacePath = useSettingStore(state => state.workspacePath)
@@ -157,9 +168,9 @@ export function AnywhereCommandPalette() {
   useEffect(() => { setLivePagesOpen(false) }, [livePagesEnabled, workspacePath])
   const tEink = useTranslations('eink')
   const activeFilePath = useArticleStore(state => state.activeFilePath)
-  const einkPinTarget = v3 && activeFilePath && !isRecordTabPath(activeFilePath) && !isCanvasTabPath(activeFilePath) ? activeFilePath : null
+  const einkPinTarget = activeFilePath && !isRecordTabPath(activeFilePath) && !isCanvasTabPath(activeFilePath) ? activeFilePath : null
   const einkPinned = useEinkStore(state => Boolean(einkPinTarget) && isPinned(state.pins, einkPinTarget!))
-  useEffect(() => { if (v3 && open) void useEinkStore.getState().init() }, [v3, open])
+  useEffect(() => { if (open) void useEinkStore.getState().init() }, [open])
 
   useEffect(() => subscribePluginCommands(() => setPluginCommands(getPluginCommands())), [])
   // 一般打開時 paletteSeed 是空字串；openFulltextSearch（面板已開著也算）帶入它的字串
@@ -167,7 +178,7 @@ export function AnywhereCommandPalette() {
   // Fork（almanac ALMNC-122.7）：待審提案、夥伴、目前選中的列（行內展開用）、筆記前幾行的快取
   const tRoles = useTranslations('agents.roles')
   const [proposalCards, setProposalCards] = useState<WorkbenchCard[]>([])
-  const partners = usePalettePartners(open && v3)
+  const partners = usePalettePartners(open)
   const [partnerId, setPartnerId] = useState<string | null>(null)
   const partner = pickPartner(partners, partnerId)
   const [active, setActive] = useState('')
@@ -184,16 +195,20 @@ export function AnywhereCommandPalette() {
     if (einkPinTarget) coreIds.push(einkPinned ? 'einkUnpin' : 'einkPin')
     // Fork（almanac ALMNC-46）：開啟稍後讀清單（設定 > 電子紙）
     // Fork（almanac ALMNC-122.6）：V3 的頁面、新增筆記、新增資料源、快捷鍵一覽（來自指令清單）
-    if (v3) coreIds.push(...V3_ONLY_PALETTE_IDS)
-    if (v3) coreIds.push('readLater', 'organize', 'scanTopics')
+    coreIds.push(...V3_ONLY_PALETTE_IDS)
+    coreIds.push('readLater', 'organize', 'scanTopics')
     // Fork（almanac ALMNC-63）：開著 Markdown 筆記時才有專注模式（同 ⌘⇧D）
-    if (v3 && activeFilePath?.toLowerCase().endsWith('.md')) coreIds.push('focusMode')
+    if (activeFilePath?.toLowerCase().endsWith('.md')) coreIds.push('focusMode')
     // Fork（almanac ALMNC-101）：V3 滑動書背窗格的五個快捷動作
-    if (v3) coreIds.push(...BOOK_SPINE_COMMANDS)
+    coreIds.push(...BOOK_SPINE_COMMANDS)
     if (livePagesEnabled) coreIds.push('livePages')
-    // Fork（almanac ALMNC-113.1）：V3 的首頁是「總覽」，同一個指令（⌘⇧H）改用總覽的名稱；classic 仍是「開啟首頁」。
+    // Fork（almanac ALMNC-111.3）：背景任務清單、重新掃描筆記庫索引
+    coreIds.push(...MAINTENANCE_COMMANDS)
+    // Fork（almanac ALMNC-111.6）：開第一個瀏覽器分頁（原本只能從已開的瀏覽器分頁點連結開新的）
+    coreIds.push('newBrowserTab')
+    // Fork（almanac ALMNC-113.1）：V3 的首頁是「總覽」，同一個指令（⌘⇧H）改用總覽的名稱。
     // Fork（almanac ALMNC-111.1）：V3 沒有側欄搜尋框，「聚焦側欄搜尋」改叫「搜尋筆記內文」。
-    const textKey = (id: CoreCommandId) => (v3 && id === 'home' ? 'overview' : v3 && id === 'searchSidebar' ? 'searchContent' : id)
+    const textKey = (id: CoreCommandId) => (id === 'home' ? 'overview' : id === 'searchSidebar' ? 'searchContent' : id)
     const core: PaletteItem[] = coreIds.map(id => ({
       id: `${CORE_PREFIX}${id}`,
       kind: 'command',
@@ -228,7 +243,7 @@ export function AnywhereCommandPalette() {
       keywords: canvasKeywords,
       mtime: project.updatedAt,
     }))
-    const proposalItems: PaletteItem[] = v3 ? proposalCards.map(card => ({
+    const proposalItems: PaletteItem[] = proposalCards.map(card => ({
       id: `${PROPOSAL_PREFIX}${card.key}`,
       kind: 'proposal',
       title: card.title,
@@ -236,13 +251,13 @@ export function AnywhereCommandPalette() {
       keywords: [card.summary, card.path ?? '', card.by ?? ''].filter(Boolean),
       mtime: card.at,
       detail: card.summary,
-    })) : []
+    }))
     return [...core, ...plugins, ...proposalItems, ...canvasItems, ...noteItems]
-  }, [notes, pluginCommands, canvases, t, einkPinTarget, einkPinned, v3, activeFilePath, livePagesEnabled, proposalCards])
+  }, [notes, pluginCommands, canvases, t, einkPinTarget, einkPinned, activeFilePath, livePagesEnabled, proposalCards])
 
   const sections = useMemo(() => (fulltext ? [] : buildPaletteSections(items, query)), [fulltext, items, query])
-  const handOff = v3 && !fulltext && partner ? handOffText(query) : null
-  const fulltextEntry = v3 && !fulltext ? handOffText(query) : null
+  const handOff = !fulltext && partner ? handOffText(query) : null
+  const fulltextEntry = !fulltext ? handOffText(query) : null
   const fulltextState = usePaletteFulltext(open && fulltext, query)
 
   // 選中筆記時讀前幾行（讀過的留著；讀不到就不展開）
@@ -277,8 +292,7 @@ export function AnywhereCommandPalette() {
       case 'collect': useCollectStore.getState().show(); break
       case 'inbox': useInboxStore.getState().show(); break
       case 'searchSidebar':
-        if (v3) useAnywhereStore.getState().openFulltextSearch()
-        else await sidebar.requestSidebarSearchFocus()
+        useAnywhereStore.getState().openFulltextSearch()
         break
       case 'leftSidebar': await sidebar.toggleLeftSidebar(); break
       case 'rightSidebar': await sidebar.toggleRightSidebar(); break
@@ -292,6 +306,22 @@ export function AnywhereCommandPalette() {
       case 'focusMode': useEditorFocusStore.getState().toggleFocusMode(); break
       case 'newCanvas': await createAndOpenCanvas(tCanvas('templates.blank')); break
       case 'livePages': if (livePagesEnabled) setLivePagesOpen(true); break
+      // Fork（almanac ALMNC-111.3）
+      case 'backgroundTasks': openBackgroundTasks(); break
+      case 'rescanIndex':
+        await rescanVaultIndex({
+          scanning: t('maintenance.rescan.scanning'),
+          done: files => t('maintenance.rescan.done', { count: files }),
+          failed: t('maintenance.rescan.failed'),
+          unavailable: t('maintenance.rescan.unavailable'),
+        })
+        break
+      // Fork（almanac ALMNC-111.6）
+      case 'newBrowserTab':
+        await sidebar.showCenterPanel()
+        router.push('/core/main')
+        if (!requestNewBrowserTab()) toast.error(t('commands.newBrowserTab.failed'))
+        break
       default:
         if (isV3CommandId(id)) {
           const command = V3_PALETTE_COMMANDS.find(item => item.paletteId === id)
@@ -304,7 +334,7 @@ export function AnywhereCommandPalette() {
           runBookSpineCommand(id)
         }
     }
-  }, [resolvedTheme, setTheme, einkPinTarget, tEink, tCanvas, router, livePagesEnabled, v3])
+  }, [resolvedTheme, setTheme, einkPinTarget, tEink, tCanvas, router, livePagesEnabled, t])
 
   // Fork（almanac ALMNC-111.1）：match 有值時（內文搜尋的結果）照 classic 側欄搜尋的做法捲到命中處並帶入關鍵字。
   const openNote = useCallback(async (path: string, match?: { index?: number, keyword: string }) => {
@@ -436,7 +466,7 @@ export function AnywhereCommandPalette() {
                     ? editorShortcuts.find(item => item.id === coreId)?.value
                     : undefined
                   // Fork（almanac ALMNC-122.6）：鍵位一律來自指令清單；書背讀使用者自訂的鍵位設定
-                  const shortcut = bookSpineShortcut ? shortcutSymbols(bookSpineShortcut) : coreId && v3 ? paletteShortcut(coreId) : undefined
+                  const shortcut = bookSpineShortcut ? shortcutSymbols(bookSpineShortcut) : coreId ? paletteShortcut(coreId) : undefined
                   // Fork（almanac ALMNC-122.7）：選中的提案／筆記行內展開摘要；摘要不算進項目名稱，改用 aria-describedby
                   const detail = detailOf(item)
                   const detailId = detail.length > 0 ? `palette-detail-${section.kind}` : undefined
@@ -485,7 +515,7 @@ export function AnywhereCommandPalette() {
           </CommandList>
         </Command>
       </CommandDialog>
-      {open && v3 ? <PaletteProposalFeed onCards={setProposalCards} /> : null}
+      {open ? <PaletteProposalFeed onCards={setProposalCards} /> : null}
       {livePagesEnabled && livePagesOpen ? (
         <LivePagesDialog key={workspacePath} onClose={() => setLivePagesOpen(false)} />
       ) : null}

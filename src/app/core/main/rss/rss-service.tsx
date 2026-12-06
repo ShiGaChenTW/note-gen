@@ -5,15 +5,13 @@
 // Fork（almanac ALMNC-85.2，第 8 節 1A）：開了 V3 同步時，自動排程只在主力裝置跑；其他裝置手動「立即更新」照樣可以。
 // 主力裝置改了（設定頁或同步收到 devices.json）就重新判斷，該停的停、該開的開。
 import { useEffect } from 'react'
-import { useUiV3 } from '@/lib/fork-ui'
 import emitter from '@/lib/emitter'
 import { isMainWindow } from '@/lib/window-role'
 
 export function RssService() {
-  const v3 = useUiV3()
   useEffect(() => {
     // Fork（almanac ALMNC-122.12）：RSS 排程只在主視窗跑（其他視窗再開一份會重複抓、重複存資料源）。
-    if (!v3 || !isMainWindow()) return
+    if (!isMainWindow()) return
     let active = true
     let stop: (() => void) | undefined
     let checking: Promise<void> = Promise.resolve()
@@ -46,6 +44,6 @@ export function RssService() {
       emitter.off('almanac-sync-state-changed', evaluate)
       stop?.()
     }
-  }, [v3])
+  }, [])
   return null
 }

@@ -1,48 +1,37 @@
 'use client'
 
-// Fork（almanac ALMNC-7）：新舊介面開關的同步元件與設定列。
+// Fork（almanac ALMNC-7）：新舊介面開關的同步元件。
+// Fork（almanac ALMNC-111.9）：Classic 已移除——設定列與跨視窗 storage 同步拿掉，只剩啟動檢查與一次性的提示。
 import { useEffect } from 'react'
 import { useTranslations } from 'next-intl'
-import { LayoutTemplate } from 'lucide-react'
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item'
-import { Switch } from '@/components/ui/switch'
-import { UI_MODE_KEY, useUiModeStore } from '@/lib/fork-ui'
+import { toast } from 'sonner'
+import { useUiModeStore } from '@/lib/fork-ui'
 
-/** 掛在 root layout：啟動時以 store.json 為準，並跟著其他視窗的切換 */
+/** 掛在 root layout：啟動時套 v3，並檢查舊使用者是否存過 classic */
 export function UiModeSync() {
   useEffect(() => {
     void useUiModeStore.getState().load().catch(error => {
-      console.warn('[ui-mode] load failed, keeping current mode:', error)
+      console.warn('[ui-mode] load failed, keeping v3:', error)
     })
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === UI_MODE_KEY) useUiModeStore.getState().syncFromOtherWindow(event.newValue)
-    }
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
   }, [])
   return null
 }
 
-export function UiModeSettings() {
-  const t = useTranslations('settings.general.interface.uiMode')
-  const mode = useUiModeStore(state => state.mode)
+const RETIRED_CLASSIC_TOAST_ID = 'almanac-classic-retired'
 
-  return (
-    <Item variant="outline">
-      <ItemMedia variant="icon"><LayoutTemplate /></ItemMedia>
-      <ItemContent>
-        <ItemTitle>{t('title')}</ItemTitle>
-        <ItemDescription>{t('desc')}</ItemDescription>
-      </ItemContent>
-      <ItemActions>
-        <Switch
-          checked={mode === 'v3'}
-          aria-label={t('title')}
-          onCheckedChange={(checked) => {
-            void useUiModeStore.getState().setMode(checked ? 'v3' : 'classic')
-          }}
-        />
-      </ItemActions>
-    </Item>
-  )
+/** 掛在語系 provider 內：存過 classic 的使用者第一次啟動時提示一次，顯示後把存的值改成 v3 */
+export function RetiredClassicNotice() {
+  const t = useTranslations('settings.general.interface.uiMode')
+  const notice = useUiModeStore(state => state.retiredClassicNotice)
+
+  useEffect(() => {
+    if (!notice) return
+    // 固定 id：開發模式 effect 跑兩次也只會有一則
+    toast.info(t('classicRetired'), { id: RETIRED_CLASSIC_TOAST_ID })
+    void useUiModeStore.getState().acknowledgeRetiredClassic().catch(error => {
+      console.warn('[ui-mode] failed to rewrite retired classic mode:', error)
+    })
+  }, [notice, t])
+
+  return null
 }

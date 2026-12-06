@@ -4,18 +4,15 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Switch } from '@/components/ui/switch'
-import { useUiV3 } from '@/lib/fork-ui'
 import { useOrganizeSettings } from '@/lib/organize/settings'
 
 export function OrganizeSettings() {
-  const v3 = useUiV3()
   const t = useTranslations('organize')
   const { ready, enabled, load, setEnabled } = useOrganizeSettings()
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    if (v3) void load().catch(error => console.debug('[organize] settings unavailable', error))
-  }, [v3, load])
-  if (!v3) return null
+    void load().catch(error => console.debug('[organize] settings unavailable', error))
+  }, [load])
   async function toggle(next: boolean) {
     setBusy(true)
     try { await setEnabled(next) }

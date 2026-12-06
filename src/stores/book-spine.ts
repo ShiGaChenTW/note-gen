@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import emitter from '@/lib/emitter'
-import { isUiV3 } from '@/lib/fork-ui'
 
 // Fork（almanac ALMNC-101）：V3 編輯區滑動書背窗格的設定（設定 › 外觀）。
 // 跟文件切換樣式一樣是這台電腦的偏好（螢幕大小不同），存 localStorage、不同步；讀寫失敗就只在這次啟動有效。
@@ -94,10 +93,10 @@ export function runBookSpineCommand(command: BookSpineCommand) {
 
 /**
  * 在新書背窗格開啟筆記（Shift+點連結或檔案、或設定「點側欄直接開新書背」）。
- * 只在 V3 且啟用滑動書背時接手，回傳 false 時呼叫端照原本方式開啟。
+ * 只在啟用滑動書背時接手，回傳 false 時呼叫端照原本方式開啟。
  */
 export function openPathInNewBookSpinePane(path: string): boolean {
-  if (!path || !isUiV3() || !useBookSpineStore.getState().enabled) return false
+  if (!path || !useBookSpineStore.getState().enabled) return false
   // 編輯區還沒掛上（沒有人接）時交回呼叫端，免得點了沒反應
   if (!emitter.all.get('book-spine-open-path')?.length) return false
   emitter.emit('book-spine-open-path', { path })

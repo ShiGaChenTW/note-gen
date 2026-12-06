@@ -3,7 +3,6 @@
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { readStoredWidth, storeWidth } from "@/hooks/use-drag-width"
 import { V3_LEFT_MAX_PX, V3_LEFT_MIN_PX, v3LeftMaxPx } from "./v3-sidebar-width"
-import { useUiV3 } from "@/lib/fork-ui"
 import { cn } from "@/lib/utils"
 import { useV3MacFrame } from "@/components/title-bar"
 import { V3TopBar } from "./v3-top-bar"
@@ -107,12 +106,11 @@ function ResizableWrapper() {
   const centerPanelRef = useRef<PanelImperativeHandle>(null)
   const rightPanelRef = useRef<PanelImperativeHandle>(null)
   
-  const isV3 = useUiV3() // Fork（almanac ALMNC-20）：v3 左欄固定 240px
   // Fork（almanac ALMNC-120.3）：V3 macOS 兩欄外框——側欄頂到視窗上緣，中欄與右側欄上方是 48px 頂列。
   const v3MacFrame = useV3MacFrame()
   const threadsVisible = useThreadsStore(state => state.visible)
   // The threads overlay needs a center panel to occupy when the right panel collapses.
-  const temporaryCenterPanel = isV3 && threadsVisible && !preferredCenterPanelVisible
+  const temporaryCenterPanel = threadsVisible && !preferredCenterPanelVisible
   const centerPanelVisible = preferredCenterPanelVisible || temporaryCenterPanel
   const workspaceCovered = useWorkspaceCovered()
   const MIN_LEFT_SIDEBAR_WIDTH_PX = 240 // Fork：原本 320；almanac v5 規格 240px
@@ -139,7 +137,7 @@ function ResizableWrapper() {
     if (!container || !group) return
     const panels = [...group.querySelectorAll<HTMLElement>(':scope > [data-slot="resizable-panel"]')]
     const measure = () => {
-      const measured = measurePageBox(container, group, panels, isV3, v3MacFrame ? V3_STATUS_BAR_PX : 0)
+      const measured = measurePageBox(container, group, panels, v3MacFrame ? V3_STATUS_BAR_PX : 0)
       // 尺寸沒變就不呼叫 setState（連一次「算完才發現一樣」的重繪都不要）
       if (samePageBox(pageBoxRef.current, measured)) return
       pageBoxRef.current = measured
@@ -151,7 +149,7 @@ function ResizableWrapper() {
     observer.observe(group)
     panels.forEach(panel => observer.observe(panel))
     return () => observer.disconnect()
-  }, [isV3, v3MacFrame, leftPanelWidth, leftSidebarVisible, centerPanelVisible, rightSidebarVisible, leftPanelCollapsed, rightPanelCollapsed])
+  }, [v3MacFrame, leftPanelWidth, leftSidebarVisible, centerPanelVisible, rightSidebarVisible, leftPanelCollapsed, rightPanelCollapsed])
 
   useEffect(() => {
     void restoreEditorWindows()
@@ -286,7 +284,7 @@ function ResizableWrapper() {
   const onLayout = (layout: Layout, meta?: LayoutChangedMeta) => {
     // Fork（almanac ALMNC-122.3）：V3 側欄寬度只存使用者拖曳（或函式庫內建按鍵）造成的變動；
     // 視窗縮小把側欄壓窄、收合展開等程式造成的變動不存，下次開 App 仍是使用者選的寬度。
-    if (isV3 && meta?.isUserInteraction) storeV3LeftWidth(leftPanelRef.current?.getSize().inPixels)
+    if (meta?.isUserInteraction) storeV3LeftWidth(leftPanelRef.current?.getSize().inPixels)
     // 對話頁暫時借用中間面板時，版面不是使用者選的，不存；其他時候（含對話頁期間拖曳分隔線）照常存
     if (temporaryCenterPanel) return
     // 保存当前面板布局
@@ -300,17 +298,17 @@ function ResizableWrapper() {
     const panels = []
     let index = 0
 
-    // 左侧面板
-    const leftLayoutSize = actualLayout[index++]
+    // 左侧面板（Fork ALMNC-62：寬度用 px，不用 actualLayout 的百分比）
+    index++
     panels.push(
       <ResizablePanel
         key="left"
         data-focus-hide
         id="left"
         panelRef={leftPanelRef}
-        defaultSize={isV3 ? `${v3LeftWidth}px` : `${leftLayoutSize}%`}
-        minSize={isV3 ? `${V3_LEFT_MIN_PX}px` : `${minLeftSidebarSize}%`}
-        maxSize={isV3 ? `${v3LeftMax}px` : undefined}
+        defaultSize={`${v3LeftWidth}px`}
+        minSize={`${V3_LEFT_MIN_PX}px`}
+        maxSize={`${v3LeftMax}px`}
         collapsible={true}
         collapsedSize="0%"
         onResize={(size) => {
@@ -336,11 +334,11 @@ function ResizableWrapper() {
         // Fork（almanac ALMNC-120.3）：V3 側欄與右欄之間只有一條 1px 分隔線，拖曳範圍是透明的 4px。
         // Fork（almanac ALMNC-122.13）：疊在全頁覆蓋層（z-30）之上；react-resizable-panels 依疊層判斷，
         // 游標下有更高層的元素就不開始拖曳，原本分隔線右側的感應區被首頁覆蓋層擋住。低於 z-40 的浮動視窗。
-        className={cn(isV3 && 'z-[31] bg-line after:w-1', !shouldShowLeftHandle && 'hidden')}
+        className={cn('z-[31] bg-line after:w-1', !shouldShowLeftHandle && 'hidden')}
         onClick={isLeftHandleCollapsed ? revealLeftPanel : undefined}
         // Fork（almanac ALMNC-122.3）：V3 分隔線可用鍵盤調寬（左右鍵 16px、Shift 48px、Home／End 到最窄／最寬），aria 值以 px 表示。
-        aria-label={isV3 ? (isLeftHandleCollapsed ? '展開側欄' : '調整側欄寬度') : undefined}
-        pxResize={isV3 && !isLeftHandleCollapsed && leftPanelWidth > 0 ? {
+        aria-label={isLeftHandleCollapsed ? '展開側欄' : '調整側欄寬度'}
+        pxResize={!isLeftHandleCollapsed && leftPanelWidth > 0 ? {
           valueNow: leftPanelWidth,
           min: V3_LEFT_MIN_PX,
           max: v3LeftMax,
@@ -363,8 +361,7 @@ function ResizableWrapper() {
         collapsedSize="0%"
       >
         <WorkspaceCoveredContext.Provider value={workspaceCovered}>
-          {/* Fork（almanac ALMNC-54.17）：V3「我的筆記」三欄——筆記清單在編輯器左邊；沒開清單（與 classic）時只有編輯器。
-              外框兩種介面都套，切換介面時 EditorLayout 不會被重新掛載。 */}
+          {/* Fork（almanac ALMNC-54.17）：「我的筆記」三欄——筆記清單在編輯器左邊；沒開清單時只有編輯器。 */}
           <div className="flex h-full w-full min-h-0 min-w-0 flex-1">
             <NoteListPanel />
             {/* Fork（almanac ALMNC-119.3）：日誌頁也是編輯器左邊的一欄，和筆記清單互斥（linkExclusiveOverlays）。 */}

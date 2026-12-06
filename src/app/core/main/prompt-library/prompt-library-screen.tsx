@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ArrowDownAZ, Clock3, FolderInput, PanelsTopLeft, Plus, ScrollText, Sparkles } from 'lucide-react'
+import { ArrowDownAZ, Clock3, FolderInput, Plus, Sparkles } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -39,7 +39,6 @@ import { PageHeader } from '../page-ui'
 import { OrganizeTabs } from '../sidebar-v3/section-tabs'
 import { Count } from '@/components/v3/count'
 import { EmptyState } from '@/components/v3/empty-state'
-import { useUiV3 } from '@/lib/fork-ui'
 
 const ILLEGAL_NAME_RE = /[\\/:*?"<>|#^[\]\n\r\t]+/g
 
@@ -113,7 +112,6 @@ export function PromptLibraryScreen() {
   const t = useTranslations('promptLibrary')
   const visible = usePromptLibraryStore(state => state.visible)
   const hide = usePromptLibraryStore(state => state.hide)
-  const v3Mode = useUiV3()
   const usage = usePromptLibraryStore(state => state.usage)
   const search = usePromptLibraryStore(state => state.search)
   const setSearch = usePromptLibraryStore(state => state.setSearch)
@@ -180,24 +178,12 @@ export function PromptLibraryScreen() {
 
   return (
     <div className="absolute top-0 right-0 bottom-7 left-(--home-left) z-30 flex flex-col bg-card" role="region" aria-label="Prompt Library">
-      {v3Mode ? (
-        <PageHeader title={t('title')} onBack={hide} tabs={<OrganizeTabs active="prompts" />} />
-      ) : (
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b px-5">
-          <h1 className="flex items-center gap-2 text-lg font-semibold"><ScrollText className="size-5" aria-hidden />{t('title')}</h1>
-          <div className="ml-auto flex items-center gap-2">
-            {newPromptButton}
-            <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground" onClick={hide}>
-              <PanelsTopLeft className="size-4" aria-hidden />{t('backToWorkspace')}
-            </Button>
-          </div>
-        </header>
-      )}
+      <PageHeader title={t('title')} tabs={<OrganizeTabs active="prompts" />} />
 
       <div className="flex min-h-0 flex-1">
         <div className="flex w-[380px] min-w-[300px] shrink-0 flex-col border-r">
           <div className="flex flex-col gap-2 border-b p-3">
-            {v3Mode && <div className="flex justify-end">{newPromptButton}</div>}
+            <div className="flex justify-end">{newPromptButton}</div>
             <Input
               value={search}
               placeholder={t('searchPlaceholder')}
@@ -229,9 +215,7 @@ export function PromptLibraryScreen() {
 
           <div className="min-h-0 flex-1 overflow-y-auto">
             {sorted.length === 0 ? (
-              v3Mode ? <EmptyState className="px-3 py-4" text={t('empty')} /> : (
-                <p className="px-3 py-6 text-center text-sm text-muted-foreground">{t('empty')}</p>
-              )
+              <EmptyState className="px-3 py-4" text={t('empty')} />
             ) : sorted.map(note => {
               const path = note.path
               const stats = usage.get(path)
@@ -251,9 +235,7 @@ export function PromptLibraryScreen() {
                       <span key={tag} className="rounded bg-muted px-1.5 py-0.5">{tag}</span>
                     ))}
                     {stats?.useCount ? (
-                      v3Mode ? <span className="ml-auto"><Count value={stats.useCount} label={t('useCount', { count: stats.useCount })} /></span> : (
-                        <span className="ml-auto shrink-0 tabular-nums">{t('useCount', { count: stats.useCount })}</span>
-                      )
+                      <span className="ml-auto"><Count value={stats.useCount} label={t('useCount', { count: stats.useCount })} /></span>
                     ) : null}
                   </div>
                 </button>
@@ -287,9 +269,7 @@ export function PromptLibraryScreen() {
           {selectedPath && promptNotes.some(note => note.path === selectedPath) ? (
             <PromptDetailPanel key={selectedPath} path={selectedPath} onOpenNote={() => void openNote(selectedPath)} />
           ) : (
-            v3Mode ? <EmptyState className="px-4 py-4" text={t('noSelection')} /> : (
-              <div className="grid h-full place-items-center text-sm text-muted-foreground">{t('noSelection')}</div>
-            )
+            <EmptyState className="px-4 py-4" text={t('noSelection')} />
           )}
         </div>
       </div>

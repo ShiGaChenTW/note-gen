@@ -227,7 +227,6 @@ export function Desk({ commanderName }: { commanderName: string }) {
       <PageHeader
         title={t('title')}
         subtitle={<span className="block truncate">{heading.more ? t('heading', { first: heading.first, count: heading.more }) : heading.first}</span>}
-        onBack={closeDesk}
         actions={(
           <>
             <Button variant="ghost" onClick={closeDesk} data-testid="desk-back" className={cn(V3_BUTTON_SHAPE, 'gap-2 text-ui-compact font-normal text-muted-ink hover:bg-hover hover:text-ink')}>

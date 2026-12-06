@@ -1,5 +1,5 @@
 // Fork（almanac ALMNC-111.2）：瀏覽器剪藏（Classic #37）的 V3 入口在一般分頁；
-// 讀寫的是同一組 get/set_web_clipper_enabled 指令（記錄分頁用的那組），classic 下不重複顯示。
+// 讀寫的是同一組 get/set_web_clipper_enabled 指令（記錄分頁用的那組）。
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderV3, screen, waitFor } from '@/test/render-v3'
 import { WebClipperSection } from './web-clipper-section'
@@ -38,12 +38,5 @@ describe('一般分頁：瀏覽器剪藏入口（ALMNC-111.2）', () => {
 
     await user.click(screen.getByRole('button', { name: '前往官網下載' }))
     await waitFor(() => expect(tauri.openUrl).toHaveBeenCalledWith('https://notegen.top/cn/web-clipper/download'))
-  })
-
-  it('classic 不顯示（classic 在記錄分頁）', () => {
-    renderV3(<WebClipperSection />, { mode: 'classic' })
-    expect(screen.queryByText('瀏覽器剪藏')).not.toBeInTheDocument()
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
-    expect(tauri.invoke).not.toHaveBeenCalled()
   })
 })

@@ -138,7 +138,6 @@ export function ResearchMapPage() {
       <PageHeader
         title={t('page.title')}
         subtitle={view.status === 'ready' ? view.data.graph.moc.name : undefined}
-        onBack={returnToDomain}
         actions={(
           <button ref={back} type="button" className={BUTTON} onClick={returnToDomain}>
             <ChevronLeft className="size-4" aria-hidden />{t('page.back')}

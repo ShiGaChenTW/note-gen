@@ -8,7 +8,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { useUiV3 } from '@/lib/fork-ui'
 import dynamic from 'next/dynamic'
 import { Spinner } from '@/components/ui/spinner'
 import useSettingStore from '@/stores/setting'
@@ -45,13 +44,11 @@ export function SettingsDialog() {
   const [mountedSections, setMountedSections] = useState<SettingSection[]>([activeSection])
   const pluginSectionAvailable = useCallback((section: string) => settingsPlugins.some(plugin =>
     `plugin:${plugin.manifest.id}` === section), [settingsPlugins])
-  const v3 = useUiV3()
-  // Fork（almanac ALMNC-45）：classic 下不停在 V3 專屬分頁（例如上次停在電子紙後切回 classic）；
-  // ALMNC-83.2：新介面下停在記憶管理（舊的深連結或上次停的頁）改停夥伴分頁。
+  // Fork（almanac ALMNC-83.2）：停在不列出的分頁（舊的深連結或上次停的頁）時改停別頁，記憶管理改停夥伴分頁。
   const selectedSection = isPluginSettingSection(activeSection) && initialized && !pluginSectionAvailable(activeSection)
-    ? 'plugins' : !isPluginSettingSection(activeSection) ? fallbackSettingSection(activeSection, v3) : activeSection
+    ? 'plugins' : !isPluginSettingSection(activeSection) ? fallbackSettingSection(activeSection) : activeSection
   const sectionsToRender = [...new Set([...mountedSections, selectedSection])].filter(section =>
-    (!isPluginSettingSection(section) || pluginSectionAvailable(section)) && (isPluginSettingSection(section) || isSettingSectionVisible(section, v3)))
+    (!isPluginSettingSection(section) || pluginSectionAvailable(section)) && (isPluginSettingSection(section) || isSettingSectionVisible(section)))
 
   useEffect(() => {
     if (initialized && isPluginSettingSection(activeSection) && !pluginSectionAvailable(activeSection)) {

@@ -2,7 +2,6 @@
 import React, { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { useUiModeStore } from '@/lib/fork-ui'
 import useSettingStore, { useSettingsHydrationStore } from '@/stores/setting'
 import useHomeStore from '@/stores/home'
 import useInboxStore from '@/stores/inbox'
@@ -28,7 +27,6 @@ vi.mock('./chat/chat-footer', () => ({ ChatFooter: () => 'model and writing assi
 vi.mock('./unified-sync-status', () => ({ UnifiedSyncStatus: () => 'sync' }))
 // Fork（almanac ALMNC-122.9）：V3 狀態列多了背景作業項目。
 vi.mock('./background-ops-status', () => ({ BackgroundOpsStatus: () => 'background ops' }))
-vi.mock('./today/today-status-item', () => ({ TodayStatusItem: () => 'today' }))
 vi.mock('./daily/daily-calendar', () => ({ DailyNavStatusItem: () => 'date' }))
 vi.mock('@/components/plugins/plugin-embedded-views', () => ({
   PluginEmbeddedView: () => null,
@@ -66,7 +64,6 @@ let root: Root
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  useUiModeStore.setState({ mode: 'v3' })
   useSettingsHydrationStore.setState({ status: 'ready' })
   useSettingStore.setState({ primaryBackupMethod: 'cloudFolder' })
   useHomeStore.setState({ visible: false, loaded: false })
@@ -106,7 +103,7 @@ function Workspace() {
   )
 }
 
-it('hides editor controls only while the Today page is loaded and visible in v3', () => {
+it('hides editor controls only while the Today page is loaded and visible', () => {
   act(() => root.render(createElement(Workspace)))
   act(() => useHomeStore.setState({ visible: true }))
   expect(host.textContent).toContain('copy editor text')
@@ -117,19 +114,10 @@ it('hides editor controls only while the Today page is loaded and visible in v3'
   for (const label of ['workspace', 'sync', 'background ops', 'model and writing assistant', 'date', 'global plugins']) {
     expect(host.textContent).toContain(label)
   }
-  // Fork（almanac ALMNC-56.7，P05）：V3 的狀態列不放「需處理」。
-  expect(host.textContent).not.toContain('today')
 
   act(() => useHomeStore.setState({ visible: false }))
   expect(host.textContent).toContain('copy editor text')
   expect(host.textContent).toContain('editor stats')
-
-  act(() => {
-    useUiModeStore.setState({ mode: 'classic' })
-    useHomeStore.setState({ visible: true })
-  })
-  expect(host.textContent).toContain('copy editor text')
-  expect(host.textContent).toContain('today')
 })
 
 it.each([

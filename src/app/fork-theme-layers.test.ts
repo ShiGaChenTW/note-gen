@@ -1,5 +1,5 @@
 // Fork（almanac ALMNC-122.10）：設計 token 分成原始層（--raw-*）與語意層之後，畫面不能變。
-// 這支測試照 CSS 的串接順序，算出四種情況（classic／V3 × 亮／暗）下每個 token 的最終值（var() 全部展開），
+// 這支測試照 CSS 的串接順序，算出 V3 亮／暗兩種情況下每個 token 的最終值（var() 全部展開），
 // 和 fixture（拆層前 origin/dev 版 fork-theme.css 算出的值）逐一比對。新增的 --raw-* 不在 fixture 裡，不比對。
 // 刻意改色值時：確認是要改的，再用 UPDATE_FORK_THEME_FIXTURE=1 重跑這支測試更新 fixture，並在 PR 說明。
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -15,10 +15,8 @@ const DARK = '.dark'
 const V3_ROOT = ':root:where([data-ui="v3"])'
 const V3_DARK = '.dark:where([data-ui="v3"])'
 
-/** 四種情況各自會套到 <html> 的選擇器。這四種特異度相同，最終值由檔案裡的先後順序決定。 */
+/** 兩種情況各自會套到 <html> 的選擇器（ALMNC-111.9 起沒有 classic）。特異度相同，最終值由檔案裡的先後順序決定。 */
 const THEMES: Record<string, string[]> = {
-  'classic-light': [ROOT],
-  'classic-dark': [ROOT, DARK],
   'v3-light': [ROOT, V3_ROOT],
   'v3-dark': [ROOT, V3_ROOT, DARK, V3_DARK],
 }
@@ -86,7 +84,7 @@ if (process.env.UPDATE_FORK_THEME_FIXTURE) {
 const BEFORE = JSON.parse(readFileSync(FIXTURE, 'utf8')) as Record<string, Record<string, string>>
 
 describe('fork-theme token layers keep every final value (ALMNC-122.10)', () => {
-  it('the fixture covers the semantic tokens of all four themes', () => {
+  it('the fixture covers the semantic tokens of both themes', () => {
     expect(Object.keys(BEFORE).sort()).toEqual(Object.keys(THEMES).sort())
     for (const name of ['--bg', '--panel', '--ink', '--muted-ink', '--line', '--line-strong', '--chrome', '--sel', '--danger', '--brand-accent']) {
       expect(BEFORE['v3-light'][name], name).toBeTruthy()

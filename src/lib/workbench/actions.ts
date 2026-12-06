@@ -623,8 +623,6 @@ async function isMobileContext(): Promise<boolean> {
 /** 這些登錄只在桌面版 V3、而且是附帶動作：失敗只記一筆，不影響原本的存檔。 */
 async function autoRegister(input: AutoSourceInput | undefined): Promise<void> {
   if (!input) return
-  const { isUiV3 } = await import('@/lib/fork-ui')
-  if (!isUiV3()) return
   if (await isMobileContext()) return
   try {
     await submitAutoSource(input)
@@ -653,8 +651,6 @@ export function registerRecordAttachment(attachment: RecordAttachment): Promise<
 
 async function registerExternalRecord(input: NewSourceInput | undefined): Promise<void> {
   if (!input) return
-  const { isUiV3 } = await import('@/lib/fork-ui')
-  if (!isUiV3()) return
   if (await isMobileContext()) return
   try {
     const db = await import('@/db/v3-sources')
@@ -735,8 +731,6 @@ export async function sendRecordForExtraction(note: { path: string, content: str
 export async function registerConversationConclusion(summary: { conversation: string, content: string, path?: string }): Promise<void> {
   const input = conversationConclusionSource(summary)
   if (!input) return
-  const { isUiV3 } = await import('@/lib/fork-ui')
-  if (!isUiV3()) return
   if (await isMobileContext()) return
   try {
     await submitVersionedSource(input)

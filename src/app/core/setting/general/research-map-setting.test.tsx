@@ -43,12 +43,11 @@ describe('AdvancedSettings 研究圖實驗開關', () => {
   })
 
   it.each([
-    ['classic', 'classic' as const, {}],
-    ['行動裝置', 'v3' as const, { mobile: true }],
-    ['純瀏覽器', 'v3' as const, { tauri: false }],
-  ])('%s 不出現開關', (_name, mode, change) => {
+    ['行動裝置', { mobile: true }],
+    ['純瀏覽器', { tauri: false }],
+  ])('%s 不出現開關', (_name, change) => {
     Object.assign(platform, change)
-    renderV3(<AdvancedSettings />, { mode })
+    renderV3(<AdvancedSettings />)
 
     expect(screen.queryByRole('switch', { name: NAME })).not.toBeInTheDocument()
   })

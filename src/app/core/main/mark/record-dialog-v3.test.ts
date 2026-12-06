@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Fork（almanac ALMNC-56 重跑稽核）：新增資料源對話框——匯入 Email、會議逐字稿、訂閱 RSS 時顯示「處理中」並 disable 按鈕，
-// 結束後焦點回到按下的按鈕；V3 的類型列用下拉選單（不用原生 select）、停止錄音鈕用 danger 色；classic 維持原樣。
+// 結束後焦點回到按下的按鈕；V3 的類型列用下拉選單（不用原生 select）、停止錄音鈕用 danger 色。
 // ALMNC-46 AC #6：貼連結時的「稍後讀」把連結加進稍後讀清單（不建資料源），重複網址提示已在清單。
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -8,7 +8,6 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '../../../../../messages/zh-TW.json'
 import common from '../../../../../messages/common/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 
 await vi.hoisted(async () => {
   vi.stubGlobal('React', (await import('react')).default)
@@ -72,7 +71,6 @@ const flush = (ms = 0) => act(async () => { await new Promise(resolve => setTime
 beforeEach(() => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
-  useUiModeStore.setState({ mode: 'v3' })
   fake.recording.isRecording = false
   container = document.createElement('div')
   document.body.append(container)
@@ -114,26 +112,15 @@ describe('新增資料源對話框（V3）', () => {
     expect(row.className).toContain('rounded-(--r)')
     expect(row.querySelector('[data-testid="record-type-trigger"]')!.getAttribute('aria-label')).toBe(messages.record.mark.unified.typeLabel)
   })
-
-  it('classic 的類型列維持原生 select', async () => {
-    useUiModeStore.setState({ mode: 'classic' })
-    render(h(UnifiedRecordDialog))
-    act(() => emitter.emit('unified-record-open'))
-    await flush(60)
-    expect(document.body.querySelector('[role="dialog"] select')).not.toBeNull()
-    expect(document.body.querySelector('[data-testid="record-type-row"]')).toBeNull()
-  })
 })
 
 describe('錄音中的停止鈕', () => {
-  it('V3 用 danger 色，classic 維持紅色', () => {
+  it('用 danger 色', () => {
     fake.recording.isRecording = true
     render(h(UnifiedRecordButton, { target: 'source' }))
     const stop = () => container.querySelector(`button[aria-label="${messages.record.mark.unified.stopRecording}"]`)!
     expect(stop().className).toContain('text-danger')
     expect(stop().className).not.toContain('text-red-500')
-    act(() => useUiModeStore.setState({ mode: 'classic' }))
-    expect(stop().className).toContain('text-red-500')
   })
 })
 
@@ -195,14 +182,10 @@ describe('新增資料源貼連結：稍後讀（ALMNC-46 AC #6）', () => {
     expect(button(readLater)).toBeUndefined()
   })
 
-  it('classic 與記錄模式都不顯示「稍後讀」', async () => {
+  it('記錄模式不顯示「稍後讀」', async () => {
     render(h(UnifiedRecordDialog))
     act(() => emitter.emit('unified-record-open', { prefillText: 'https://example.com/post' }))
     await flush(60)
-    expect(button(readLater)).toBeUndefined()
-    act(() => useUiModeStore.setState({ mode: 'classic' }))
-    await openSource('https://example.com/post')
-    expect(button(messages.workbench.import.subscribeRss)).toBeDefined()
     expect(button(readLater)).toBeUndefined()
   })
 })

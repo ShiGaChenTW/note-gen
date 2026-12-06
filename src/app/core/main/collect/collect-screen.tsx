@@ -1,7 +1,7 @@
 'use client'
 
 // Fork（almanac ALMNC-8）：V3 收集頁。一個框收文字、連結、圖片與檔案，系統拆成筆記、任務、時段等提案，逐條收下、修改或丟掉。
-// 做法同 Inbox 頁：蓋在編輯器與右側欄上方、留著左側欄。只在新介面（v3）顯示。
+// 做法同 Inbox 頁：蓋在編輯器與右側欄上方、留著左側欄。
 // 外觀依 redesign_v5.html：單色、提案是虛線框、收下後變實線。
 import { Segmented } from '@/components/v3/segmented'
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent } from 'react'
@@ -14,7 +14,6 @@ import { Kbd } from '@/components/ui/kbd'
 import { KBD_ON_BUTTON, V3_BUTTON_SHAPE } from '@/components/v3/button-shape'
 import { extractSchedule } from '@/lib/collect/split'
 import type { CollectInput, ProposalKind } from '@/lib/collect/types'
-import { useUiV3 } from '@/lib/fork-ui'
 import { recordNoteContent } from '@/lib/inbox/record-to-note'
 import { replacedProposalKeys } from '@/lib/proposals/trail'
 import { classifyUnifiedRecordInput } from '@/lib/unified-record-input'
@@ -258,13 +257,12 @@ function Entry({ item }: { item: CaptureItem }) {
 
 export function CollectScreen() {
   const t = useTranslations('collect')
-  const isV3 = useUiV3()
   const visible = useCollectStore(state => state.visible)
   const hide = useCollectStore(state => state.hide)
   const captures = useCollectStore(state => state.items)
   const loadError = useCollectStore(state => state.loadError)
   const research = useResearchProjectionContext()
-  const trail = useProposalTrailStore(state => visible && isV3 ? state.trail : undefined)
+  const trail = useProposalTrailStore(state => visible ? state.trail : undefined)
   const items = useMemo(() => {
     const replaced = replacedProposalKeys(captures)
     return captures.filter(item => !item.proposals.some(proposal => proposal.slot)
@@ -288,10 +286,9 @@ export function CollectScreen() {
   const fileRef = useRef<HTMLInputElement>(null)
   const areaRef = useRef<HTMLTextAreaElement>(null)
 
-  const active = visible && isV3
   useEffect(() => {
-    if (active) void refreshInbox()
-  }, [active, refreshInbox])
+    if (visible) void refreshInbox()
+  }, [visible, refreshInbox])
 
   const unprocessed = useMemo(() => selectUnprocessedRecords({ records, processed }), [records, processed])
   const queued = useMemo(() => new Set(items.map(item => item.recordId).filter((id): id is number => id !== undefined)), [items])
@@ -302,7 +299,7 @@ export function CollectScreen() {
     done: items.filter(item => item.state === 'ready' && waiting(item) === 0).length,
   }), [items])
 
-  if (!active) return null
+  if (!visible) return null
 
   const trimmed = text.trim()
   const kind = trimmed ? classifyUnifiedRecordInput(trimmed) : null
@@ -366,7 +363,7 @@ export function CollectScreen() {
 
   return (
     <PageSurface label={t('title')} onDismiss={hide}>
-      <PageHeader title={t('title')} subtitle={t('subtitle')} onBack={hide} tabs={<CollectTabs active="collect" />} />
+      <PageHeader title={t('title')} subtitle={t('subtitle')} tabs={<CollectTabs active="collect" />} />
       <CollectLoadNotice />
       <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_300px] lg:overflow-hidden">
         <div className="min-w-0 px-6 py-5 lg:overflow-y-auto">

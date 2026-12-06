@@ -11,7 +11,7 @@ describe('keepsJournalPage', () => {
   })
 
   it('開著日誌頁時打開日誌筆記：留著日誌頁', () => {
-    useUiModeStore.setState({ mode: 'v3', loaded: true })
+    useUiModeStore.setState({ loaded: true })
     useMainPageOverlay.setState({ visible: true, page: 'journal' })
     expect(keepsJournalPage('20 Journal/21 Daily/20261130.md')).toBe(true)
     expect(keepsJournalPage('30 筆記/卡片盒.md')).toBe(false)

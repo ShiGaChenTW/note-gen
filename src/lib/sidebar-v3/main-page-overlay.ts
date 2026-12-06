@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { isUiV3 } from '@/lib/fork-ui'
 import type { MainPage } from './nav'
 
 interface MainPageOverlay {
@@ -12,6 +11,6 @@ interface MainPageOverlay {
 export const useMainPageOverlay = create<MainPageOverlay>(set => ({
   visible: false,
   page: null,
-  show: page => { if (isUiV3()) set({ visible: true, page }) },
+  show: page => set({ visible: true, page }),
   hide: () => set({ visible: false, page: null }),
 }))

@@ -1,9 +1,8 @@
 'use client'
 
-// Fork（almanac ALMNC-124）：主題發現的排程掃描。由 fork-services.tsx 掛一次，只在 V3 跑；
+// Fork（almanac ALMNC-124）：主題發現的排程掃描。由 fork-services.tsx 掛一次；
 // 設定 > 夥伴打開開關後，每小時檢查一次，距離上次掃描超過一天就安靜地掃（沒找到不提示）。
 import { useEffect } from 'react'
-import { useUiV3 } from '@/lib/fork-ui'
 import { scheduledScanDue, useTopicDiscoveryStore } from '@/lib/moc/topic-discovery-store'
 import useSettingStore, { useSettingsHydrationStore } from '@/stores/setting'
 import useVaultIndexStore from '@/stores/vault-index'
@@ -19,13 +18,12 @@ export function shouldRunScheduledScan(now = Date.now()): boolean {
 }
 
 export function TopicDiscoveryService() {
-  const v3 = useUiV3()
   const ready = useSettingsHydrationStore(state => state.status === 'ready')
   const enabled = useTopicDiscoveryStore(state => state.scheduleEnabled)
   const workspace = useSettingStore(state => state.workspacePath)
 
   useEffect(() => {
-    if (!v3 || !ready || !enabled) return
+    if (!ready || !enabled) return
     const check = () => {
       if (!shouldRunScheduledScan()) return
       void import('@/lib/moc/topic-discovery-runtime').then(module => module.runTopicScan({ quiet: true }))
@@ -33,7 +31,7 @@ export function TopicDiscoveryService() {
     check()
     const timer = setInterval(check, TOPIC_SCAN_CHECK_MS)
     return () => clearInterval(timer)
-  }, [v3, ready, enabled, workspace])
+  }, [ready, enabled, workspace])
 
   return null
 }

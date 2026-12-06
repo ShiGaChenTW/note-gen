@@ -183,11 +183,7 @@ describe('fork-theme v5 tokens', () => {
     expect(rule).toContain('border-radius: var(--r-panel);')
   })
 
-  it('keeps the classic palette when the new interface is off', () => {
-    const classicRoot = css.slice(css.indexOf('\n:root {') + 1, css.indexOf('\n}', css.indexOf('\n:root {')))
-    expect(classicRoot).toMatch(/--primary: 31 92% 35%/)
-    const classicHues = tokensCss.slice(tokensCss.indexOf('\n:root {'), tokensCss.indexOf(':root:where([data-ui="v3"])'))
-    expect(classicHues).toMatch(/--hue-blue-500: oklch\(62\.3% 0\.214 259\.815\)/)
+  it('keeps the v3 Tailwind variant', () => {
     expect(tokensCss).toMatch(/@custom-variant v3 /)
   })
 
@@ -195,7 +191,7 @@ describe('fork-theme v5 tokens', () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/)
   })
 
-  // ALMNC-120 S1（設計規範 v1.1）：圓角三級 4／6／12，舊名做成別名；classic 維持 0.5rem。
+  // ALMNC-120 S1（設計規範 v1.1）：圓角三級 4／6／12，舊名做成別名。
   // 共用 token 區塊排在淺色區塊之後，同一個選擇器、後寫的生效，所以讀「最後一次定義」。
   it('uses the three-step v3 radius scale with legacy aliases', () => {
     // ALMNC-120 S7：shadcn --radius 和 --r-ctl 一致（6px＝0.375rem），上游元件只靠 token 生效
@@ -215,7 +211,6 @@ describe('fork-theme v5 tokens', () => {
     expect(['s1', 's2', 's3', 's4', 's5', 's6', 's7'].map(effective)).toEqual(['4px', '8px', '12px', '16px', '24px', '32px', '48px'])
     // 深色區塊不另定圓角，亮暗共用
     expect(block('.dark')).not.toMatch(/--r(?:-[a-z]+)?:/)
-    expect(css).toMatch(/:root \{[^}]*--radius: 0\.5rem;/)
   })
 
   it('maps the six-step v1.1 type scale with fixed line heights', () => {

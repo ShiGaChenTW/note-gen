@@ -10,14 +10,12 @@
 import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
-import { useUiV3 } from '@/lib/fork-ui'
 import useMocStore from '@/stores/moc'
 import useVaultIndexStore from '@/stores/vault-index'
 
 const REBUILD_DEBOUNCE_MS = 1500
 
 export function MocRebuildService() {
-  const v3 = useUiV3()
   const t = useTranslations('mocReconcile')
   const translate = useRef(t)
   translate.current = t
@@ -27,12 +25,11 @@ export function MocRebuildService() {
   const again = useRef(false)
 
   useEffect(() => {
-    if (!v3) return
     void import('@/lib/moc/scott-pins-runtime').then(module => module.registerScottPinStorage()).catch(error => console.debug('[moc] Scott 指定標記儲存未註冊：', error))
-  }, [v3])
+  }, [])
 
   useEffect(() => {
-    if (!v3 || !ready) return
+    if (!ready) return
     const run = async (): Promise<void> => {
       if (running.current) {
         again.current = true
@@ -63,7 +60,7 @@ export function MocRebuildService() {
     }
     const timer = setTimeout(() => void run(), REBUILD_DEBOUNCE_MS)
     return () => clearTimeout(timer)
-  }, [v3, ready, revision])
+  }, [ready, revision])
 
   return null
 }

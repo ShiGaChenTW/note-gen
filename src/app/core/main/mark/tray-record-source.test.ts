@@ -7,7 +7,6 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '../../../../../messages/zh-TW.json'
 import common from '../../../../../messages/common/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 import { trayRecordOpen } from '@/lib/tray/tray-record-routing'
 
 await vi.hoisted(async () => {
@@ -60,8 +59,8 @@ const flush = (ms = 0) => act(async () => { await new Promise(resolve => setTime
 const dialog = () => document.body.querySelector('[role="dialog"]')
 const textarea = () => document.body.querySelector('textarea') as HTMLTextAreaElement
 
-async function openFromTray(action: string, v3: boolean) {
-  const routed = trayRecordOpen(action, v3)!
+async function openFromTray(action: string) {
+  const routed = trayRecordOpen(action)!
   act(() => emitter.emit(routed.event, routed.payload))
   await flush(60)
 }
@@ -106,8 +105,7 @@ afterEach(() => {
 
 describe('系統匣記錄動作（ALMNC-111.7）', () => {
   it('新介面：系統匣「記連結」打開新增資料源，存的連結進工作台資料源清單，不寫記錄', async () => {
-    useUiModeStore.setState({ mode: 'v3' })
-    await openFromTray('record-link', true)
+    await openFromTray('record-link')
     expect(dialog()?.textContent).toContain(messages.workbench.add.title)
     await paste('https://example.com/post')
     await save()
@@ -118,23 +116,12 @@ describe('系統匣記錄動作（ALMNC-111.7）', () => {
   })
 
   it('新介面：系統匣「記文字」貼上的文字存成資料源（帶貼上字數），不寫記錄', async () => {
-    useUiModeStore.setState({ mode: 'v3' })
-    await openFromTray('record-text', true)
+    await openFromTray('record-text')
     expect(dialog()?.textContent).toContain(messages.workbench.add.title)
     await paste('會議重點：下週交報價')
     await save()
     expect(addNewSource).toHaveBeenCalledWith(expect.objectContaining({ type: 'text', content: '會議重點：下週交報價', pastedChars: 10 }))
     expect(openWorkbench).toHaveBeenCalledWith('sources', 'src:1')
     expect(insertMark).not.toHaveBeenCalled()
-  })
-
-  it('classic：系統匣「記文字」照舊打開記錄對話框、存成記錄', async () => {
-    useUiModeStore.setState({ mode: 'classic' })
-    await openFromTray('record-text', false)
-    expect(dialog()?.textContent).toContain(messages.record.mark.unified.title)
-    await paste('classic 的一段話')
-    await save()
-    expect(insertMark).toHaveBeenCalledWith(expect.objectContaining({ type: 'text', content: 'classic 的一段話' }))
-    expect(addNewSource).not.toHaveBeenCalled()
   })
 })

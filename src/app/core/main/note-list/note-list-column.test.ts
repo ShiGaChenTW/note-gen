@@ -5,7 +5,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import zhTW from '../../../../../messages/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 import { crossedBelow, NOTE_LIST_COLLAPSE_PX, useNoteListStore } from '@/lib/note-list/note-list'
 import { MobileModeProvider } from '@/hooks/use-mobile'
 import { linkExclusiveOverlays } from '@/lib/fork-overlays/exclusive'
@@ -70,7 +69,6 @@ beforeEach(() => {
   Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 600 })
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('ResizeObserver', FakeResizeObserver)
-  useUiModeStore.setState({ mode: 'v3' })
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -225,10 +223,7 @@ describe('ALMNC-54.22 note selection', () => {
     } finally { unlink() }
   })
 
-  it('keeps the selection control out of classic and mobile layouts', () => {
-    act(() => useUiModeStore.setState({ mode: 'classic' }))
-    expect(list()).toBeNull()
-    act(() => useUiModeStore.setState({ mode: 'v3' }))
+  it('keeps the selection control out of the mobile layout', () => {
     act(() => root.render(h(NextIntlClientProvider, {
       locale: 'zh-TW', messages: zhTW, timeZone: 'Asia/Taipei',
       children: h(MobileModeProvider, { mobile: true, children: h(NoteListColumn) }),

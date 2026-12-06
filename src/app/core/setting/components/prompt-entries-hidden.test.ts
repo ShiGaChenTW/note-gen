@@ -45,31 +45,28 @@ afterEach(async () => {
 async function loadMenus(enabled?: boolean) {
   flag.value = enabled
   vi.resetModules()
-  const [{ SettingTab: DesktopSettingTab }, { SettingTab: MobileSettingTab }, { Tabs }, { useUiModeStore }] = await Promise.all([
+  const [{ SettingTab: DesktopSettingTab }, { SettingTab: MobileSettingTab }, { Tabs }] = await Promise.all([
     import('./setting-tab'),
     import('@/app/mobile/setting/components/setting-tab'),
     import('@/components/ui/tabs'),
-    import('@/lib/fork-ui'),
   ])
   // 沒指定開關時走真實值（false）；確定真的讀到了，避免 undefined 被當成關閉而空過。
   if (enabled === undefined) expect(flag.actual).toBe(false)
-  return { DesktopSettingTab, MobileSettingTab, Tabs, useUiModeStore }
+  return { DesktopSettingTab, MobileSettingTab, Tabs }
 }
 
 async function render(node: React.ReactElement) {
   await act(async () => root.render(h(NextIntlClientProvider, { locale: 'zh-TW', messages: zhTW, timeZone: 'Asia/Taipei', children: node })))
 }
 
-async function desktopMenuTitles(enabled: boolean | undefined, mode: 'v3' | 'classic') {
-  const { DesktopSettingTab, Tabs, useUiModeStore } = await loadMenus(enabled)
-  useUiModeStore.setState({ mode })
+async function desktopMenuTitles(enabled: boolean | undefined) {
+  const { DesktopSettingTab, Tabs } = await loadMenus(enabled)
   await render(h(Tabs, { defaultValue: 'general', orientation: 'vertical' }, h(DesktopSettingTab)))
   return [...host.querySelectorAll('[role="tab"]')].map(tab => tab.textContent?.trim())
 }
 
-async function mobileMenuTitles(enabled: boolean | undefined, mode: 'v3' | 'classic') {
-  const { MobileSettingTab, useUiModeStore } = await loadMenus(enabled)
-  useUiModeStore.setState({ mode })
+async function mobileMenuTitles(enabled: boolean | undefined) {
+  const { MobileSettingTab } = await loadMenus(enabled)
   await render(h(MobileSettingTab))
   return [...host.querySelectorAll('button')].map(button => button.textContent?.trim())
 }
@@ -80,26 +77,22 @@ describe('ALMNC-83.3 settings menu has no 提示詞 page', () => {
     expect(real.PROMPT_LIBRARY_ENABLED).toBe(false)
   })
 
-  for (const mode of ['v3', 'classic'] as const) {
-    it(`desktop settings menu (${mode}) lists no 提示詞 tab`, async () => {
-      const titles = await desktopMenuTitles(undefined, mode)
-      expect(titles).toContain(zhTW.settings.general.title)
-      expect(titles).not.toContain(PROMPT_TITLE)
-    })
+  it('desktop settings menu lists no 提示詞 tab', async () => {
+    const titles = await desktopMenuTitles(undefined)
+    expect(titles).toContain(zhTW.settings.general.title)
+    expect(titles).not.toContain(PROMPT_TITLE)
+  })
 
-    it(`mobile settings menu (${mode}) lists no 提示詞 item`, async () => {
-      const titles = await mobileMenuTitles(undefined, mode)
-      expect(titles).toContain(zhTW.settings.general.title)
-      expect(titles).not.toContain(PROMPT_TITLE)
-    })
-  }
+  it('mobile settings menu lists no 提示詞 item', async () => {
+    const titles = await mobileMenuTitles(undefined)
+    expect(titles).toContain(zhTW.settings.general.title)
+    expect(titles).not.toContain(PROMPT_TITLE)
+  })
 
-  it('control: with the flag on, both menus do list 提示詞 (both UIs)', async () => {
-    for (const mode of ['v3', 'classic'] as const) {
-      expect(await desktopMenuTitles(true, mode)).toContain(PROMPT_TITLE)
-      await act(async () => root.render(null))
-      expect(await mobileMenuTitles(true, mode)).toContain(PROMPT_TITLE)
-      await act(async () => root.render(null))
-    }
+  it('control: with the flag on, both menus do list 提示詞', async () => {
+    expect(await desktopMenuTitles(true)).toContain(PROMPT_TITLE)
+    await act(async () => root.render(null))
+    expect(await mobileMenuTitles(true)).toContain(PROMPT_TITLE)
+    await act(async () => root.render(null))
   })
 })

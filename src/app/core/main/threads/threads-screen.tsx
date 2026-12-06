@@ -1,7 +1,7 @@
 'use client'
 
 // Fork（almanac ALMNC-14）：V3 對話頁。左邊是對話串列表（可依專案分組或依時間），右邊就是既有的對話面板（輸入框、審批、修改比對都沒動）。
-// 做法同收集頁：蓋在編輯器與右側欄上方、留著左側欄；只在新介面（v3）顯示。
+// 做法同收集頁：蓋在編輯器與右側欄上方、留著左側欄。
 // 對話面板只有一份（chat-dock.tsx 把右側欄那份搬進來），所以這裡不重寫任何對話內部。
 import { Segmented } from '@/components/v3/segmented'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -13,7 +13,6 @@ import { V3_BUTTON_SHAPE } from '@/components/v3/button-shape'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
-import { useUiV3 } from '@/lib/fork-ui'
 import { groupThreads, listProjects, projectOf, threadKey, type ThreadConversation, type ThreadGroupMode } from '@/lib/threads/projects'
 import { archivedNames, listArchivedProjects } from '@/lib/projects/archive'
 import { cn } from '@/lib/utils'
@@ -346,7 +345,6 @@ export function ThreadList() {
 
 export function ThreadsScreen() {
   const t = useTranslations('threads')
-  const isV3 = useUiV3()
   const visible = useThreadsStore(state => state.visible)
   const hide = useThreadsStore(state => state.hide)
   const mode = useThreadsStore(state => state.mode)
@@ -358,7 +356,7 @@ export function ThreadsScreen() {
   const loading = useChatStore(state => state.loading)
   const autoCollapseRightSidebar = useSidebarStore(state => state.setThreadsRightSidebarAutoCollapse)
   const hostRef = useCallback((node: HTMLDivElement | null) => setChatHost(node), [setChatHost])
-  const active = visible && isV3
+  const active = visible
 
   useEffect(() => {
     if (!active) return
@@ -392,7 +390,6 @@ export function ThreadsScreen() {
       <PageHeader
         title={t('title')}
         subtitle={t('subtitle')}
-        onBack={hide}
         actions={(
           <Button className={cn(V3_BUTTON_SHAPE, 'gap-2 px-3')} disabled={loading} onClick={() => void startNewConversation()}>
             <MessageSquarePlus aria-hidden className="size-4" />{t('newThread')}

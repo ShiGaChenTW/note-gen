@@ -6,7 +6,6 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import zhTWBase from '../../../../../messages/zh-TW.json'
 import commonZhTW from '../../../../../messages/common/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 import { useSidebarStore } from '@/stores/sidebar'
 import { SidebarV3Header } from './sidebar-v3-header'
 
@@ -24,7 +23,6 @@ beforeEach(() => {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  useUiModeStore.setState({ mode: 'v3' })
   useSidebarStore.setState({ leftSidebarVisible: true, centerPanelVisible: true, rightSidebarVisible: true })
 })
 

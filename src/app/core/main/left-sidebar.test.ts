@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-// Fork（almanac ALMNC-56.7，RPT-2026-009 P07）：V3 左側欄在元件開頭就換成新側欄，不先跑 classic 才需要的 hooks；classic 照舊。
+// Fork（almanac ALMNC-56.7，RPT-2026-009 P07；ALMNC-111.9）：左側欄就是新側欄，不跑舊側欄才需要的 hooks。
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import zhTW from '../../../../messages/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 
 const spies = vi.hoisted(() => ({
   useDecisions: vi.fn(() => []),
@@ -58,23 +57,10 @@ function render() {
   act(() => root.render(h(NextIntlClientProvider, { locale: 'zh-TW', messages: zhTW, timeZone: 'Asia/Taipei', children: h(LeftSidebar) })))
 }
 
-it('P07: V3 renders the new sidebar without running the classic-only hooks', () => {
-  useUiModeStore.setState({ mode: 'v3' })
+it('P07: renders the new sidebar without running the classic-only hooks', () => {
   render()
   expect(container.textContent).toBe('v3 sidebar')
   expect(spies.useDecisions).not.toHaveBeenCalled()
   expect(spies.useInboxPendingCount).not.toHaveBeenCalled()
   expect(spies.usePluginLocalization).not.toHaveBeenCalled()
-})
-
-it('classic still renders the classic sidebar (with its hooks)', () => {
-  useUiModeStore.setState({ mode: 'classic' })
-  render()
-  expect(container.querySelector('[data-left-sidebar]')).not.toBeNull()
-  expect(container.querySelector('nav')?.textContent).toContain('Overview')
-  // Fork（almanac ALMNC-81）：提示詞功能先關閉，classic 側欄不放 Prompts
-  expect(container.querySelector('nav')?.textContent).toContain('Inbox')
-  expect(container.querySelector('nav')?.textContent).not.toContain('Prompts')
-  expect(spies.useInboxPendingCount).toHaveBeenCalled()
-  expect(spies.usePluginLocalization).toHaveBeenCalled()
 })

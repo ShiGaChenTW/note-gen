@@ -2,7 +2,7 @@
 
 // Fork（almanac ALMNC-54.17）：V3「我的筆記」的中間欄。點側欄「我的筆記」或其中的資料夾時出現，
 // 列出該資料夾（含子資料夾）的筆記，最近修改的在上（編輯區工具列置頂的排最前面）；點一列在右邊編輯器打開，開著的那篇標成選中。
-// 其他 V3 頁面（今天、工作台、對話⋯⋯）打開時由 linkExclusiveOverlays 收起，classic 不顯示。
+// 其他 V3 頁面（今天、工作台、對話⋯⋯）打開時由 linkExclusiveOverlays 收起。
 // Fork（almanac ALMNC-56.7，A07）：頁首有關閉鈕、清單裡按 Esc 收起；中間面板窄於約 640 px 時自動收起。
 // Fork（almanac ALMNC-56.3 P03）：清單虛擬化（和檔案樹一樣用 @tanstack/react-virtual），只畫看得到的列；
 // 自動存檔只把變動的那一則搬到該在的位置（nextNoteList），不重排整份清單，其他列的物件不變、不重繪。
@@ -14,7 +14,6 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import useDecideStore from '@/stores/decide'
 import useWorkbenchStore from '@/stores/workbench'
 import { EmptyState } from '@/components/v3/empty-state'
-import { useUiV3 } from '@/lib/fork-ui'
 import { crossedBelow, folderName, nextNoteList, relativeTimeLabel, useNoteListStore, type NoteListItem, type NoteListSnapshot } from '@/lib/note-list/note-list'
 import { noteMarksWorkspaceKey } from '@/lib/note-toolbar/note-marks'
 import { cn } from '@/lib/utils'
@@ -43,10 +42,9 @@ function useNow() {
 }
 
 export function NoteListColumn() {
-  const isV3 = useUiV3()
   const visible = useNoteListStore(state => state.visible)
   const folder = useNoteListStore(state => state.folder)
-  if (!isV3 || !visible) return null
+  if (!visible) return null
   return <NoteList key={folder} />
 }
 

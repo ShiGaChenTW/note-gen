@@ -150,11 +150,11 @@ describe('V3 style lint (RPT-2026-009)', () => {
     expect(show(scan(/<select\b/g, hit => NATIVE_SELECT_ALLOWLIST.includes(hit.file)))).toEqual([])
   })
 
-  it('record／add-source dialog: the V3-only parts live in mark/record-dialog-v3.tsx and the shared dialog uses them under V3', () => {
+  it('record／add-source dialog: the V3 parts live in mark/record-dialog-v3.tsx and the shared dialog uses them', () => {
     const dialog = readFileSync(join(SRC, 'app/core/main/mark/unified-record-dialog.tsx'), 'utf8')
     expect(FILES.map(file => relative(SRC, file))).toContain('app/core/main/mark/record-dialog-v3.tsx')
-    expect(dialog).toMatch(/isV3 \? V3_STOP_RECORDING_CLASS : 'text-red-500 hover:text-red-600'/)
-    expect(dialog).toMatch(/\{isV3 \? \(\s*<V3TypeRow/)
+    expect(dialog).toContain('className={V3_STOP_RECORDING_CLASS}')
+    expect(dialog).toContain('<V3TypeRow')
     expect(dialog).toContain('<ImportProgress kind={importBusy} />')
   })
 

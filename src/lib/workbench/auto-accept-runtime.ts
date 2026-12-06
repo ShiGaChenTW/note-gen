@@ -1,7 +1,6 @@
 import { isTauri } from '@tauri-apps/api/core'
 import { dependsOnPendingDraft } from '@/lib/agent-tasks/draft'
 import { isAgentRunnerKind, type AgentTask, type DraftChange } from '@/lib/agent-tasks/types'
-import { isUiV3 } from '@/lib/fork-ui'
 import { planOf } from '@/lib/organize/drafts'
 import { currentWorkspaceIdentity, inspectNote } from '@/lib/organize/vault-io'
 import { applyOps } from '@/lib/ops/runtime'
@@ -11,7 +10,7 @@ import { useAutoAcceptSettings } from './auto-accept-settings'
 import { draftLinkCandidate } from './auto-accept-sources'
 
 export function autoAcceptWorkspace(): string | undefined {
-  if (isTauri() && isUiV3() && useSettingsHydrationStore.getState().status === 'ready') {
+  if (isTauri() && useSettingsHydrationStore.getState().status === 'ready') {
     return useSettingStore.getState().workspacePath || ''
   }
 }

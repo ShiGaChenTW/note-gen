@@ -1,4 +1,3 @@
-import { isUiV3 } from '@/lib/fork-ui'
 import { useWeekOverlay } from '@/lib/week/overlay'
 import useDecideStore from '@/stores/decide'
 import useHomeStore from '@/stores/home'
@@ -8,7 +7,6 @@ import { useMainPageOverlay } from './main-page-overlay'
 import { resolveV3Page } from './routes'
 
 export function openV3Page(id: string) {
-  if (!isUiV3()) return
   const page = resolveV3Page(id)
 
   switch (page) {

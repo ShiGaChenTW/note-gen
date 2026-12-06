@@ -302,7 +302,6 @@ function createDefaultAiHandler(): AiRequestHandler {
 
 function createStoreSeed(): Record<string, unknown> {
   return {
-    almanacUiMode: 'v3',
     currentPage: '/core/main',
     workspacePath: '',
     aiModelList: [
@@ -1059,9 +1058,6 @@ export async function setupTauriMock(page: Page, options: TauriMockOptions = {})
     try {
       if (!window.localStorage.getItem('app-language')) {
         window.localStorage.setItem('app-language', 'zh-TW')
-      }
-      if (!window.localStorage.getItem('almanacUiMode')) {
-        window.localStorage.setItem('almanacUiMode', 'v3')
       }
       if (window.localStorage.getItem('__e2e_clock_offset_ms') === null) {
         window.localStorage.setItem('__e2e_clock_offset_ms', String(initialOffsetMs))

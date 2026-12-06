@@ -6,19 +6,16 @@ import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useUiV3 } from '@/lib/fork-ui'
 import { requestExplore, setExploreHandler, type ExploreRequest } from '@/lib/domain-page/explore'
 import { openWorkbench } from '@/lib/workbench/open'
 import useWorkbenchStore from '@/stores/workbench'
 
 export function ExploreService() {
-  const enabled = useUiV3()
   const t = useTranslations('workbench.blueprint')
   const [dialog, setDialog] = useState<ExploreRequest | null>(null)
   const [topic, setTopic] = useState('')
 
   useEffect(() => {
-    if (!enabled) return
     return setExploreHandler(async request => {
       if ((request.origin === 'new-domain' || request.origin === 'adjacent') && !request.topic) {
         setTopic(request.origin === 'adjacent' ? request.topics[0] ?? '' : '')
@@ -43,9 +40,8 @@ export function ExploreService() {
         throw error
       }
     })
-  }, [enabled, t])
+  }, [t])
 
-  if (!enabled) return null
   return (
     <Dialog open={dialog !== null} onOpenChange={open => { if (!open) setDialog(null) }}>
       <DialogContent>

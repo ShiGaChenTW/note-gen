@@ -3,7 +3,7 @@ import { render, type RenderOptions, type RenderResult } from '@testing-library/
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
 import { ThemeProvider } from '@/components/theme-provider'
-import { applyUiMode, useUiModeStore, type UiMode } from '@/lib/fork-ui'
+import { applyUiMode, useUiModeStore } from '@/lib/fork-ui'
 import en from '../../messages/en.json'
 import zh from '../../messages/zh.json'
 import zhTW from '../../messages/zh-TW.json'
@@ -17,7 +17,6 @@ const LOCALE_MESSAGES: Record<TestLocale, AbstractIntlMessages> = {
 }
 
 export interface RenderV3Options extends Omit<RenderOptions, 'wrapper'> {
-  mode?: UiMode
   locale?: TestLocale
   theme?: 'light' | 'dark'
   messages?: AbstractIntlMessages
@@ -29,15 +28,14 @@ export interface RenderV3Result extends RenderResult {
 
 export function renderV3(ui: ReactElement, options: RenderV3Options = {}): RenderV3Result {
   const {
-    mode = 'v3',
     locale = 'zh-TW',
     theme = 'light',
     messages = LOCALE_MESSAGES[locale],
     ...renderOptions
   } = options
 
-  useUiModeStore.setState({ mode, loaded: true })
-  applyUiMode(mode)
+  useUiModeStore.setState({ loaded: true })
+  applyUiMode()
   try {
     window.localStorage?.setItem('theme', theme)
   } catch {

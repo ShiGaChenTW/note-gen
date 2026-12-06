@@ -3,15 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { shouldExcludeFromSync } from '@/config/sync-exclusions'
 import { isResearchMapAvailable, type ResearchMapEnvironment } from './feature'
 
-const ready: ResearchMapEnvironment = { uiMode: 'v3', isTauri: true, isMobile: false, flag: true }
+const ready: ResearchMapEnvironment = { isTauri: true, isMobile: false, flag: true }
 
 describe('isResearchMapAvailable', () => {
-  it('只有 V3＋桌面 Tauri＋旗標開啟時可用', () => {
+  it('只有桌面 Tauri＋旗標開啟時可用', () => {
     expect(isResearchMapAvailable(ready)).toBe(true)
   })
 
   it.each([
-    ['classic', { uiMode: 'classic' as const }],
     ['純瀏覽器', { isTauri: false }],
     ['行動裝置', { isMobile: true }],
     ['旗標關閉', { flag: false }],

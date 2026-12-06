@@ -30,7 +30,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import useSettingStore from '@/stores/setting'
 import { useInitialSetupStore } from '@/stores/initial-setup'
-import type { Mark } from '@/db/marks'
 import { isRecordTabPath } from '../mark/mark-record-tab'
 import { getMarkTypeListBadgeClasses } from '../mark/mark-type-meta'
 import { getCanvasIdFromTabPath, isCanvasTabPath } from '../canvas/canvas-tab'
@@ -47,20 +46,9 @@ import { openPluginView } from '@/lib/plugins/ui-registry'
 import { parsePluginEditorTabPath } from '@/lib/plugins/editor-tab'
 import { toast } from 'sonner'
 
-export interface TabInfo {
-  id: string
-  path: string
-  name: string
-  isFolder: boolean
-  kind?: 'file' | 'record' | 'canvas' | 'blank' | 'plugin' | 'browser'
-  autoCreated?: boolean
-  preview?: boolean
-  pinned?: boolean
-  markId?: number
-  markType?: Mark['type']
-  canvasId?: string
-  url?: string
-}
+// Fork（almanac ALMNC-111.9）：TabInfo 搬到 ./tab-types，這裡 re-export 讓既有的 import 不用改。
+import type { TabInfo } from './tab-types'
+export type { TabInfo } from './tab-types'
 
 interface TabBarProps {
   groupId: string

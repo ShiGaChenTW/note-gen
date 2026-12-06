@@ -1,6 +1,6 @@
 'use client'
 
-// Fork（almanac ALMNC-121）：設定 › 擴充 › Artifact Server。只在新介面（V3）出現。
+// Fork（almanac ALMNC-121）：設定 › 擴充 › Artifact Server。
 // 填本機已在執行的 Artifact Server 位址與 API 金鑰；Almanac 不啟動、不修改 Artifact Server。
 // 位址與金鑰都交給 Tauri 端存進安全儲存（src-tauri/src/artifact_server.rs），金鑰不回到畫面。金鑰欄位存完就清空，畫面上不回填。
 import { useEffect, useState } from 'react'
@@ -11,15 +11,13 @@ import { SettingSection, SettingType } from '../components/setting-base'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item'
-import { useUiV3 } from '@/lib/fork-ui'
 import {
   ArtifactServerError, DEFAULT_ARTIFACT_SERVER_URL, isValidArtifactServerKey, normalizeArtifactServerUrl,
 } from '@/lib/artifact-server/client'
 import useArtifactServerStore, { isArtifactServerConfigured, issueMessageKey } from '@/stores/artifact-server'
 
 export default function ArtifactServerSettingPage() {
-  const v3 = useUiV3()
-  return v3 ? <ArtifactServerSettings /> : null
+  return <ArtifactServerSettings />
 }
 
 function ArtifactServerSettings() {

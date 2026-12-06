@@ -6,7 +6,6 @@ import { researchDbDeps } from '@/db/research-map'
 import { agentTaskCenter, startAgentTaskCenter } from '@/lib/agent-tasks'
 import type { TaskRunner } from '@/lib/agent-tasks/task-center'
 import type { AgentTask } from '@/lib/agent-tasks/types'
-import { useUiModeStore } from '@/lib/fork-ui'
 import useSettingStore from '@/stores/setting'
 import { isResearchMapAvailableNow } from './availability'
 import { RESEARCH_POLICY } from './budget'
@@ -88,12 +87,8 @@ export function watchResearchLifecycle(tasks: () => readonly AgentTask[], deps: 
     if (state.workspacePath !== previous.workspacePath) cancelActive('scope-changed')
     else if (previous.almanacResearchMapV1 && !state.almanacResearchMapV1) cancelActive('feature-disabled')
   })
-  const unwatchUiMode = useUiModeStore.subscribe((state, previous) => {
-    if (previous.mode === 'v3' && state.mode !== 'v3') cancelActive('feature-disabled')
-  })
   return () => {
     unwatchSettings()
-    unwatchUiMode()
   }
 }
 

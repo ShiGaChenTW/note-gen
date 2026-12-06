@@ -4,20 +4,17 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Switch } from '@/components/ui/switch'
-import { useUiV3 } from '@/lib/fork-ui'
 import { useAutoAcceptSettings } from '@/lib/workbench/auto-accept-settings'
 
 export function AutoAcceptSettings() {
-  const v3 = useUiV3()
   const t = useTranslations('autoAcceptLinks')
   const { ready, enabled, load, setEnabled } = useAutoAcceptSettings()
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    if (v3) void load().catch(error => console.debug('[workbench] auto-accept settings unavailable:', error))
-  }, [v3, load])
+    void load().catch(error => console.debug('[workbench] auto-accept settings unavailable:', error))
+  }, [load])
 
-  if (!v3) return null
   async function toggle(next: boolean) {
     setBusy(true)
     try { await setEnabled(next) }

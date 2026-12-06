@@ -1,6 +1,5 @@
 // almanac ALMNC-54.17：V3「我的筆記」中間欄的清單組裝與相對時間。
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useUiModeStore } from '@/lib/fork-ui'
 import {
   applyNoteListChange, buildNoteList, countNotesByFolder, folderName, folderNoteCount, nextNoteList, noteFolder, noteTitle, relativeTimeFormat, relativeTimeLabel,
   useNoteListStore, type NoteListSnapshot, type NoteListSource,
@@ -83,11 +82,7 @@ describe('relativeTimeLabel', () => {
 describe('useNoteListStore', () => {
   beforeEach(() => useNoteListStore.setState({ visible: false, folder: '' }))
 
-  it('opens only in v3', () => {
-    useUiModeStore.setState({ mode: 'classic' })
-    useNoteListStore.getState().show('work')
-    expect(useNoteListStore.getState().visible).toBe(false)
-    useUiModeStore.setState({ mode: 'v3' })
+  it('opens with the folder trimmed and hides', () => {
     useNoteListStore.getState().show('work/')
     expect(useNoteListStore.getState()).toMatchObject({ visible: true, folder: 'work' })
     useNoteListStore.getState().hide()

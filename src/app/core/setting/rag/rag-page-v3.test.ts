@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-// almanac ALMNC-83.1：新介面（V3）的 rag 頁叫「語意檢索」，不出現 LLM Wiki；classic 照舊。
+// almanac ALMNC-83.1：rag 頁叫「語意檢索」，不出現 LLM Wiki。
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import zhTW from '../../../../../messages/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 
 vi.mock('@/components/wiki/wiki-settings-panel', () => ({ WikiSettingsPanel: () => React.createElement('section', null, 'WIKI_SETTINGS_PANEL') }))
 vi.mock('@/components/wiki/use-wiki-data', () => ({
@@ -39,7 +38,6 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
-  useUiModeStore.setState({ mode: 'v3' })
 })
 
 async function render() {
@@ -49,17 +47,9 @@ async function render() {
 }
 
 it('shows 語意檢索 without LLM Wiki in V3', async () => {
-  useUiModeStore.setState({ mode: 'v3' })
   const text = await render()
   expect(text).toContain('語意檢索')
   expect(text).not.toContain('WIKI_SETTINGS_PANEL')
   expect(text).not.toMatch(/wiki/i)
   expect(text).not.toContain('知識庫')
-})
-
-it('keeps the classic page with LLM Wiki', async () => {
-  useUiModeStore.setState({ mode: 'classic' })
-  const text = await render()
-  expect(text).toContain(zhTW.wiki.title)
-  expect(text).toContain('WIKI_SETTINGS_PANEL')
 })

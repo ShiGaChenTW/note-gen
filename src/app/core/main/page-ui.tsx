@@ -1,21 +1,11 @@
 'use client'
 
-// Fork（UI 一致性）：首頁、Inbox 頁等「蓋在工作區上」的頁面共用的外框、頁首、計數與空狀態。
+// Fork（UI 一致性）：首頁、Inbox 頁等「蓋在工作區上」的頁面共用的外框與頁首（計數、空狀態改用 components/v3）。
 // 頁面外框的位置與圓角由 page.tsx 量左側欄面板與工作區面板後寫進 --page-*，
 // 所以不論面板是平貼（預設）還是卡片（自訂 CSS），頁面都跟工作區對齊。
-import { useLayoutEffect, useRef, type ComponentType, type ReactNode } from 'react'
-import { PanelsTopLeft } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { useUiV3 } from '@/lib/fork-ui'
-
-/** 卡片標題（首頁各卡片共用）。 */
-export const CARD_TITLE = 'text-[15px] font-semibold'
-
-/** 首頁各卡片的外框。 */
-export const CARD = 'rounded-xl v3:rounded-(--r-md) bg-background p-4'
 
 export function PageSurface({ label, children, className, onDismiss }: {
   label: string
@@ -66,77 +56,25 @@ export function PageSurface({ label, children, className, onDismiss }: {
   )
 }
 
-/** V3 頁首：標題與副標在左、動作在右，頁籤另起一列。 */
-export function PageHeader({ title, subtitle, children, tabs, actions, onBack, backShortcut }: {
+/** 頁首：標題與副標在左、動作在右，頁籤另起一列。Fork（ALMNC-22）：不放「回到工作區」，改用側欄檔案樹與 ⌘0。 */
+export function PageHeader({ title, subtitle, children, tabs, actions }: {
   title: ReactNode
   subtitle?: ReactNode
-  /** Classic 的標題與動作之間保留原有控制。 */
+  /** 標題與動作之間的額外控制。 */
   children?: ReactNode
   tabs?: ReactNode
   actions?: ReactNode
-  onBack: () => void
-  /** 有快捷鍵可以回到工作區時才顯示。 */
-  backShortcut?: string
 }) {
-  const t = useTranslations('home')
-  // Fork（ALMNC-22）：新介面不放「回到工作區」，改用側欄檔案樹與 ⌘⇧H
-  const isV3 = useUiV3()
-  if (isV3) {
-    return (
-      // ALMNC-79.2：單行 56px，和側欄品牌列同高、底線切齊；副標接在標題後、過長時截斷，頁籤另起一列。
-      <header className="flex shrink-0 flex-col border-b border-line" data-page-header>
-        <div className="flex h-14 min-w-0 items-center gap-3 px-5">
-          <h1 className="shrink-0 text-ui-emphasis font-semibold tracking-tight text-ink">{title}</h1>
-          {subtitle && <div className="min-w-0 truncate text-xs text-faint">{subtitle}</div>}
-          {children && <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">{children}</div>}
-          {actions && <div className="ml-auto flex shrink-0 items-center gap-1">{actions}</div>}
-        </div>
-        {tabs && <div className="-mt-1 overflow-x-auto px-5 pb-2">{tabs}</div>}
-      </header>
-    )
-  }
-
   return (
-    <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-b px-5 py-2">
-      <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {subtitle && <div className="text-sm text-muted-foreground">{subtitle}</div>}
+    // ALMNC-79.2：單行 56px，和側欄品牌列同高、底線切齊；副標接在標題後、過長時截斷，頁籤另起一列。
+    <header className="flex shrink-0 flex-col border-b border-line" data-page-header>
+      <div className="flex h-14 min-w-0 items-center gap-3 px-5">
+        <h1 className="shrink-0 text-ui-emphasis font-semibold tracking-tight text-ink">{title}</h1>
+        {subtitle && <div className="min-w-0 truncate text-xs text-faint">{subtitle}</div>}
+        {children && <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">{children}</div>}
+        {actions && <div className="ml-auto flex shrink-0 items-center gap-1">{actions}</div>}
       </div>
-      {children}
-      <div className="ml-auto flex items-center gap-1">
-        {actions}
-        <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground" onClick={onBack} title={t('backToWorkspace')}>
-          <PanelsTopLeft className="size-4" aria-hidden />
-          {t('backToWorkspace')}
-          {backShortcut && <kbd className="rounded border px-1 text-xs">{backShortcut}</kbd>}
-        </Button>
-      </div>
+      {tabs && <div className="-mt-1 overflow-x-auto px-5 pb-2">{tabs}</div>}
     </header>
-  )
-}
-
-/** 計數：一律用小圓底的數字，不用括號或句子。 */
-export function Count({ value, className, label }: { value: number, className?: string, label?: string }) {
-  return (
-    <span className={cn('inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-medium tabular-nums text-muted-foreground', className)} aria-label={label}>
-      {value > 999 ? '999+' : value}
-    </span>
-  )
-}
-
-/** 空狀態：淡色圖示＋一句說明，可以帶一個動作。 */
-export function EmptyState({ icon: Icon, text, action, compact }: {
-  icon: ComponentType<{ className?: string }>
-  text: ReactNode
-  action?: ReactNode
-  /** 卡片裡用的矮版。 */
-  compact?: boolean
-}) {
-  return (
-    <div className={cn('flex flex-col items-center gap-2 px-3 text-center text-sm text-muted-foreground', compact ? 'py-4' : 'py-8')}>
-      <Icon className="size-5 opacity-60" aria-hidden />
-      <p>{text}</p>
-      {action}
-    </div>
   )
 }

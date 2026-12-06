@@ -1,13 +1,6 @@
 // almanac ALMNC-83.4：快速記錄文字在新介面存成資料源，走新增資料源（addNewSource）。
 import { describe, expect, it, vi } from 'vitest'
-import { createQuickSourceSaver, quickRecordTarget } from './quick-record-source'
-
-describe('quickRecordTarget', () => {
-  it('saves as a source in the new UI and as a record in classic', () => {
-    expect(quickRecordTarget(true)).toBe('source')
-    expect(quickRecordTarget(false)).toBe('record')
-  })
-})
+import { createQuickSourceSaver } from './quick-record-source'
 
 describe('createQuickSourceSaver', () => {
   it('adds one text source through the new-source request', async () => {

@@ -2,9 +2,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
-import { useUiModeStore } from '@/lib/fork-ui'
 import { jobCenter, useJobs } from '@/lib/jobs'
-import useChatStore from '@/stores/chat'
 import type { Job } from '@/lib/jobs/schedule'
 import en from '../../../../../messages/en.json'
 import zh from '../../../../../messages/zh.json'
@@ -47,7 +45,6 @@ vi.mock('@/components/ui/message-scroller', () => ({
 }))
 vi.mock('@/lib/jobs', async () => {
   const { JobCenter } = await import('@/lib/jobs/job-center')
-  const { isUiV3 } = await import('@/lib/fork-ui')
   const { create } = await import('zustand')
   const useJobs = create<{ jobs: Job[] }>(() => ({ jobs: [] }))
   let id = 0
@@ -61,7 +58,7 @@ vi.mock('@/lib/jobs', async () => {
         ? { id: attemptId, kind: 'agent:a', title: 'Outline', prompt: 'Outline the brief', status: 'completed', result: 'A three-part brief', drafts: [], tokens: 0, createdAt: 1, updatedAt: 10 }
         : undefined,
       publish: jobs => useJobs.setState({ jobs }),
-      isEnabled: isUiV3,
+      isEnabled: () => true,
       id: () => String(++id),
       now: () => 10,
     }),
@@ -82,7 +79,6 @@ it('creates a proposal, starts it explicitly, and reviews the result in its own 
   propose.mockResolvedValue({ title: 'Brief', steps: [
     { id: 'outline', title: 'Outline', agentId: 'a', prompt: 'Outline the brief', criterion: 'Cover the main points', dependsOn: [] },
   ] })
-  useUiModeStore.setState({ mode: 'v3' })
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
@@ -109,15 +105,6 @@ it('creates a proposal, starts it explicitly, and reviews the result in its own 
     expect(useJobs.getState().jobs[0].steps[0].status).toBe('accepted')
 
     await act(async () => root.render(React.createElement(JobMessages, { conversationId: 2 })))
-    expect(container.textContent).toBe('')
-    await act(async () => {
-      useChatStore.setState({ currentConversationId: 1 })
-      useUiModeStore.setState({ mode: 'classic' })
-      root.render(React.createElement(React.Fragment, null,
-        React.createElement(CreateJobButton),
-        React.createElement(JobMessages, { conversationId: 1 }),
-      ))
-    })
     expect(container.textContent).toBe('')
   } finally {
     await act(async () => root.unmount())

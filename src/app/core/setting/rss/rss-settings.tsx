@@ -7,7 +7,6 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useUiV3 } from '@/lib/fork-ui'
 import { formatDateTime } from '@/lib/source-import/text'
 import type { RssFeed } from '@/lib/source-import/rss-feeds'
 import { toRssError } from '@/lib/source-import/rss-scheduler'
@@ -132,8 +131,7 @@ function FeedRow({ feed, index, disabled }: { feed: RssFeed, index: number, disa
 }
 
 export function RssSettings() {
-  const v3 = useUiV3()
-  return v3 ? <RssSettingsPanel /> : null
+  return <RssSettingsPanel />
 }
 
 function RssSettingsPanel() {

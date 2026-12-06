@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
-// almanac ALMNC-83.1 驗收 #2：V3 的「資料使用與對話」卡說明只講語意檢索、不標「共用設定」（不提 Wiki）；
-// classic 說明提 Wiki 並標「共用設定」。KnowledgeSettingCard 沒給 label 就不畫標籤。
-// 既有資料不刪：V3 只換文字，渲染時不呼叫任何設定寫入或 wiki 刪除。
+// almanac ALMNC-83.1 驗收 #2：「資料使用與對話」卡說明只講語意檢索、不標「共用設定」（不提 Wiki）。
+// KnowledgeSettingCard 沒給 label 就不畫標籤。
+// 既有資料不刪：只換文字，渲染時不呼叫任何設定寫入或 wiki 刪除。
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { MessageSquare } from 'lucide-react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import zhTW from '../../../messages/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 
 const spies = vi.hoisted(() => ({
   initSettings: vi.fn(async () => {}),
@@ -54,7 +53,6 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
-  useUiModeStore.setState({ mode: 'v3' })
 })
 
 async function render(element: React.ReactElement) {
@@ -77,8 +75,7 @@ function expectNoWriteOrDeletion() {
   expect(spies.deleteKnowledgeSource).not.toHaveBeenCalled()
 }
 
-it('V3：資料使用與對話卡說明只講語意檢索，沒有「共用設定」標籤，也不提 Wiki', async () => {
-  useUiModeStore.setState({ mode: 'v3' })
+it('資料使用與對話卡說明只講語意檢索，沒有「共用設定」標籤，也不提 Wiki', async () => {
   await render(React.createElement(WikiKnowledgePreferences))
   expect(card().querySelector('[role="heading"]')?.textContent).toBe(zhTW.wiki.chatSettingsTitle)
   expect(description()).toBe(zhTW.settings.rag.semanticChatDescription)
@@ -86,27 +83,6 @@ it('V3：資料使用與對話卡說明只講語意檢索，沒有「共用設�
   expect(host.textContent).not.toContain(zhTW.wiki.sharedMode)
   expect(host.textContent).not.toContain(zhTW.wiki.chatSettingsDescription)
   expect(host.textContent).not.toMatch(/wiki/i)
-  expectNoWriteOrDeletion()
-})
-
-it('classic：說明提 Wiki 並標「共用設定」', async () => {
-  useUiModeStore.setState({ mode: 'classic' })
-  await render(React.createElement(WikiKnowledgePreferences))
-  expect(description()).toBe(zhTW.wiki.chatSettingsDescription)
-  expect(description()).toMatch(/Wiki/)
-  expect(badge()?.textContent).toBe(zhTW.wiki.sharedMode)
-  expectNoWriteOrDeletion()
-})
-
-it('classic → V3 → classic：只換說明與標籤，不寫設定、不刪 wiki', async () => {
-  useUiModeStore.setState({ mode: 'classic' })
-  await render(React.createElement(WikiKnowledgePreferences))
-  expect(badge()).not.toBeNull()
-  await act(async () => useUiModeStore.setState({ mode: 'v3' }))
-  expect(badge()).toBeNull()
-  expect(description()).toBe(zhTW.settings.rag.semanticChatDescription)
-  await act(async () => useUiModeStore.setState({ mode: 'classic' }))
-  expect(badge()?.textContent).toBe(zhTW.wiki.sharedMode)
   expectNoWriteOrDeletion()
 })
 

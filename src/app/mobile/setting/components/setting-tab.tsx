@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useUiV3 } from '@/lib/fork-ui'
 import { isSettingSectionVisible, settingSectionTitleKey } from '@/stores/settings-dialog'
 import baseConfig, { type SettingNavigationGroup } from '@/app/core/setting/config'
 import { useMessages, useTranslations } from 'next-intl'
@@ -66,8 +65,7 @@ export function SettingTab({
   // Fork（almanac ALMNC-83.8）：每日筆記只有桌面版，手機沒有這頁也沒有日記功能
   // Fork（almanac ALMNC-121）：Artifact Server 連的是這台電腦上的服務，只做桌面版
   const notMobilePages = ['about', 'backup', 'shortcuts', 'plugins', 'eink', 'daily', 'artifactServer']
-  // Fork（almanac ALMNC-83）：與桌面共用分頁可見規則
-  const v3 = useUiV3()
+  // Fork（almanac ALMNC-83）：與桌面共用分頁可見規則（isSettingSectionVisible）
   
   const config = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase()
@@ -80,8 +78,8 @@ export function SettingTab({
     const visibleConfig = baseConfig.reduce<MobileSettingNavigationItem[]>((items, item) => {
       if ('group' in item) {
         items.push({ separator: item.group })
-      } else if (!notMobilePages.includes(item.anchor) && isSettingSectionVisible(item.anchor, v3)) {
-        const title = t(settingSectionTitleKey(item.anchor, v3))
+      } else if (!notMobilePages.includes(item.anchor) && isSettingSectionVisible(item.anchor)) {
+        const title = t(settingSectionTitleKey(item.anchor))
         const searchTerms = [
           item.anchor,
           title,
@@ -103,7 +101,7 @@ export function SettingTab({
         && !('separator' in items[index + 1])
         && items.slice(index + 1).some(next => !('separator' in next))
     })
-  }, [messages, query, t, v3])
+  }, [messages, query, t])
 
   function handleNavigation(anchor: string) {
     const mePage = document.getElementById('mobile-me')

@@ -5,7 +5,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '../../../../../messages/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 import useThreadsStore from '@/stores/threads'
 import useProposalTrailStore from '@/stores/proposals'
 
@@ -38,7 +37,6 @@ let container: HTMLDivElement
 let root: Root
 beforeEach(() => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-  useUiModeStore.setState({ mode: 'v3' })
   useProposalTrailStore.setState({ trail: {} })
   useThreadsStore.setState({ cards: {}, tagMap: {}, projectsLoaded: false })
   storeSet.mockClear()

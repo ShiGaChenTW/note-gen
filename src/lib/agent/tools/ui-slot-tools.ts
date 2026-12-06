@@ -9,7 +9,6 @@
 // almanacUiSlotsDomainPageV1 才列出、可讀可改；檢查與寫法說明依插槽種類（區塊用即時頁面的，整頁用領域頁整頁的）。
 import { DEFAULT_LOCALE, LANGUAGE_STORAGE_KEY, normalizeLocale } from '@/i18n/config'
 import { checkIsTauri, isMobileDevice } from '@/lib/check'
-import { isUiV3 } from '@/lib/fork-ui'
 import { findUiSlot, resolveUiSlot, UI_SLOTS, type UiSlotDefinition } from '@/lib/ui-slots/registry'
 import { getWorkspaceAbsolutePath } from '@/lib/workspace'
 import { useUiSlotStore, type UiSlotProposal, type UiSlotProposalDecision } from '@/stores/ui-slots'
@@ -19,9 +18,9 @@ export const UI_SLOT_TOOL_NAMES = new Set(['ui_slot_list', 'ui_slot_read', 'ui_s
 /** 同一次執行、同一個插槽，檢查失敗幾次後就不再接受（第一次失敗可以重試一次）。 */
 export const UI_SLOT_MAX_INVALID_ATTEMPTS = 2
 
-/** 旗標打開、V3、桌面版才提供這組工具。設定 store 延後載入（runtime 不必因此先載入整個設定）。 */
+/** 旗標打開、桌面版才提供這組工具。設定 store 延後載入（runtime 不必因此先載入整個設定）。 */
 export async function uiSlotToolsAvailable(): Promise<boolean> {
-  if (!isUiV3() || !checkIsTauri() || isMobileDevice()) return false
+  if (!checkIsTauri() || isMobileDevice()) return false
   try {
     const { default: useSettingStore } = await import('@/stores/setting')
     return useSettingStore.getState().almanacUiSlotsV1 === true

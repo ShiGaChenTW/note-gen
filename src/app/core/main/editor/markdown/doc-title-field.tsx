@@ -1,13 +1,12 @@
 'use client'
 
 // Fork（almanac ALMNC-54.16）：V3 編輯頁內文上方的標題欄位。標題就是檔名去掉 .md，按 Enter 或離開欄位時改檔名；
-// 空白維持原名、非法字元換成「-」、同名自動加「 (1)」不覆蓋。Enter 或下方向鍵把游標移到內文開頭。classic 不顯示。
+// 空白維持原名、非法字元換成「-」、同名自動加「 (1)」不覆蓋。Enter 或下方向鍵把游標移到內文開頭。
 // ALMNC-120.6：改掛在筆記標題列（高 48）左側，20／28／600 單行省略。
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
 import { generateUniqueFilename } from '@/lib/default-filename'
-import { useUiV3 } from '@/lib/fork-ui'
 import { isMarkdownDocPath, planTitleCommit, titleFromPath } from '@/lib/new-doc/title'
 import { useTitleFocusStore } from '@/lib/new-doc/title-focus'
 import { renameWorkspaceFile, type RenameWorkspaceFileResult } from '../../file/rename-workspace-file'
@@ -53,8 +52,7 @@ interface DocTitleFieldProps {
 }
 
 export function DocTitleField(props: DocTitleFieldProps) {
-  const isV3 = useUiV3()
-  if (!isV3 || !isMarkdownDocPath(props.path)) return null
+  if (!isMarkdownDocPath(props.path)) return null
   return <DocTitleInput {...props} />
 }
 

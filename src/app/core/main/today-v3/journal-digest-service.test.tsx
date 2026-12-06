@@ -64,12 +64,4 @@ describe('JournalDigestService', () => {
     act(() => { vi.advanceTimersByTime(DIGEST_DEBOUNCE_MS * 2) })
     expect(refresh).not.toHaveBeenCalled()
   })
-
-  it('classic 介面不整理', () => {
-    setMtime(PATH, 1000)
-    renderV3(<JournalDigestService />, { mode: 'classic' })
-    setMtime(PATH, 2000)
-    act(() => { vi.advanceTimersByTime(DIGEST_DEBOUNCE_MS * 2) })
-    expect(refresh).not.toHaveBeenCalled()
-  })
 })

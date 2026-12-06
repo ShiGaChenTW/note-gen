@@ -1,10 +1,10 @@
-// Fork（almanac ALMNC-121）：設定 › Artifact Server。位址與金鑰交給 Tauri 端的安全儲存；只在新介面出現。
+// Fork（almanac ALMNC-121）：設定 › Artifact Server。位址與金鑰交給 Tauri 端的安全儲存。
 // Tauri 指令用 mockIPC 模擬（test-ipc.ts）。
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { renderV3, screen } from '@/test/render-v3'
 import { installFakeTauri, TEST_API_KEY, uninstallFakeTauri, type FakeTauri } from '@/lib/artifact-server/test-ipc'
 import useArtifactServerStore from '@/stores/artifact-server'
-import { isV3OnlySettingSection, settingSections } from '@/stores/settings-dialog'
+import { settingSections } from '@/stores/settings-dialog'
 import baseConfig from '../config'
 import ArtifactServerSettingPage from './page'
 
@@ -21,15 +21,9 @@ beforeEach(() => {
 afterEach(() => uninstallFakeTauri())
 
 describe('Artifact Server 設定頁', () => {
-  it('是擴充群組裡只在新介面出現的分頁', () => {
+  it('是擴充群組裡的分頁', () => {
     expect(settingSections).toContain('artifactServer')
-    expect(isV3OnlySettingSection('artifactServer')).toBe(true)
     expect(baseConfig).toContainEqual(expect.objectContaining({ anchor: 'artifactServer', v3Only: true }))
-  })
-
-  it('classic 介面不顯示內容', () => {
-    renderV3(<ArtifactServerSettingPage />, { mode: 'classic' })
-    expect(screen.queryByRole('textbox', { name: '位址' })).toBeNull()
   })
 
   it('儲存後金鑰交給 Tauri 端，金鑰欄位清空；測試連線顯示結果', async () => {

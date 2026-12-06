@@ -3,7 +3,6 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useUiModeStore } from '@/lib/fork-ui'
 import { useTopicDiscoveryStore, TOPIC_SCAN_INTERVAL_MS } from '@/lib/moc/topic-discovery-store'
 import useSettingStore from '@/stores/setting'
 import useVaultIndexStore from '@/stores/vault-index'
@@ -39,14 +38,7 @@ afterEach(async () => {
 })
 
 describe('TopicDiscoverySettings', () => {
-  it('classic 不顯示', async () => {
-    useUiModeStore.setState({ mode: 'classic' })
-    await act(async () => root.render(React.createElement(TopicDiscoverySettings)))
-    expect(container.textContent).toBe('')
-  })
-
-  it('V3 顯示開關，預設關閉；點了寫進 store，再點關回去', async () => {
-    useUiModeStore.setState({ mode: 'v3' })
+  it('顯示開關，預設關閉；點了寫進 store，再點關回去', async () => {
     await act(async () => root.render(React.createElement(TopicDiscoverySettings)))
     expect(container.textContent).toContain(en.topicDiscovery.settings.schedule)
     const toggle = container.querySelector<HTMLButtonElement>('#topic-discovery-schedule')!

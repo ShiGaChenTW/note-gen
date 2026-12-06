@@ -1,37 +1,70 @@
 // Fork（almanac ALMNC-7）：新舊介面開關。
-// 'v3' 套 v5 外觀與 V3 新頁面；'classic' 回到 P0 前的 fork 預設外觀並隱藏 V3 新頁面。
-// 狀態存兩處：store.json（設定的正式來源，會跟著設定同步）與 localStorage（首屏前就能套用，
-// 也讓同 origin 的其他視窗透過 storage 事件即時跟著切換）。
-//
-// 後續功能判斷開關：元件用 useUiV3()，非元件用 isUiV3()；樣式用 Tailwind 的 v3: variant。
+// Fork（almanac ALMNC-111.9）：Classic 介面已移除，一律使用 V3。開關、設定列與跨視窗同步都拿掉了；
+// 這裡只剩兩件事：<html data-ui="v3">（Tailwind 的 v3: variant 與 CSS 靠它生效）、
+// 舊使用者存的 almanacUiMode === 'classic' 遷移成 'v3' 並提示一次。
+// 另有 loaded 旗標：啟動檢查跑完後，等它的背景服務才起跑。
 import { create } from 'zustand'
+import { isMainWindow } from '@/lib/window-role'
 
-export type UiMode = 'v3' | 'classic'
-
+/** store.json 與 localStorage 裡舊開關的 key；只剩遷移會讀寫它 */
 export const UI_MODE_KEY = 'almanacUiMode'
-export const DEFAULT_UI_MODE: UiMode = 'v3'
+export const DEFAULT_UI_MODE = 'v3' as const
 
-export function normalizeUiMode(value: unknown): UiMode {
-  return value === 'classic' ? 'classic' : DEFAULT_UI_MODE
+const RETIRED_CLASSIC = 'classic'
+
+/** 套到 <html data-ui>；一律 v3 */
+export function applyUiMode(): void {
+  if (typeof document !== 'undefined') document.documentElement.dataset.ui = DEFAULT_UI_MODE
 }
 
-/** 套到 <html data-ui>，並寫進 localStorage 給下次首屏與其他視窗 */
-export function applyUiMode(mode: UiMode): void {
-  if (typeof document !== 'undefined') document.documentElement.dataset.ui = mode
-  try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(UI_MODE_KEY, mode)
-  } catch {
-    // localStorage 不可用時只影響首屏，不影響功能
-  }
-}
+/** 首屏前執行的腳本（放在 layout 的 beforeInteractive Script）：直接設 v3 */
+export const UI_MODE_BOOT_SCRIPT = `document.documentElement.dataset.ui='${DEFAULT_UI_MODE}'`
 
-/** 首屏前執行的腳本（放在 layout 的 beforeInteractive Script） */
-export const UI_MODE_BOOT_SCRIPT = `try{var m=localStorage.getItem('${UI_MODE_KEY}');document.documentElement.dataset.ui=m==='classic'?'classic':'v3'}catch(e){document.documentElement.dataset.ui='v3'}`
-
-interface UiModeStorage {
+export interface UiModeStorage {
   get: (key: string) => Promise<unknown>
   set: (key: string, value: unknown) => Promise<void>
   save: () => Promise<void>
+}
+
+/** localStorage 的最小介面（測試可傳假的；沒有或不可用時傳 null） */
+export interface UiModeLocalStorage {
+  getItem: (key: string) => string | null
+  setItem: (key: string, value: string) => void
+}
+
+function readLocal(local: UiModeLocalStorage | null | undefined): string | null {
+  try {
+    return local?.getItem(UI_MODE_KEY) ?? null
+  } catch {
+    return null
+  }
+}
+
+/** 舊使用者是否存過 classic（store.json 或 localStorage 任一處）。只讀不寫。 */
+export async function hasRetiredClassicMode(storage: UiModeStorage, local?: UiModeLocalStorage | null): Promise<boolean> {
+  return (await storage.get(UI_MODE_KEY)) === RETIRED_CLASSIC || readLocal(local) === RETIRED_CLASSIC
+}
+
+/**
+ * 把存成 classic 的值改寫成 'v3'（store.json 與 localStorage 各自只改是 classic 的那處）。
+ * 回傳是否真的改寫了；改寫過之後再呼叫就回 false，所以提示只會有一次。
+ */
+export async function migrateRetiredClassicMode(storage: UiModeStorage, local?: UiModeLocalStorage | null): Promise<boolean> {
+  let migrated = false
+  if ((await storage.get(UI_MODE_KEY)) === RETIRED_CLASSIC) {
+    await storage.set(UI_MODE_KEY, DEFAULT_UI_MODE)
+    await storage.save()
+    migrated = true
+  }
+  if (readLocal(local) === RETIRED_CLASSIC) {
+    try {
+      local?.setItem(UI_MODE_KEY, DEFAULT_UI_MODE)
+    } catch {
+      // localStorage 不可用時只剩 store.json 那份，下次啟動也不會再判成 classic
+    }
+    migrated = true
+  }
+  return migrated
 }
 
 async function defaultStorage(): Promise<UiModeStorage> {
@@ -39,49 +72,43 @@ async function defaultStorage(): Promise<UiModeStorage> {
   return Store.load('store.json')
 }
 
-interface UiModeState {
-  mode: UiMode
-  loaded: boolean
-  /** 從 store.json 讀回（store.json 為準），並套用 */
-  load: (storage?: UiModeStorage) => Promise<UiMode>
-  setMode: (mode: UiMode, storage?: UiModeStorage) => Promise<void>
-  /** 其他視窗改了開關時（storage 事件）只更新本視窗，不再寫回 */
-  syncFromOtherWindow: (value: unknown) => void
+function defaultLocal(): UiModeLocalStorage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage
+  } catch {
+    return null
+  }
 }
 
-/** 首屏腳本已把 localStorage 的值套到 <html data-ui>，store 從那裡起步，兩邊一開始就一致 */
-function initialUiMode(): UiMode {
-  return typeof document === 'undefined' ? DEFAULT_UI_MODE : normalizeUiMode(document.documentElement.dataset.ui)
+interface UiModeState {
+  /** 啟動檢查（含 classic 遷移判斷）跑完；等它的背景服務照舊靠這個起跑 */
+  loaded: boolean
+  /** 舊使用者存過 classic、還沒看過「Classic 已移除」提示 */
+  retiredClassicNotice: boolean
+  /** 啟動時呼叫一次：套 v3，主視窗檢查是否要提示 Classic 已移除 */
+  load: (storage?: UiModeStorage, local?: UiModeLocalStorage | null) => Promise<void>
+  /** 提示顯示後呼叫：把存的 classic 改寫成 'v3'，之後不再提示 */
+  acknowledgeRetiredClassic: (storage?: UiModeStorage, local?: UiModeLocalStorage | null) => Promise<void>
 }
 
 export const useUiModeStore = create<UiModeState>((set) => ({
-  mode: initialUiMode(),
   loaded: false,
-  load: async (storage) => {
-    const store = storage ?? await defaultStorage()
-    const mode = normalizeUiMode(await store.get(UI_MODE_KEY))
-    applyUiMode(mode)
-    set({ mode, loaded: true })
-    return mode
+  retiredClassicNotice: false,
+  load: async (storage, local) => {
+    applyUiMode()
+    // 遷移與提示只在主視窗（手機版也是 main）做，免得同時開的多個視窗各跳一次
+    let notice = false
+    if (isMainWindow()) {
+      try {
+        notice = await hasRetiredClassicMode(storage ?? await defaultStorage(), local === undefined ? defaultLocal() : local)
+      } catch (error) {
+        console.warn('[ui-mode] retired classic check failed:', error)
+      }
+    }
+    set({ loaded: true, retiredClassicNotice: notice })
   },
-  setMode: async (mode, storage) => {
-    applyUiMode(mode)
-    set({ mode, loaded: true })
-    const store = storage ?? await defaultStorage()
-    await store.set(UI_MODE_KEY, mode)
-    await store.save()
-  },
-  syncFromOtherWindow: (value) => {
-    const mode = normalizeUiMode(value)
-    if (typeof document !== 'undefined') document.documentElement.dataset.ui = mode
-    set({ mode })
+  acknowledgeRetiredClassic: async (storage, local) => {
+    set({ retiredClassicNotice: false })
+    await migrateRetiredClassicMode(storage ?? await defaultStorage(), local === undefined ? defaultLocal() : local)
   },
 }))
-
-export function isUiV3(): boolean {
-  return useUiModeStore.getState().mode === 'v3'
-}
-
-export function useUiV3(): boolean {
-  return useUiModeStore(state => state.mode === 'v3')
-}

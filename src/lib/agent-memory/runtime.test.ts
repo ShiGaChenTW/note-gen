@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fake = vi.hoisted(() => ({
-  v3: true,
   mobile: false,
   getMemory: vi.fn(async () => ({ rules: { content: 'Original' } })),
   appendNotes: vi.fn(async () => {}),
@@ -13,7 +12,6 @@ const fake = vi.hoisted(() => ({
   persist: vi.fn(async () => {}),
 }))
 
-vi.mock('@/lib/fork-ui', () => ({ isUiV3: () => fake.v3 }))
 vi.mock('@/lib/check', () => ({ isMobileDevice: () => fake.mobile }))
 vi.mock('@/db/agent-memory', () => ({
   getAgentMemory: fake.getMemory, appendAgentWorkNotes: fake.appendNotes, mergeSharedContext: fake.mergeContext, writeAgentMemory: fake.writeMemory,
@@ -26,7 +24,6 @@ const expert = { id: 'e', role: 'expert', name: 'Alex' } as const
 const work = { request: 'Keep citations short', result: 'Summary and citations', reference: 'conversation:1#2', conversationId: 1, fromScott: true }
 
 beforeEach(() => {
-  fake.v3 = true
   fake.mobile = false
   vi.clearAllMocks()
 })
@@ -52,9 +49,8 @@ describe('completed work in the app', () => {
     expect(fake.writeMemory).not.toHaveBeenCalled()
   })
 
-  it.each(['classic', 'mobile'])('skips memory extraction in %s', async mode => {
-    fake.v3 = mode !== 'classic'
-    fake.mobile = mode === 'mobile'
+  it('skips memory extraction in mobile', async () => {
+    fake.mobile = true
     const ask = vi.fn(async () => '{}')
     await rememberCompletedRoleWork(expert, work, ask)
     expect(ask).not.toHaveBeenCalled()

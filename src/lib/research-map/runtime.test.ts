@@ -19,7 +19,6 @@ let unwatch: () => void
 
 beforeEach(async () => {
   h = await createResearchHarness()
-  useUiModeStore.setState({ mode: 'v3' })
   useSettingStore.setState({ workspacePath: '/vault', almanacResearchMapV1: true })
   unwatch = watchResearchLifecycle(() => h.center.list(), h.deps)
 })
@@ -31,10 +30,6 @@ describe('生命週期監看', () => {
       useSettingStore.setState({ workspacePath: '/elsewhere' })
       // 換回原本的庫也不能讓舊的研究接著寫。
       useSettingStore.setState({ workspacePath: '/vault' })
-    }],
-    ['feature-disabled', () => {
-      useUiModeStore.setState({ mode: 'classic' })
-      useUiModeStore.setState({ mode: 'v3' })
     }],
     ['feature-disabled', () => {
       useSettingStore.setState({ almanacResearchMapV1: false })

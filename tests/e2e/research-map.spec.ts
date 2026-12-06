@@ -451,7 +451,7 @@ const LOCALES = [
 ] as const
 
 for (const { locale, messages } of LOCALES) {
-  test(`classic_and_three_locales_keep_existing_behavior：${locale} 的新介面開得起研究圖，沒有缺字`, async ({ page }) => {
+  test(`three_locales_keep_existing_behavior：${locale} 的新介面開得起研究圖，沒有缺字`, async ({ page }) => {
     test.setTimeout(120_000)
     mock.setStoreKey('almanacResearchMapV1', true)
     await page.addInitScript(value => window.localStorage.setItem('app-language', value), locale)
@@ -470,20 +470,3 @@ for (const { locale, messages } of LOCALES) {
     expect(missingMessages).toEqual([])
   })
 }
-
-test('classic_and_three_locales_keep_existing_behavior：classic 照舊——沒有研究入口、不建研究表、既有筆記不變', async ({ page }) => {
-  test.setTimeout(120_000)
-  mock.setStoreKey('almanacResearchMapV1', true)
-  mock.setStoreKey('almanacUiMode', 'classic')
-  await page.addInitScript(() => window.localStorage.setItem('almanacUiMode', 'classic'))
-  await page.goto('/core/main')
-  await expect(page.getByRole('textbox', { name: '標題' }).or(page.getByRole('tree').first()).first()).toBeVisible({ timeout: 30_000 })
-  await page.waitForTimeout(3000)
-  await expect(page.getByRole('navigation', { name: '主要導覽' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '研究圖', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: '研究圖' })).toHaveCount(0)
-  expect(mock.querySql('select name from sqlite_master where name like ?', ['research_%'])).toEqual([])
-  for (const note of vault.notes) expect(mock.readVaultFile(note.path)).toContain(note.id)
-  expect(mock.readVaultFile(vault.mocPath)).toBe(MOC_BODY)
-  expect(missingMessages).toEqual([])
-})

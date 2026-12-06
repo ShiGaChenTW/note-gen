@@ -5,8 +5,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { create } from 'zustand'
 import { dailyNotePath } from '@/lib/daily/format'
-import { hideWhen, linkExclusiveOverlays } from '@/lib/fork-overlays/exclusive'
-import { useUiModeStore } from '@/lib/fork-ui'
+import { linkExclusiveOverlays } from '@/lib/fork-overlays/exclusive'
 import { loadCalendarWeek, requestCalendarWeekAccess } from '@/lib/week/calendar'
 import { useWeekOverlay } from '@/lib/week/overlay'
 import { indexNote } from '@/lib/vault-index/index-note'
@@ -31,7 +30,6 @@ beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.mocked(loadCalendarWeek).mockReset()
   vi.mocked(requestCalendarWeekAccess).mockReset()
-  useUiModeStore.setState({ mode: 'v3' })
   useWeekOverlay.getState().hide()
   useDailySettingsStore.setState({ initialized: true })
   useVaultIndexStore.getState().replaceAll(new Map())
@@ -89,10 +87,9 @@ describe('week screen', () => {
     expect(Array.from(host.querySelectorAll('time'), time => time.previousElementSibling?.textContent)).toEqual(weekdays)
   })
 
-  it('closes when another overlay opens or the mode switches to classic', async () => {
+  it('closes when another overlay opens', async () => {
     const other = create<{ visible: boolean, hide: () => void }>(set => ({ visible: false, hide: () => set({ visible: false }) }))
     const unlink = linkExclusiveOverlays([other, useWeekOverlay])
-    const unsub = useUiModeStore.subscribe(state => hideWhen(() => state.mode !== 'v3', [useWeekOverlay]))
     vi.mocked(loadCalendarWeek).mockResolvedValue({ access: 'denied', events: [] })
     try {
       await act(async () => useWeekOverlay.getState().show())
@@ -101,13 +98,8 @@ describe('week screen', () => {
       expect(host.textContent).toBe('')
       await act(async () => useWeekOverlay.getState().show())
       expect(other.getState().visible).toBe(false)
-      await act(async () => useUiModeStore.setState({ mode: 'classic' }))
-      await act(async () => useWeekOverlay.getState().show())
-      expect(host.textContent).toBe('')
-      expect(useWeekOverlay.getState().visible).toBe(false)
     } finally {
       unlink()
-      unsub()
     }
   })
 })

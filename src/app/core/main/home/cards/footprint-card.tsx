@@ -1,6 +1,6 @@
 'use client'
 
-// Fork（#32）：本週足跡（預設關閉）。ActivityTracker 一直在背景記錄，卡片打開時才顯示。
+// Fork（#32）：本週足跡。ActivityTracker 一直在背景記錄；Classic 的足跡卡已移除（ALMNC-111.9），長條圖 FootprintChart 給日誌頁用（ALMNC-111.4）。
 import { useEffect, useRef } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { diffSnapshots, weekCounts } from '@/lib/home/activity'
@@ -37,16 +37,6 @@ export function ActivityTracker() {
   }, [activeFilePath, loaded])
 
   return null
-}
-
-export function FootprintCard() {
-  const t = useTranslations('home.footprint')
-  return (
-    <section className="rounded-xl bg-background p-4" aria-labelledby="home-footprint">
-      <h2 id="home-footprint" className="mb-1 text-[15px] font-semibold">{t('title')}</h2>
-      <FootprintChart />
-    </section>
-  )
 }
 
 /**

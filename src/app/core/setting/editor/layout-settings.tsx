@@ -17,10 +17,8 @@ import {
   type EditorContentWidth,
   type EditorLineHeight,
 } from '@/lib/editor-layout-styles'
-import { useUiV3 } from '@/lib/fork-ui'
 import useSettingStore from '@/stores/setting'
 
-const classicContentWidthOptions: readonly EditorContentWidth[] = ['narrow', 'standard', 'wide', 'full']
 const lineHeightOptions: EditorLineHeight[] = ['compact', 'comfortable', 'relaxed']
 
 export default function LayoutSettings({
@@ -30,7 +28,7 @@ export default function LayoutSettings({
 }) {
   const t = useTranslations('settings.editor.layout')
   // Fork（almanac ALMNC-83.8）：新介面只列筆記工具列那三種寬度，舊介面照舊四種。
-  const contentWidthOptions = useUiV3() ? V3_EDITOR_CONTENT_WIDTHS : classicContentWidthOptions
+  const contentWidthOptions = V3_EDITOR_CONTENT_WIDTHS
   const {
     editorContentWidth,
     editorLineHeight,

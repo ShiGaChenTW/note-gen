@@ -16,7 +16,6 @@ import useVaultIndexStore from '@/stores/vault-index'
 import { openResearchMap, useResearchMapStore } from '@/stores/research-map'
 import { C1, M1, MOCS, N1, NOTE_PATH, noteRaw, vaultNotes } from '../research-map/research-map.test-setup'
 import { ResearchMapScreen } from '../research-map/research-map-service'
-import { useTaskNeeds } from '../home/cards/tasks-card'
 import { AgentTasksSheet } from './agent-tasks-sheet'
 
 const env = vi.hoisted(() => ({
@@ -67,15 +66,10 @@ const task = (id: string, kind: AgentTask['kind'], status: AgentTaskStatus): Age
   ...(kind === 'research' ? { research: { vaultIdentity: 'custom:/vault', runId: id } } : {}),
 })
 
-function HomeNeeds() {
-  const needs = useTaskNeeds()
-  return <ul aria-label="需要你處理">{needs.map(need => <li key={need.key}>{need.text}<button type="button" onClick={need.onAction}>{need.action}</button></li>)}</ul>
-}
-
 const row = (title: string) => screen.getByText(title).parentElement!.parentElement!
 const buttonsIn = (element: HTMLElement) => within(element).queryAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)
 
-describe('任務清單與首頁', () => {
+describe('任務清單', () => {
   beforeEach(() => {
     useAgentTaskStore.setState({
       sheetOpen: true, reviewTaskId: null,
@@ -106,19 +100,6 @@ describe('任務清單與首頁', () => {
     expect(screen.queryByRole('button', { name: /收下/ })).not.toBeInTheDocument()
     expect(screen.getByText('任務 r-review')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '繼續' })).toBeInTheDocument()
-  })
-
-  it.each(['v3', 'classic'] as const)('task_sheet_and_home_resume_are_hidden_for_research：首頁（%s）', async mode => {
-    const resume = vi.spyOn(agentTaskCenter, 'resume')
-    const { user } = renderV3(<HomeNeeds />, { mode })
-    const items = within(screen.getByRole('list', { name: '需要你處理' })).getAllByRole('listitem')
-    expect(items.map(item => item.textContent)).toEqual(['任務 r-interrupted查看', '任務 r-failed查看', '任務 chat繼續'])
-    useAgentTaskStore.setState({ sheetOpen: false })
-    await user.click(within(items[0]).getByRole('button', { name: '查看' }))
-    expect(useAgentTaskStore.getState().sheetOpen).toBe(true)
-    expect(useAgentTaskStore.getState().reviewTaskId).toBeNull()
-    expect(resume).not.toHaveBeenCalled()
-    resume.mockRestore()
   })
 })
 

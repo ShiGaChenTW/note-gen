@@ -2,7 +2,7 @@ import { Store } from '@tauri-apps/plugin-store'
 import { create } from 'zustand'
 import { agentTaskCenter, discardTaskDrafts, startAgentTaskCenter } from '@/lib/agent-tasks'
 import { enqueueAgentTask } from '@/lib/agents'
-import { isUiV3, useUiModeStore } from '@/lib/fork-ui'
+import { useUiModeStore } from '@/lib/fork-ui'
 import { JobCenter } from './job-center'
 import type { Job } from './schedule'
 
@@ -25,16 +25,16 @@ export const jobCenter = new JobCenter({
   discardDrafts: taskId => discardTaskDrafts(taskId),
   task: id => agentTaskCenter.get(id),
   publish: jobs => useJobs.setState({ jobs }),
-  isEnabled: isUiV3,
+  isEnabled: () => true,
   id: () => crypto.randomUUID(),
   now: Date.now,
 })
 
-/** Refresh when execution settles or V3 becomes active. Streaming token events need no refresh. */
+/** Refresh when execution settles or the UI finishes loading. Streaming token events need no refresh. */
 export function observeJobTasks() {
   let last = new Map<string, string>()
   const refresh = () => {
-    if (isUiV3() && useUiModeStore.getState().loaded) void jobCenter.refresh().catch(error => console.error('[jobs] refresh failed:', error))
+    if (useUiModeStore.getState().loaded) void jobCenter.refresh().catch(error => console.error('[jobs] refresh failed:', error))
   }
   const unsubscribeTasks = agentTaskCenter.subscribe(tasks => {
     const next = new Map<string, string>()
@@ -53,7 +53,7 @@ export function observeJobTasks() {
     if (changed) refresh()
   })
   const unsubscribeMode = useUiModeStore.subscribe((state, previous) => {
-    if (state.mode !== previous.mode || state.loaded !== previous.loaded) refresh()
+    if (state.loaded !== previous.loaded) refresh()
   })
   refresh()
   return () => {

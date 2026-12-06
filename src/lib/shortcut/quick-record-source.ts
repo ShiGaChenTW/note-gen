@@ -1,13 +1,9 @@
-// Fork（almanac ALMNC-83.4）：全域快捷鍵「快速記錄文字」在新介面（V3）存成資料源，走新增資料源同一條路（addNewSource）；
-// classic 照舊存成記錄。這裡只放與視窗無關、可測的部分。
+// Fork（almanac ALMNC-83.4）：全域快捷鍵「快速記錄文字」存成資料源，走新增資料源同一條路（addNewSource）。
+// Fork（almanac ALMNC-111.9）：Classic 已移除，不再有「存成記錄」的目標。這裡只放與視窗無關、可測的部分。
 import type { NewSourceRequest } from '@/lib/workbench/actions'
 
-export type QuickRecordTarget = 'source' | 'record'
-
-/** V3 存成資料源，classic 存成記錄（舊行為）。 */
-export function quickRecordTarget(v3: boolean): QuickRecordTarget {
-  return v3 ? 'source' : 'record'
-}
+/** 快速記錄一律存成資料源。視窗協定仍帶著這個值，舊視窗沒帶的存檔請求會被當成無效、重新準備。 */
+export type QuickRecordTarget = 'source'
 
 export interface QuickSourceSaveRequest {
   /** 快速記錄視窗的請求 id；回應遺失後重送會帶同一個 id。 */

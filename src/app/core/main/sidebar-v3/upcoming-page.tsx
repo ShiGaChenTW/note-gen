@@ -11,7 +11,7 @@ export function UpcomingPage({ page }: { page: MainPage }) {
 
   return (
     <PageSurface label={title} onDismiss={hide} className="bg-bg text-ink">
-      <PageHeader title={title} onBack={hide} />
+      <PageHeader title={title} />
       <EmptyState className="px-5 py-4" text={t('comingSoon')} />
     </PageSurface>
   )

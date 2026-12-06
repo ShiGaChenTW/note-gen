@@ -27,19 +27,14 @@ function layout(centerRight: number) {
 describe('measurePageBox', () => {
   it('v3 keeps the page inside the center panel so both sidebars stay visible', () => {
     const { container, group, panels } = layout(840)
-    const box = measurePageBox(container, group, panels, true)
+    const box = measurePageBox(container, group, panels)
     expect(box.left).toBe(241)
     expect(box.right).toBe(1200 - 840)
   })
 
-  it('classic still covers up to the right edge', () => {
-    const { container, group, panels } = layout(840)
-    expect(measurePageBox(container, group, panels).right).toBe(0)
-  })
-
   it('v3 falls back to the right edge when the center panel is collapsed', () => {
     const { container, group, panels } = layout(241)
-    expect(measurePageBox(container, group, panels, true).right).toBe(0)
+    expect(measurePageBox(container, group, panels).right).toBe(0)
   })
 })
 

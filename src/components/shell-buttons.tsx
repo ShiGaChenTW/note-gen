@@ -1,7 +1,7 @@
 'use client'
 
 // Fork（almanac ALMNC-62）：左側欄開關與設定按鈕。V3 側欄展開時放在側欄頂端標誌旁，
-// 側欄收起（或 classic 介面）時回到標題列右側，所以兩處共用同一份元件與「不能只剩左欄」的判斷。
+// 側欄收起時回到標題列右側，所以兩處共用同一份元件與「不能只剩左欄」的判斷。
 import { Settings, Cog, PanelLeft } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useShallow } from 'zustand/react/shallow'
@@ -9,7 +9,6 @@ import { useSidebarStore } from '@/stores/sidebar'
 import { useSettingsDialogStore } from '@/stores/settings-dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
-import { useUiV3 } from '@/lib/fork-ui'
 import { cn } from '@/lib/utils'
 
 export type PanelKey = 'left' | 'center' | 'right'
@@ -33,7 +32,6 @@ export function usePanelVisibility(): PanelVisibility {
 
 export function LeftSidebarToggleButton({ side = 'bottom', className }: { side?: 'bottom' | 'right'; className?: string }) {
   const t = useTranslations()
-  const v3 = useUiV3()
   const visibility = usePanelVisibility()
   const toggleLeftSidebar = useSidebarStore(s => s.toggleLeftSidebar)
   const blocked = wouldCauseLeftOnly(visibility, 'left')
@@ -45,8 +43,8 @@ export function LeftSidebarToggleButton({ side = 'bottom', className }: { side?:
           variant="ghost"
           size="icon"
           className={cn('h-8 w-8', blocked && 'cursor-not-allowed opacity-50', className)}
-          aria-label={v3 ? label : undefined}
-          aria-disabled={v3 && blocked ? true : undefined}
+          aria-label={label}
+          aria-disabled={blocked ? true : undefined}
           onClick={() => { if (!blocked) toggleLeftSidebar() }}
         >
           <PanelLeft className={cn('h-4 w-4', !visibility.left && 'opacity-30')} />
@@ -59,7 +57,6 @@ export function LeftSidebarToggleButton({ side = 'bottom', className }: { side?:
 
 export function SettingsButton({ side = 'bottom', className }: { side?: 'bottom' | 'right'; className?: string }) {
   const t = useTranslations()
-  const v3 = useUiV3()
   const { open: settingsOpen, openSettings, closeSettings } = useSettingsDialogStore()
   const label = t(settingsOpen ? 'common.back' : 'common.settings')
   return (
@@ -69,7 +66,7 @@ export function SettingsButton({ side = 'bottom', className }: { side?: 'bottom'
           variant="ghost"
           size="icon"
           className={cn('h-8 w-8', settingsOpen && 'bg-active hover:bg-active', className)}
-          aria-label={v3 ? label : undefined}
+          aria-label={label}
           onClick={() => settingsOpen ? closeSettings() : openSettings()}
         >
           {settingsOpen ? <Cog className="h-4 w-4" /> : <Settings className="h-4 w-4" />}

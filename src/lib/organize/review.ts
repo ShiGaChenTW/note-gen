@@ -1,5 +1,4 @@
 import { agentTaskCenter, discardTaskDrafts } from '@/lib/agent-tasks'
-import { isUiV3 } from '@/lib/fork-ui'
 import { beginLocalMcpWorkspaceWrite } from '@/lib/local-mcp/workspace-guard'
 import useArticleStore from '@/stores/article'
 import { readingKey, useEditorReadingStore } from '@/stores/editor-reading'
@@ -15,7 +14,7 @@ import { currentWorkspaceIdentity, inspectNote, readOrganizeNote, replaceOrganiz
 let reviewing = false
 
 async function exclusive<T>(action: () => Promise<T>): Promise<T> {
-  if (reviewing || !isUiV3()) throw new OrganizeConflict()
+  if (reviewing) throw new OrganizeConflict()
   reviewing = true
   const release = beginLocalMcpWorkspaceWrite()
   try { return await action() }
@@ -69,7 +68,6 @@ export async function acceptOrganizeDraft(taskId: string, draftId: string): Prom
           if (!info || info.mtime !== plan.mtimes[path]
             || !eligible({ path, mtime: info.mtime }, Date.now(), dailyFolder, dailyPattern)) throw new OrganizeConflict()
         }
-        if (!isUiV3()) throw new OrganizeConflict()
         await applyChanges({
           id: draftId, workspace: workspaceIdentity, title: draft.summary, changes: plan.changes, status: 'prepared',
         }, io)
