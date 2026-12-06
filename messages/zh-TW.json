@@ -9451,6 +9451,11 @@
         "title": "重新掃描筆記庫索引",
         "keywords": "rescan,reindex,index,vault,索引,掃描,重新整理"
       },
+      "newBrowserTab": {
+        "title": "新增瀏覽器分頁",
+        "keywords": "browser,web,網頁,網址,瀏覽器,分頁",
+        "failed": "無法開啟瀏覽器分頁，請再試一次"
+      },
       "pullNextPane": {
         "title": "拉回右側書背",
         "keywords": "pane,spine,sliding"
@@ -10577,7 +10582,8 @@
       "addSourceShort": "資料源",
       "newThread": "新增對話",
       "newThreadShort": "對話",
-      "newCanvas": "新增畫布"
+      "newCanvas": "新增畫布",
+      "newBrowser": "新增瀏覽器分頁"
     },
     "legacy": {
       "title": "舊筆記 {count, number} 則",

@@ -6,7 +6,7 @@
 // hover 一律 bg-hover，選中一律 sidebar-row.ts 的 SIDEBAR_ROW_ACTIVE（--sel 底、brand 圖示）。
 import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { ArrowDownToLine, BookOpen, CalendarDays, ChevronDown, CircleHelp, Layers, LayoutGrid, Library, MessageSquarePlus, MessagesSquare, NotebookPen, Plus, Settings, Shapes, SquareCheck, Trash2 } from 'lucide-react'
+import { ArrowDownToLine, BookOpen, CalendarDays, ChevronDown, CircleHelp, Globe2, Layers, LayoutGrid, Library, MessageSquarePlus, MessagesSquare, NotebookPen, Plus, Settings, Shapes, SquareCheck, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { ensureDefaultRoster, listAgentSettings } from '@/db/agents'
 import { agentDisplayName } from '@/lib/agents/display'
@@ -29,6 +29,7 @@ import useThreadsStore from '@/stores/threads'
 import useVaultIndexStore, { selectAllTasks, selectTagTree } from '@/stores/vault-index'
 import type { TagNode } from '@/lib/vault-index/tags'
 import { createAndOpenCanvas } from '../canvas/open-canvas'
+import { requestNewBrowserTab } from '../editor/browser-tab-request'
 import { FileSidebar } from '../file'
 import { FileActions } from '../file/file-actions'
 import { SIDEBAR_ROW, SIDEBAR_ROW_ACTIVE } from '../sidebar-row'
@@ -261,6 +262,7 @@ function VaultSection() {
  * ALMNC-79.3：原本兩顆只有圖示的方塊看不出意思，收進有文字的選單。
  * ALMNC-93：加「新增畫布」（舊介面頁籤列的入口隨頁籤列拿掉），建立空白畫布後直接開啟。
  * ALMNC-120.4：搜尋框拿掉（搜尋移到頂端圖示），選單鈕搬到最底一列，和說明、設定並排。
+ * ALMNC-111.6：加「新增瀏覽器分頁」，在作用中群組開一個瀏覽器分頁（舊介面頁籤列「＋」的入口）。
  */
 function QuickActions() {
   const t = useTranslations('workbench.quick')
@@ -273,6 +275,7 @@ function QuickActions() {
     { key: 'source', icon: ArrowDownToLine, label: t('addSource'), shortcut: keys ? 'N' : undefined, onSelect: openAddSource },
     { key: 'thread', icon: MessageSquarePlus, label: t('newThread'), shortcut: keys ? 'T' : undefined, onSelect: () => void openNewConversation() },
     { key: 'canvas', icon: Shapes, label: t('newCanvas'), onSelect: () => void createAndOpenCanvas(tCanvas('templates.blank')) },
+    { key: 'browser', icon: Globe2, label: t('newBrowser'), onSelect: () => { requestNewBrowserTab() } },
   ]
   return (
     <DropdownMenu>

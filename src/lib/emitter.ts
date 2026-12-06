@@ -42,6 +42,8 @@ interface Events {
   'book-spine-command': import('@/stores/book-spine').BookSpineCommand;
   /** Fork（almanac ALMNC-101）：在新書背窗格開啟筆記。 */
   'book-spine-open-path': { path: string };
+  /** Fork（almanac ALMNC-111.6）：在作用中群組開一個新的瀏覽器分頁（指令面板、側欄「＋」選單）。 */
+  'editor-new-browser-tab': undefined;
   'searchAndScroll': string;
   'ai-completion-loading': boolean;
   'auto-completion-enabled-changed': boolean;

@@ -270,7 +270,7 @@ describe('V3 entry inventory', () => {
     const seen = new Set(initialActual)
     const searchInput = screen.getByRole('combobox')
 
-    for (const query of ['切換', '開啟', '畫布', '書背', '窗格', '前往', '快捷鍵', '全部筆記', '新增筆記', '新增資料源', '掃描', '查看']) {
+    for (const query of ['切換', '開啟', '畫布', '書背', '窗格', '前往', '快捷鍵', '全部筆記', '新增筆記', '新增資料源', '掃描', '查看', '瀏覽器']) {
       await user.clear(searchInput)
       await user.type(searchInput, query)
 

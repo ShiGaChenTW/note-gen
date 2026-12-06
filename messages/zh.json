@@ -9385,6 +9385,11 @@
         "title": "重新扫描笔记库索引",
         "keywords": "rescan,reindex,index,vault,索引,扫描,刷新"
       },
+      "newBrowserTab": {
+        "title": "新建浏览器标签页",
+        "keywords": "browser,web,网页,网址,浏览器,标签页",
+        "failed": "无法打开浏览器标签页，请重试"
+      },
       "pullNextPane": {
         "title": "拉回右侧书脊",
         "keywords": "pane,spine,sliding"
@@ -10511,7 +10516,8 @@
       "addSourceShort": "资料源",
       "newThread": "新增对话",
       "newThreadShort": "对话",
-      "newCanvas": "新建画布"
+      "newCanvas": "新建画布",
+      "newBrowser": "新建浏览器标签页"
     },
     "legacy": {
       "title": "旧笔记 {count, number} 则",
