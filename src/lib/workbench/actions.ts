@@ -249,7 +249,11 @@ export async function acceptCard(card: WorkbenchCard): Promise<Undo> {
     const proposal = useBlueprintStore.getState().byWorkspace[workspace]?.find(entry => entry.id === card.key)
     if (!proposal) throw new Error('Blueprint is no longer pending in this workspace')
     const ops = proposalOpContext(card.key, { role: 'commander' })
-    const { path } = await createBlueprintMoc(proposal, { learningProject: proposal.learningProject, ops })
+    // Fork（almanac ALMNC-124）：主題發現的「收進既有領域」提案：每篇收進那個領域的 MOC（moc.entry.add），不新建 MOC。
+    const { isTopicProposal } = await import('@/lib/moc/topic-discovery')
+    const { path } = isTopicProposal(proposal) && proposal.discovery.target.kind === 'existing'
+      ? { path: await (await import('@/lib/moc/topic-discovery-runtime')).acceptTopicIntoDomain(proposal, ops) }
+      : await createBlueprintMoc(proposal, { learningProject: proposal.learningProject, ops })
     const records = await batchRecords(ops.batchId)
     useBlueprintStore.getState().remove(workspace, proposal.id)
     await logAcceptedProposal({ key: card.key, kind: 'blueprint', path, what: card.title, drafter: { role: 'commander' }, ...(records[0] ? { opId: records[0].id } : {}) })
@@ -377,7 +381,10 @@ export async function dropCard(card: WorkbenchCard): Promise<Undo> {
     const proposal = store.byWorkspace[workspace]?.find(entry => entry.id === card.key)
     if (!proposal) return undefined
     store.remove(workspace, proposal.id)
-    return async () => { store.put(workspace, proposal) }
+    // Fork（almanac ALMNC-124）：放棄主題發現的提案時記下指紋，同一批筆記內容沒變就不再提。
+    const { isTopicProposal } = await import('@/lib/moc/topic-discovery')
+    const undismiss = isTopicProposal(proposal) ? (await import('@/lib/moc/topic-discovery-runtime')).dismissTopicProposal(workspace, proposal) : undefined
+    return async () => { undismiss?.(); store.put(workspace, proposal) }
   }
   if (card.kind === 'domain' && card.domainProposalId) {
     const id = card.domainProposalId

@@ -9437,6 +9437,10 @@
       "shortcuts": {
         "title": "Keyboard Shortcuts",
         "keywords": "shortcuts,keyboard"
+      },
+      "scanTopics": {
+        "title": "Find topics in unassigned notes",
+        "keywords": "topic,domain,unassigned,MOC,proposal"
       }
     },
     "chat": {
@@ -11423,6 +11427,31 @@
       "window": "Window",
       "help": "Help",
       "closeTab": "Close Tab"
+    }
+  },
+  "topicDiscovery": {
+    "positioning": {
+      "new": "Suggest a new domain \"{domain}\" for these {count} unassigned notes",
+      "existing": "Suggest adding these {count} unassigned notes to the existing domain \"{domain}\""
+    },
+    "chapter": "Notes on \"{domain}\"",
+    "reason": {
+      "keyword": "Mentions {keywords}, like the others",
+      "vector": "Similar content, also about {keywords}",
+      "keywordOnly": "Title, tags or text similar to the others",
+      "vectorOnly": "Semantically similar to the others"
+    },
+    "scan": {
+      "running": "Looking for topics in unassigned notes…",
+      "found": "Found {count} topics; added to the workbench",
+      "none": "No new topics found ({scanned} unassigned notes)",
+      "failed": "Topic scan failed: {error}",
+      "keywordMode": "Embedding model unavailable; matched by title, tags and keywords instead"
+    },
+    "settings": {
+      "title": "Topic discovery",
+      "schedule": "Look for topics in unassigned notes daily",
+      "scheduleDesc": "When on, scans notes that are not in any domain once a day and adds the topics it finds to the workbench as proposals. Off by default."
     }
   }
 }
