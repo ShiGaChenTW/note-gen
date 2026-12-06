@@ -385,9 +385,10 @@ export default function RootLayout({
         // Fork（almanac ALMNC-122.12）：自動同步佇列只在主視窗跑一份。
         if (isMainWindow()) await initAutoDataSyncRuntime()
         if (cancelled) return
-        const { initWikiRuntime } = await import('@/lib/wiki/runtime')
-        const cleanupWiki = await initWikiRuntime()
-        if (cancelled) { cleanupWiki(); return }
+        // Fork（almanac ALMNC-111.8）：V3 不再啟動 Wiki 編譯佇列（資料保留），只有 Classic 才啟動。
+        const { startWikiRuntimeUnlessV3 } = await import('@/lib/wiki/shell-runtime')
+        const cleanupWiki = await startWikiRuntimeUnlessV3()
+        if (cancelled) { cleanupWiki?.(); return }
         stopWiki = cleanupWiki
         // Fork（almanac ALMNC-45）：釘選資料跟著改名、移動、刪除走
         const { initEinkPinSync } = await import('@/lib/eink/pin-sync')
