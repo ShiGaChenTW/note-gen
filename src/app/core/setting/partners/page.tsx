@@ -9,6 +9,7 @@ import { SettingType } from '../components/setting-base'
 import { AgentSettings } from '../agents/agent-settings'
 import { OrganizeSettings } from '../../main/organize/organize-settings'
 import { AutoAcceptSettings } from '../general/auto-accept-settings'
+import { TopicDiscoverySettings } from './topic-discovery-settings'
 
 export default function PartnersSettingPage() {
   const v3 = useUiV3()
@@ -22,6 +23,8 @@ function PartnersSettings() {
       <AgentSettings />
       <OrganizeSettings />
       <AutoAcceptSettings />
+      {/* Fork（almanac ALMNC-124）：主題發現的排程開關 */}
+      <TopicDiscoverySettings />
     </SettingType>
   )
 }

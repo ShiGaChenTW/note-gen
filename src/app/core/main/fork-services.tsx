@@ -22,6 +22,7 @@ import { SourceArchiveService } from './decide/source-archive-service'
 import { IdScanService } from './id-scan/id-scan-service'
 import { ExploreService } from './moc/explore-service'
 import { MocRebuildService } from './moc/moc-rebuild-service'
+import { TopicDiscoveryService } from './moc/topic-discovery-service'
 import { JournalDigestService } from './today-v3/journal-digest-service'
 import { ProposalWindowBridge } from './decide/proposal-window-bridge'
 import { isMainWindow } from '@/lib/window-role'
@@ -70,6 +71,8 @@ export function ForkServices() {
       <IdScanService />
       <MocRebuildService />
       <ExploreService />
+      {/* Fork（almanac ALMNC-124）：主題發現的排程掃描（V3、設定開啟時） */}
+      <TopicDiscoveryService />
       <JournalDigestService />
       <ProposalWindowBridge />
     </>
