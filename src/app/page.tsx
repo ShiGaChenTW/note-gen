@@ -3,7 +3,6 @@ import { Store } from '@tauri-apps/plugin-store'
 import { useRouter  } from 'next/navigation'
 import { useEffect } from 'react'
 import { isMobileDevice } from '@/lib/check'
-import { normalizeUiMode, UI_MODE_KEY } from '@/lib/fork-ui'
 import { resolveStoredV3Page, v3PageHref } from '@/lib/sidebar-v3/routes'
 
 export default function Home() {
@@ -13,7 +12,8 @@ export default function Home() {
     let currentPage = await store.get<string>('currentPage')
     const mobile = isMobileDevice()
     const v3Page = mobile ? undefined : resolveStoredV3Page(currentPage)
-    if (v3Page && normalizeUiMode(await store.get(UI_MODE_KEY)) === 'v3') {
+    // Fork（almanac ALMNC-111.9）：Classic 已移除，記得的 V3 頁直接開，不再看介面模式
+    if (v3Page) {
       router.push(v3PageHref(v3Page))
       return
     }

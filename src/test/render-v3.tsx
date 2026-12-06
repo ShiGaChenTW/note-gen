@@ -17,6 +17,10 @@ const LOCALE_MESSAGES: Record<TestLocale, AbstractIntlMessages> = {
 }
 
 export interface RenderV3Options extends Omit<RenderOptions, 'wrapper'> {
+  /**
+   * @deprecated Fork（almanac ALMNC-111.9）：Classic 已移除，useUiV3() 永遠 true，傳 'classic' 只會改到 store 的 mode。
+   * ALMNC-111.9 後續段清掉 classic 測試案例時一併移除。
+   */
   mode?: UiMode
   locale?: TestLocale
   theme?: 'light' | 'dark'
@@ -37,7 +41,7 @@ export function renderV3(ui: ReactElement, options: RenderV3Options = {}): Rende
   } = options
 
   useUiModeStore.setState({ mode, loaded: true })
-  applyUiMode(mode)
+  applyUiMode()
   try {
     window.localStorage?.setItem('theme', theme)
   } catch {

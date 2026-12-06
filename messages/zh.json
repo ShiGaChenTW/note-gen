@@ -729,8 +729,7 @@
           "default": "内置配色"
         },
         "uiMode": {
-          "title": "新界面（V3）",
-          "desc": "开启时使用 Almanac V3 的单色外观与新页面；关闭则回到原本的外观，新页面隐藏。"
+          "classicRetired": "Classic 界面已移除，现在一律使用新界面。"
         },
         "docSwitcher": {
           "title": "文档切换样式",

@@ -729,8 +729,7 @@
           "default": "Built-in colors"
         },
         "uiMode": {
-          "title": "New interface (V3)",
-          "desc": "Use the Almanac V3 monochrome look and new pages. Turn off to return to the previous look and hide the new pages."
+          "classicRetired": "The Classic interface has been removed. The new interface is now always used."
         },
         "docSwitcher": {
           "title": "Document switcher style",

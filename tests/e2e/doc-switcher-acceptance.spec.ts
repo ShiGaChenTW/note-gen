@@ -220,19 +220,6 @@ test('暗色主題下三種樣式截圖', async ({ page }) => {
   }
 })
 
-test('切回 classic 介面：沒有文件切換器，回到上游分頁列', async ({ page }) => {
-  for (const name of ['原子習慣', '番茄鐘']) await openNote(page, name)
-  await page.getByRole('button', { name: '設定', exact: true }).click()
-  const settings = page.getByRole('dialog', { name: '設定' })
-  await settings.getByRole('tab', { name: '一般', exact: true }).click()
-  await settings.getByRole('switch', { name: '新介面（V3）' }).click()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('tablist', { name: '已開啟的文件' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '展開疊卡' })).toHaveCount(0)
-  await page.waitForTimeout(400)
-  await page.screenshot({ path: test.info().outputPath('classic.png') })
-})
-
 // ALMNC-97.2 AC#3：選取文字的浮動選單（bubble menu）在最前面那張卡內位置正確。
 // 浮動選單用 position: fixed＋視口座標；包住編輯器的任何祖先若有 transform 或 contain，fixed 會改以那個祖先為基準，
 // 選單會整個偏掉約「編輯區左上角」的距離（水平數百 px、垂直上百 px），下面的容差抓得到。
