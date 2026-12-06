@@ -7185,7 +7185,12 @@
         "autoCalcEnabled": "Auto vector calculation enabled",
         "autoCalcDisabled": "Auto vector calculation disabled",
         "settingFailed": "Setting failed",
-        "confirmDeleteVectors": "Are you sure you want to delete vectors for {count} files?"
+        "confirmDeleteVectors": "Are you sure you want to delete vectors for {count} files?",
+        "excludeFromSemanticSearch": "Exclude from semantic search",
+        "excludeFromSemanticSearchDesc": "Keyword search skips it too",
+        "excludeFromSemanticSearchInherited": "Excluded by a parent folder or the excluded paths setting",
+        "semanticExcludedToast": "Folder excluded and its vectors deleted",
+        "semanticIncludedToast": "Folder included again; recalculating vectors"
       },
       "folderView": {
         "vectorDbNotEnabled": "Vector database not enabled",

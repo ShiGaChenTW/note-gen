@@ -35,6 +35,7 @@ import { getArticleKnowledgeUpdatedAt } from './knowledge-content';
 import {
   createRetrievalStrategy,
   DEFAULT_EXCLUDED_RAG_PATHS,
+  filterSemanticSearchResults,
   getRagDisplayFilename,
   isPathAllowedForRag,
   normalizeRagPath,
@@ -970,8 +971,14 @@ async function searchArticles(query: string, scope: RetrievalScope, folderPath =
           similarityThreshold,
           allowedVectorKeys
         );
+        // Fork（almanac ALMNC-111.10）：結果層再套一次排除路徑，舊向量殘留也不會回傳。
+        const visibleDocs = filterSemanticSearchResults(
+          similarDocs,
+          doc => relativeByVectorKey.get(doc.filename) || articlePathFromSourceKey(doc.filename),
+          resolvedScope.excludedPaths
+        );
 
-        for (const [docIndex, doc] of similarDocs.entries()) {
+        for (const [docIndex, doc] of visibleDocs.entries()) {
           allResults.push({
             stableId: createChunkStableId(normalizeVectorDocumentKey(relativeByVectorKey.get(doc.filename) || doc.filename), doc.chunk_id),
             filename: doc.filename,

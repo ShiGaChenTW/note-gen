@@ -7251,7 +7251,12 @@
         "autoCalcEnabled": "已啟用自動向量計算",
         "autoCalcDisabled": "已禁用自動向量計算",
         "settingFailed": "設定失敗",
-        "confirmDeleteVectors": "確定要刪除 {count} 個檔案的向量嗎？"
+        "confirmDeleteVectors": "確定要刪除 {count} 個檔案的向量嗎？",
+        "excludeFromSemanticSearch": "不納入語意檢索",
+        "excludeFromSemanticSearchDesc": "關鍵字搜尋也會略過",
+        "excludeFromSemanticSearchInherited": "已由上層資料夾或排除路徑設定排除",
+        "semanticExcludedToast": "已排除這個資料夾，並刪除既有向量",
+        "semanticIncludedToast": "已重新納入語意檢索，正在重新計算向量"
       },
       "folderView": {
         "vectorDbNotEnabled": "向量資料庫未啟用",
