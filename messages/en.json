@@ -8121,6 +8121,8 @@
       "openSettingsLabel": "Open settings for {name}",
       "dismiss": "Dismiss",
       "dismissLabel": "Dismiss {name} failure",
+      "openTasks": "View tasks",
+      "openTasksLabel": "Open the background task list (resume unfinished tasks)",
       "kinds": {
         "sync": "Sync",
         "rss": "RSS fetch",
@@ -9290,6 +9292,14 @@
         "related": "Related"
       }
     },
+    "maintenance": {
+      "rescan": {
+        "scanning": "Scanning the vault index…",
+        "done": "Vault index rescanned ({count, plural, one {# file} other {# files}})",
+        "failed": "Couldn't scan the vault index. Please try again.",
+        "unavailable": "The vault index isn't running yet. Open a vault and try again."
+      }
+    },
     "commands": {
       "ask": {
         "title": "Ask AI (chat anywhere)",
@@ -9366,6 +9376,14 @@
       "newCanvas": {
         "title": "New canvas",
         "keywords": "canvas,new canvas,whiteboard,mind map,flowchart"
+      },
+      "backgroundTasks": {
+        "title": "View background tasks",
+        "keywords": "background tasks,agent tasks,task list,resume,unfinished,failed"
+      },
+      "rescanIndex": {
+        "title": "Rescan vault index",
+        "keywords": "rescan,reindex,index,vault,scan,refresh"
       },
       "pullNextPane": {
         "title": "Pull in the next spine",

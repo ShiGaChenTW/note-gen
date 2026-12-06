@@ -58,5 +58,8 @@ export const V3_ENTRY_INVENTORY = {
     '新增窗格',
     '關閉作用中窗格',
     '切換滑動書背',
+    // ALMNC-111.3：classic 首頁任務卡、今日頁「重新掃描」的替代入口
+    '查看背景任務',
+    '重新掃描筆記庫索引',
   ],
 } as const

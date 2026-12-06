@@ -8187,6 +8187,8 @@
       "openSettingsLabel": "前往{name}的設定",
       "dismiss": "略過",
       "dismissLabel": "略過{name}的失敗",
+      "openTasks": "查看任務",
+      "openTasksLabel": "開啟背景任務清單（可續跑沒做完的任務）",
       "kinds": {
         "sync": "同步",
         "rss": "RSS 抓取",
@@ -9356,6 +9358,14 @@
         "related": "相關內容"
       }
     },
+    "maintenance": {
+      "rescan": {
+        "scanning": "正在掃描筆記庫索引…",
+        "done": "已重新掃描筆記庫索引，共 {count} 個檔案",
+        "failed": "無法掃描筆記庫索引，請再試一次",
+        "unavailable": "筆記庫索引還沒啟動，請先開啟筆記庫再試一次"
+      }
+    },
     "commands": {
       "ask": {
         "title": "問 AI（隨處對話）",
@@ -9432,6 +9442,14 @@
       "newCanvas": {
         "title": "新增畫布",
         "keywords": "canvas,new canvas,畫布,白板,心智圖,流程圖"
+      },
+      "backgroundTasks": {
+        "title": "查看背景任務",
+        "keywords": "background tasks,agent tasks,背景任務,任務清單,續跑,沒做完,失敗,resume"
+      },
+      "rescanIndex": {
+        "title": "重新掃描筆記庫索引",
+        "keywords": "rescan,reindex,index,vault,索引,掃描,重新整理"
       },
       "pullNextPane": {
         "title": "拉回右側書背",

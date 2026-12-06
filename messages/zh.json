@@ -8121,6 +8121,8 @@
       "openSettingsLabel": "前往{name}的设置",
       "dismiss": "忽略",
       "dismissLabel": "忽略{name}的失败",
+      "openTasks": "查看任务",
+      "openTasksLabel": "打开后台任务列表（可续跑未完成的任务）",
       "kinds": {
         "sync": "同步",
         "rss": "RSS 抓取",
@@ -9290,6 +9292,14 @@
         "related": "相关内容"
       }
     },
+    "maintenance": {
+      "rescan": {
+        "scanning": "正在扫描笔记库索引…",
+        "done": "已重新扫描笔记库索引，共 {count} 个文件",
+        "failed": "无法扫描笔记库索引，请重试",
+        "unavailable": "笔记库索引尚未启动，请先打开笔记库再重试"
+      }
+    },
     "commands": {
       "ask": {
         "title": "问 AI（随处对话）",
@@ -9366,6 +9376,14 @@
       "newCanvas": {
         "title": "新建画布",
         "keywords": "canvas,new canvas,画布,白板,思维导图,流程图"
+      },
+      "backgroundTasks": {
+        "title": "查看后台任务",
+        "keywords": "background tasks,agent tasks,后台任务,任务列表,续跑,未完成,失败,resume"
+      },
+      "rescanIndex": {
+        "title": "重新扫描笔记库索引",
+        "keywords": "rescan,reindex,index,vault,索引,扫描,刷新"
       },
       "pullNextPane": {
         "title": "拉回右侧书脊",
