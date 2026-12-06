@@ -32,6 +32,10 @@ async function runPaletteCommand(page: Page, title: string) {
 
 const spines = (page: Page) => page.getByRole('button', { name: /^展開窗格：/ })
 
+// 書背快捷鍵預設都是 Ctrl+Mod+…：macOS 是 ⌃⌘…；非 macOS 的 Mod 就是 Ctrl，所以實際只按 Ctrl（editor-shortcut-utils 的比對規則）。
+// CI 跑在 Linux，寫死 Control+Meta 會按不到（ALMNC-126）。
+const paneChord = (key: string) => (process.platform === 'darwin' ? `Control+Meta+${key}` : `Control+${key}`)
+
 test.beforeEach(async ({ page }) => {
   pageErrors = []
   page.on('pageerror', error => { pageErrors.push(error) })
@@ -52,8 +56,8 @@ test('開三個窗格收成書背，點書背切換、x 關閉，關掉滑動模
   // 只有一個窗格時沒有書背
   await expect(spines(page)).toHaveCount(0)
 
-  // 新窗格用快捷鍵（⌥⇧T），第三個用指令面板
-  await page.keyboard.press('Control+Meta+KeyT')
+  // 新窗格用快捷鍵（⌃⌘T），第三個用指令面板
+  await page.keyboard.press(paneChord('KeyT'))
   await expect(spines(page)).toHaveCount(2)
   await openNote(page, '番茄鐘')
   await runPaletteCommand(page, '新增窗格')
@@ -74,7 +78,7 @@ test('開三個窗格收成書背，點書背切換、x 關閉，關掉滑動模
   await expect(page.getByRole('button', { name: '展開窗格：原子習慣' })).toHaveAttribute('aria-current', 'true')
 
   // ⌃⌘] 推到右邊沒有左鄰（第一個）時不動；⌃⌘[ 拉回右邊下一條（ALMNC-122.6 起書背改用 ⌃⌘）
-  await page.keyboard.press('Control+Meta+BracketLeft')
+  await page.keyboard.press(paneChord('BracketLeft'))
   await expect(page.getByRole('textbox', { name: '標題', exact: true })).toHaveValue('番茄鐘')
 
   // x 關閉其中一個窗格
@@ -82,11 +86,11 @@ test('開三個窗格收成書背，點書背切換、x 關閉，關掉滑動模
   await expect(spines(page)).toHaveText(['原子習慣', '番茄鐘'])
 
   // 關掉滑動模式（⌥⇧S）：兩個窗格並排顯示，窗格與分頁都還在
-  await page.keyboard.press('Control+Meta+KeyS')
+  await page.keyboard.press(paneChord('KeyS'))
   await expect(spines(page)).toHaveCount(0)
   await expect(page.getByRole('textbox', { name: '標題', exact: true })).toHaveCount(2)
   await page.screenshot({ path: test.info().outputPath('plain-split.png') })
-  await page.keyboard.press('Control+Meta+KeyS')
+  await page.keyboard.press(paneChord('KeyS'))
   await expect(spines(page)).toHaveText(['原子習慣', '番茄鐘'])
 })
 
@@ -138,7 +142,7 @@ for (const theme of ['light', 'dark'] as const) {
     else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
 
     await openNote(page, '原子習慣')
-    await page.keyboard.press('Control+Meta+KeyT')
+    await page.keyboard.press(paneChord('KeyT'))
     await openNote(page, '番茄鐘')
     await runPaletteCommand(page, '新增窗格')
     await openNote(page, '卡片盒')

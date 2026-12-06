@@ -581,6 +581,10 @@ const useChatStore = create<ChatState>((set, get) => ({
   isTemporaryConversation: false,
 
   initConversations: async () => {
+    // Fork（almanac ALMNC-126）：直接開 /core/threads 時，對話頁可能比 layout 的 initAllDatabases 先查表，
+    // 機器慢時會丟出 no such table: conversations。先等資料表建好（initAllDatabases 同一進程只跑一次）。
+    const { initAllDatabases } = await import('@/db')
+    await initAllDatabases()
     const { getAllConversations } = await import('@/db/conversations')
     const conversations = await getAllConversations()
     set({ conversations })
