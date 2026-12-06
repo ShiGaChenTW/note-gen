@@ -3,7 +3,7 @@
 // 相關內容：searchKnowledge 的結果（關鍵字＋語意），去掉已在內文符合裡的筆記，片段取第一段。
 // 這裡只處理筆記（.md）；記錄與畫布不在這張卡的範圍。
 import type { KnowledgeSearchCandidate } from '@/types/knowledge'
-import { noteTitleParts } from './palette-search'
+import { noteTitleParts, stripInlineMarkdown } from './palette-search'
 
 export interface FulltextArticle {
   path: string
@@ -37,15 +37,10 @@ const collapse = (text: string) => text.replace(/\s+/g, ' ')
 
 /** Fork（almanac 命令面板評審）：片段的一行去掉 Markdown 記號（標題、清單、引用、粗斜體、程式碼、連結），只留文字。 */
 function plainLine(line: string): string {
-  return line.trim()
+  return stripInlineMarkdown(line.trim()
     .replace(/^#{1,6}\s+/, '')
     .replace(/^>\s*/, '')
-    .replace(/^(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/, '')
-    .replace(/!?\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
-    .replace(/!?\[\[([^\]]+)\]\]/g, '$1')
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/(\*\*|__|~~|==)(.+?)\1/g, '$2')
-    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/, ''))
 }
 
 const BLOCK_START = /^\s*(?:#{1,6}\s|>|[-*+]\s|\d+[.)]\s)/

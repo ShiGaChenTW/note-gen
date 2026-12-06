@@ -160,6 +160,15 @@ describe('palette proposals, command mode and hand-off (ALMNC-122.7)', () => {
     expect(buildPaletteSections(grouped, '>切換').map(s => s.group)).toEqual(['view'])
   })
 
+  it('puts the home pages first, in ⌘1–7 order, inside the 前往 group after a bare >', () => {
+    const nav = [
+      cmd('collect', '前往資料源', { group: 'navigate' }),
+      cmd('work', '前往工作台', { group: 'navigate', homeRank: 1 }),
+      cmd('home', '前往總覽', { group: 'navigate', homeRank: 0 }),
+    ]
+    expect(buildPaletteSections(nav, '>')[0].items.map(i => i.id)).toEqual(['home', 'work', 'collect'])
+  })
+
   it('offers the hand-off row only for a non-command query', () => {
     expect(handOffText('  幫我整理京都行程 ')).toBe('幫我整理京都行程')
     expect(handOffText('   ')).toBeNull()
@@ -190,5 +199,10 @@ describe('palette proposals, command mode and hand-off (ALMNC-122.7)', () => {
     expect(notePreviewLines('', '空')).toEqual([])
     const long = 'あ'.repeat(130)
     expect(notePreviewLines(long, 'x')[0]).toHaveLength(121)
+  })
+
+  // Fork（almanac 命令面板評審）：列內預覽不露 Markdown 原文
+  it('strips inline Markdown from preview lines', () => {
+    expect(notePreviewLines('- **小習慣**累積 [[筆記/a|甲]] [乙](https://x) `丙` ~~丁~~', 'x')).toEqual(['小習慣累積 甲 乙 丙 丁'])
   })
 })

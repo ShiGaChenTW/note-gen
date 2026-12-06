@@ -142,7 +142,9 @@ export function buildPaletteSections(items: PaletteItem[], query: string, option
     const ranked = pool
       .map(item => ({ item, score: trimmed ? scorePaletteItem(item, trimmed) : 1 }))
       .filter(entry => entry.score > 0)
+    // 有搜尋詞照分數排；只有「>」時主頁照 ⌘1–7 排前面，其他維持原順序
     if (trimmed) ranked.sort(byScoreThenRecency)
+    else ranked.sort((a, b) => (a.item.homeRank ?? Infinity) - (b.item.homeRank ?? Infinity))
     for (const group of PALETTE_COMMAND_GROUPS) {
       const picked = ranked.filter(entry => entry.item.kind === 'command' && (entry.item.group ?? 'tools') === group).map(entry => entry.item)
       if (picked.length > 0) sections.push({ kind: 'command', group, items: picked })
@@ -211,6 +213,16 @@ export function cyclePartner(partners: readonly { id: string }[], currentId: str
 
 const PREVIEW_LINE_CHARS = 120
 
+/** Fork（almanac 命令面板評審）：去掉行內 Markdown 記號（Wiki 連結、連結、粗斜體、刪除線、螢光、行內程式碼），只留文字。 */
+export function stripInlineMarkdown(line: string): string {
+  return line
+    .replace(/!?\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
+    .replace(/!?\[\[([^\]]+)\]\]/g, '$1')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__|~~|==)(.+?)\1/g, '$2')
+    .replace(/`([^`]+)`/g, '$1')
+}
+
 /**
  * Fork（almanac ALMNC-122.7）：選中筆記時行內展開的前幾行。去掉 frontmatter、空行、和標題相同的第一個標題列，
  * 標題井號與清單記號拿掉，每行最多 120 字。
@@ -223,7 +235,7 @@ export function notePreviewLines(content: string, title: string, maxLines = 3): 
   }
   const lines: string[] = []
   for (const raw of body.split(/\r?\n/)) {
-    const line = raw.trim().replace(/^#{1,6}\s+/, '').replace(/^(?:[-*+]\s+(?:\[[ xX]\]\s+)?|>\s*)/, '').trim()
+    const line = stripInlineMarkdown(raw.trim().replace(/^#{1,6}\s+/, '').replace(/^(?:[-*+]\s+(?:\[[ xX]\]\s+)?|>\s*)/, '')).trim()
     if (!line) continue
     if (lines.length === 0 && /^#{1,6}\s/.test(raw.trim()) && line === title) continue
     lines.push(line.length > PREVIEW_LINE_CHARS ? `${Array.from(line).slice(0, PREVIEW_LINE_CHARS).join('')}…` : line)
