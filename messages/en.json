@@ -9293,7 +9293,9 @@
         "switchHint": "Tab to switch partner",
         "sent": "Sent to {name}. The proposal will appear in the workbench",
         "openWorkbench": "Open workbench",
-        "failed": "Could not hand off to {name}"
+        "failed": "Could not hand off to {name}",
+        "confirm": "Press Enter again to send to {name}",
+        "confirmLabel": "Press Enter again to ask {name} for a proposal: {query}"
       },
       "fulltext": {
         "group": "Contents",
@@ -9303,7 +9305,11 @@
         "searching": "Searching contents…",
         "empty": "No note contains “{query}”",
         "exact": "Matches in contents ({count})",
-        "related": "Related"
+        "related": "Related",
+        "exit": "Back to regular search for “{query}”"
+      },
+      "live": {
+        "fulltextMode": "Searching note contents. Press ⌫ in an empty box to go back"
       }
     },
     "maintenance": {

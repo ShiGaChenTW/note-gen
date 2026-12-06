@@ -18,6 +18,8 @@ export const FULLTEXT_PREFIX = 'fulltext:'
 export const FULLTEXT_RELATED_PREFIX = 'fulltext-related:'
 /** 一般模式裡「在內文中搜尋」那一列的 cmdk value */
 export const FULLTEXT_ENTER_VALUE = 'fulltext-enter'
+/** 內文搜尋找不到時「回一般搜尋」那一列的 cmdk value */
+export const FULLTEXT_EXIT_VALUE = 'fulltext-exit'
 
 const QUERY_DELAY = 150
 const RELATED_DELAY = 500

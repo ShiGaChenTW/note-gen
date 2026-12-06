@@ -1,0 +1,135 @@
+// Fork（almanac 命令面板評審）：⌘K 面板的鍵盤流程。
+// 內文搜尋進入後自動選第一筆（按一次 Enter 就打開）、內文找不到時有下一步、「交給夥伴」要按兩次 Enter、第一列按 ↑ 不繞到交給夥伴。
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, renderV3, screen, waitFor } from '@/test/render-v3'
+import { useAnywhereStore } from '@/lib/anywhere/store'
+import useArticleStore from '@/stores/article'
+import useVaultIndexStore from '@/stores/vault-index'
+import { useSidebarStore } from '@/stores/sidebar'
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() } }))
+
+vi.mock('@/db/canvases', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/db/canvases')>(),
+  getCanvasProjectSummaries: vi.fn(async () => []),
+}))
+
+const partners = vi.hoisted(() => [{ id: 'mia', name: 'Mia', role: 'commander', enabled: true }])
+const handOffToPartner = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('./palette-proposals', () => ({
+  usePalettePartners: () => partners,
+  handOffToPartner,
+  openProposalCard: vi.fn(),
+  PaletteProposalFeed: () => null,
+}))
+
+vi.mock('@/lib/knowledge-search', () => ({ searchKnowledge: vi.fn(async () => []) }))
+
+vi.mock('@/stores/eink', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/stores/eink')>()
+  actual.default.setState({ init: async () => {}, pins: [] })
+  return actual
+})
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/core/main',
+  useSearchParams: () => new URLSearchParams(),
+}))
+
+const { AnywhereCommandPalette } = await import('./command-palette')
+
+const setActiveFilePath = vi.fn(async () => {})
+
+async function openPalette(text: string) {
+  act(() => useAnywhereStore.setState({ paletteOpen: true, paletteMode: 'default' }))
+  const view = renderV3(<AnywhereCommandPalette />)
+  await view.user.type(await screen.findByRole('combobox'), text)
+  return view
+}
+
+const selected = (name: string | RegExp) => screen.getByRole('option', { name }).getAttribute('aria-selected')
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  useVaultIndexStore.getState().reset('/vault')
+  useArticleStore.setState({
+    activeFilePath: '',
+    allArticle: [{ path: '想法/飛輪筆記.md', article: '這篇談到飛輪效應怎麼累積。' }] as never,
+    loadAllArticle: async () => {},
+    setActiveFilePath: setActiveFilePath as never,
+  })
+  useSidebarStore.setState({ showCenterPanel: vi.fn(async () => {}) as never })
+})
+
+afterEach(() => {
+  useAnywhereStore.setState({ paletteOpen: false, paletteMode: 'default' })
+  useVaultIndexStore.getState().reset('')
+})
+
+describe('⌘K 內文搜尋', () => {
+  it('從「在內文中搜尋」進入後自動選第一筆結果，再按一次 Enter 就打開筆記', async () => {
+    const { user } = await openPalette('飛輪')
+    await waitFor(() => expect(selected('在內文中搜尋「飛輪」')).toBe('true'))
+
+    await user.keyboard('{Enter}')
+    const hit = await screen.findByRole('option', { name: /飛輪筆記/ }, { timeout: 3000 })
+    await waitFor(() => expect(hit.getAttribute('aria-selected')).toBe('true'))
+    expect(screen.getByRole('status')).toHaveTextContent('內文符合（1）')
+
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(setActiveFilePath).toHaveBeenCalledWith('想法/飛輪筆記.md', true, { tabOpenMode: 'preview' }))
+  })
+
+  it('內文找不到時提供「回一般搜尋」與交給夥伴，不是死路', async () => {
+    const { user } = await openPalette('不存在的詞')
+    await waitFor(() => expect(selected('在內文中搜尋「不存在的詞」')).toBe('true'))
+    await user.keyboard('{Enter}')
+
+    const back = await screen.findByRole('option', { name: '回一般搜尋「不存在的詞」' }, { timeout: 3000 })
+    expect(screen.getByRole('group', { name: '筆記內文裡找不到「不存在的詞」' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '交給 Mia · 指揮官 產生提案：不存在的詞' })).toBeInTheDocument()
+    await waitFor(() => expect(back.getAttribute('aria-selected')).toBe('true'))
+
+    await user.keyboard('{Enter}')
+    expect(useAnywhereStore.getState().paletteMode).toBe('default')
+    expect(screen.getByRole('combobox')).toHaveValue('不存在的詞')
+  })
+})
+
+describe('⌘K 交給夥伴', () => {
+  it('第一列按 ↑ 不會繞到最後的交給夥伴', async () => {
+    const { user } = await openPalette('週報')
+    await waitFor(() => expect(selected('在內文中搜尋「週報」')).toBe('true'))
+    await user.keyboard('{ArrowUp}')
+    expect(selected('在內文中搜尋「週報」')).toBe('true')
+    expect(selected('交給 Mia · 指揮官 產生提案：週報')).toBe('false')
+  })
+
+  it('要按兩次 Enter 才送出：第一次只顯示要送出的內容', async () => {
+    const { user } = await openPalette('週報')
+    await waitFor(() => expect(selected('在內文中搜尋「週報」')).toBe('true'))
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(selected('交給 Mia · 指揮官 產生提案：週報')).toBe('true'))
+
+    await user.keyboard('{Enter}')
+    expect(handOffToPartner).not.toHaveBeenCalled()
+    expect(await screen.findByRole('option', { name: '再按一次 Enter 交給 Mia · 指揮官 產生提案：週報' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('再按一次 Enter 交給 Mia · 指揮官')
+
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(handOffToPartner).toHaveBeenCalledWith('mia', '週報'))
+  })
+
+  it('改了查詢就要重新確認', async () => {
+    const { user } = await openPalette('週報')
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(selected('交給 Mia · 指揮官 產生提案：週報')).toBe('true'))
+    await user.keyboard('{Enter}')
+    await screen.findByRole('option', { name: '再按一次 Enter 交給 Mia · 指揮官 產生提案：週報' })
+
+    await user.type(screen.getByRole('combobox'), '草稿')
+    expect(await screen.findByRole('option', { name: '交給 Mia · 指揮官 產生提案：週報草稿' })).toBeInTheDocument()
+    expect(handOffToPartner).not.toHaveBeenCalled()
+  })
+})

@@ -116,7 +116,10 @@ test('⌘K 最後一列交給夥伴：Tab 換夥伴，夥伴產生的提案出�
   await input.fill('幫我整理京都行程')
   const handOff = handOffGroup.getByRole('option', { name: '交給 Nora · 研究員 產生提案：幫我整理京都行程' })
   await expect(handOff).toBeVisible()
+  // 第一次只顯示要送出的內容，再選一次才送出（防止誤送）
   await handOff.click()
+  await expect(palette).toBeVisible()
+  await handOffGroup.getByRole('option', { name: '再按一次 Enter 交給 Nora · 研究員 產生提案：幫我整理京都行程' }).click()
   await expect(palette).toBeHidden()
 
   const sent = page.getByText('已交給 Nora · 研究員，提案好了會出現在工作台')

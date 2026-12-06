@@ -9359,7 +9359,9 @@
         "switchHint": "Tab 換夥伴",
         "sent": "已交給 {name}，提案好了會出現在工作台",
         "openWorkbench": "打開工作台",
-        "failed": "沒有交給 {name}，請再試一次"
+        "failed": "沒有交給 {name}，請再試一次",
+        "confirm": "再按一次 Enter 交給 {name}",
+        "confirmLabel": "再按一次 Enter 交給 {name} 產生提案：{query}"
       },
       "fulltext": {
         "group": "內文",
@@ -9369,7 +9371,11 @@
         "searching": "正在搜尋內文…",
         "empty": "筆記內文裡找不到「{query}」",
         "exact": "內文符合（{count}）",
-        "related": "相關內容"
+        "related": "相關內容",
+        "exit": "回一般搜尋「{query}」"
+      },
+      "live": {
+        "fulltextMode": "已切到搜尋筆記內文，輸入框空白時按 ⌫ 返回"
       }
     },
     "maintenance": {
