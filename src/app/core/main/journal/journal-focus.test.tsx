@@ -10,10 +10,10 @@ import useVaultIndexStore from '@/stores/vault-index'
 
 const io = vi.hoisted(() => ({ content: '' as string | null }))
 const actions = vi.hoisted(() => ({
-  setTodayFocus: vi.fn(async (..._args: unknown[]) => ({ writes: [{ path: 'p', before: '', after: 'x' }] })),
-  stampToday: vi.fn(async (..._args: unknown[]) => ({ writes: [{ path: 'p', before: '', after: 'x' }] })),
-  carryYesterdayTasks: vi.fn(async (..._args: unknown[]) => ({ writes: [{ path: 'p', before: '', after: 'x' }], moved: 2 })),
-  countCarryable: vi.fn(async (..._args: unknown[]) => 2),
+  setTodayFocus: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({ writes: [{ path: 'p', before: '', after: 'x' }] })),
+  stampToday: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({ writes: [{ path: 'p', before: '', after: 'x' }] })),
+  carryYesterdayTasks: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({ writes: [{ path: 'p', before: '', after: 'x' }], moved: 2 })),
+  countCarryable: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => 2),
 }))
 vi.mock('@/lib/daily/note-io', () => ({ readNote: async () => io.content }))
 vi.mock('@/lib/today/today-actions', () => ({
