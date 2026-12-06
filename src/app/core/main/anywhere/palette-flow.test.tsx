@@ -170,3 +170,23 @@ describe('⌘K 空查詢與「>」模式', () => {
     expect(screen.getByRole('group', { name: '檢視' })).toHaveTextContent('切換左側欄')
   })
 })
+
+describe('⌘K 操作提示', () => {
+  it('底部提示依模式換內容；內文模式輸入框旁有「內文」標籤，空白時按 ⌫ 移除', async () => {
+    const { user } = await openPalette('飛輪')
+    expect(screen.getByText('只列指令')).toBeInTheDocument()
+    expect(screen.getByText('新視窗')).toBeInTheDocument()
+    expect(screen.queryByText('內文', { selector: 'span' })).toBeNull()
+
+    await waitFor(() => expect(selected('在內文中搜尋「飛輪」')).toBe('true'))
+    await user.keyboard('{Enter}')
+    expect(await screen.findByText('內文', { selector: 'span' })).toBeInTheDocument()
+    expect(screen.getByText('返回')).toBeInTheDocument()
+    expect(screen.queryByText('只列指令')).toBeNull()
+
+    await user.clear(screen.getByRole('combobox'))
+    await user.keyboard('{Backspace}')
+    expect(useAnywhereStore.getState().paletteMode).toBe('default')
+    expect(screen.queryByText('內文', { selector: 'span' })).toBeNull()
+  })
+})

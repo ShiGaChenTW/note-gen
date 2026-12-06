@@ -9308,7 +9308,8 @@
         "empty": "No note contains “{query}”",
         "exact": "Matches in contents ({count})",
         "related": "Related",
-        "exit": "Back to regular search for “{query}”"
+        "exit": "Back to regular search for “{query}”",
+        "chip": "Contents"
       },
       "live": {
         "fulltextMode": "Searching note contents. Press ⌫ in an empty box to go back"
@@ -9319,6 +9320,12 @@
         "ai": "AI & partners",
         "view": "View",
         "tools": "Tools"
+      },
+      "hints": {
+        "open": "Open",
+        "newWindow": "New window",
+        "commands": "Commands only",
+        "back": "Back"
       }
     },
     "maintenance": {

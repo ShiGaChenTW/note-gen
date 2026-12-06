@@ -32,6 +32,8 @@ export interface PaletteFulltextState {
   loading: boolean
   /** 實際拿去搜尋的字串（debounce 過、去頭尾空白） */
   searched: string
+  /** 筆記內文讀完了（內文符合的結果已定） */
+  exactReady: boolean
 }
 
 /** active 時讀筆記內文並搜尋 query；不 active 時什麼都不做、回傳空結果。 */
@@ -80,7 +82,7 @@ export function usePaletteFulltext(active: boolean, query: string): PaletteFullt
 
   const exactPaths = useMemo(() => new Set(exact.map(hit => hit.path)), [exact])
   const dedupedRelated = useMemo(() => related.filter(hit => !exactPaths.has(hit.path)), [related, exactPaths])
-  return { exact, related: dedupedRelated, loading: articlesLoading || relatedLoading, searched }
+  return { exact, related: dedupedRelated, loading: articlesLoading || relatedLoading, searched, exactReady: !articlesLoading }
 }
 
 function Highlighted({ text, query }: { text: string, query: string }) {
@@ -129,7 +131,8 @@ export function PaletteFulltextGroups({ state, onOpen }: {
           ))}
         </CommandGroup>
       ) : null}
-      {related.length > 0 ? (
+      {/* Fork（almanac 命令面板評審）：內文還在讀時先不放相關內容，免得內文符合晚到、把正在看的列往下推 */}
+      {related.length > 0 && state.exactReady ? (
         <CommandGroup heading={t('related')}>
           {related.map(hit => (
             <HitItem key={hit.path} hit={hit} value={`${FULLTEXT_RELATED_PREFIX}${hit.path}`} query={searched} onSelect={() => onOpen(hit, searched)} />

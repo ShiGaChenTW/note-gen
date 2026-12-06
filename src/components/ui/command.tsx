@@ -80,8 +80,12 @@ function CommandDialog({
 
 function CommandInput({
   className,
+  leading,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<typeof CommandPrimitive.Input> & {
+  /** Fork（almanac 命令面板評審）：放在搜尋圖示後面的模式標籤（例如「內文」） */
+  leading?: React.ReactNode
+}) {
   return (
     <div data-slot="command-input-wrapper" className="p-1 pb-0 v3:in-data-[slot=dialog-content]:border-b v3:in-data-[slot=dialog-content]:border-line-soft v3:in-data-[slot=dialog-content]:p-0 v3:in-data-[slot=dialog-content]:focus-within:border-brand">
       <InputGroup className="h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2! v3:in-data-[slot=dialog-content]:h-12! v3:in-data-[slot=dialog-content]:rounded-none! v3:in-data-[slot=dialog-content]:border-0 v3:in-data-[slot=dialog-content]:bg-transparent! v3:in-data-[slot=dialog-content]:*:data-[slot=input-group-addon]:pl-4!">
@@ -95,6 +99,7 @@ function CommandInput({
         />
         <InputGroupAddon>
           <SearchIcon className="size-4 shrink-0 opacity-50 v3:in-data-[slot=dialog-content]:text-faint v3:in-data-[slot=dialog-content]:opacity-100" />
+          {leading}
         </InputGroupAddon>
       </InputGroup>
     </div>

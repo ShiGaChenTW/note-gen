@@ -504,6 +504,10 @@ export function AnywhereCommandPalette() {
         : fulltextNoMatch ? fulltextEmpty
           : fulltextState.searched === fulltextQuery && fulltextState.exact.length > 0 ? t('palette.fulltext.exact', { count: fulltextState.exact.length })
             : ''
+  // Fork（almanac 命令面板評審）：底部提示依模式換內容
+  const hints = fulltext
+    ? [{ key: '↵', label: t('palette.hints.open') }, { key: '⌫', label: t('palette.hints.back') }]
+    : [{ key: '↵', label: t('palette.hints.open') }, { key: '⌘↵', label: t('palette.hints.newWindow') }, { key: '>', label: t('palette.hints.commands') }]
   const handOffRow = handOff && partner ? (
     <CommandItem
       value={HAND_OFF_VALUE}
@@ -530,7 +534,16 @@ export function AnywhereCommandPalette() {
     <>
       <CommandDialog open={open} onOpenChange={setOpen} title={t('palette.title')} description={t('palette.description')}>
         <Command shouldFilter={false} loop value={active} onValueChange={setActive} onKeyDown={onPaletteKeyDown}>
-          <CommandInput aria-label={placeholder} value={query} onValueChange={setQuery} placeholder={placeholder} />
+          <CommandInput
+            aria-label={placeholder}
+            value={query}
+            onValueChange={setQuery}
+            placeholder={placeholder}
+            leading={fulltext ? (
+              // Fork（almanac 命令面板評審）：內文模式的標籤；輸入框空白時按 ⌫ 移除（回一般模式）
+              <span aria-hidden className="rounded-sm bg-hover px-1.5 py-px text-ui-compact font-medium text-ink">{t('palette.fulltext.chip')}</span>
+            ) : null}
+          />
           <CommandList>
             {!fulltext && sections.length === 0 && !handOff && !fulltextEntry ? <CommandEmpty>{t('palette.empty')}</CommandEmpty> : null}
             {fulltext && !fulltextNoMatch && fulltextState.exact.length === 0 && fulltextState.related.length === 0 ? (
@@ -589,6 +602,15 @@ export function AnywhereCommandPalette() {
             {!fulltext && handOffRow ? <CommandGroup heading={t('palette.group.handOff')}>{handOffRow}</CommandGroup> : null}
           </CommandList>
           <div role="status" aria-live="polite" className="sr-only">{liveMessage}</div>
+          {/* Fork（almanac 命令面板評審）：底部操作提示（真的元素，不放 dialog description：Scott 的自訂 CSS 會藏掉說明文字） */}
+          <div aria-hidden className="flex items-center gap-3 border-t border-line-soft px-3 py-1.5 text-ui-compact text-muted-ink">
+            {hints.map(hint => (
+              <span key={hint.label} className="inline-flex items-center gap-1">
+                <kbd className="font-sans text-ink">{hint.key}</kbd>
+                {hint.label}
+              </span>
+            ))}
+          </div>
         </Command>
       </CommandDialog>
       {open ? <PaletteProposalFeed onCards={setProposalCards} /> : null}

@@ -9374,7 +9374,8 @@
         "empty": "筆記內文裡找不到「{query}」",
         "exact": "內文符合（{count}）",
         "related": "相關內容",
-        "exit": "回一般搜尋「{query}」"
+        "exit": "回一般搜尋「{query}」",
+        "chip": "內文"
       },
       "live": {
         "fulltextMode": "已切到搜尋筆記內文，輸入框空白時按 ⌫ 返回"
@@ -9385,6 +9386,12 @@
         "ai": "AI 與夥伴",
         "view": "檢視",
         "tools": "工具"
+      },
+      "hints": {
+        "open": "打開",
+        "newWindow": "新視窗",
+        "commands": "只列指令",
+        "back": "返回"
       }
     },
     "maintenance": {

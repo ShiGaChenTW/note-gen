@@ -9308,7 +9308,8 @@
         "empty": "笔记正文中找不到「{query}」",
         "exact": "正文匹配（{count}）",
         "related": "相关内容",
-        "exit": "回到一般搜索「{query}」"
+        "exit": "回到一般搜索「{query}」",
+        "chip": "正文"
       },
       "live": {
         "fulltextMode": "已切换到搜索笔记内文，输入框为空时按 ⌫ 返回"
@@ -9319,6 +9320,12 @@
         "ai": "AI 与伙伴",
         "view": "视图",
         "tools": "工具"
+      },
+      "hints": {
+        "open": "打开",
+        "newWindow": "新窗口",
+        "commands": "只列指令",
+        "back": "返回"
       }
     },
     "maintenance": {
