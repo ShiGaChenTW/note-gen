@@ -1,18 +1,13 @@
 'use client'
 
 // Fork (D3): month calendar for jumping between daily notes, plus prev/next navigation.
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useEffect, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { de, enUS, ja, ptBR, zhCN, zhTW } from 'react-day-picker/locale'
 import { toast } from 'sonner'
 
-import { Button } from '@/components/ui/button'
-import { Calendar } from '@/components/ui/calendar'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { dailyNoteDateKeys } from '@/lib/daily/daily-nav'
 import { useDateFormats } from '@/lib/date-format'
-import { useUiV3 } from '@/lib/fork-ui'
 import { parseDailyNotePath, toDateKey } from '@/lib/daily/format'
 import { openAdjacentDailyNote, openDailyNote } from '@/lib/daily/open-daily-note'
 import useArticleStore from '@/stores/article'
@@ -77,53 +72,6 @@ export function openDailyNoteWithFeedback(date: Date, errorMessage: string) {
   })
 }
 
-export function DailyCalendarPopover({ selected, children, align = 'end' }: {
-  selected?: Date | null
-  children: ReactNode
-  align?: 'start' | 'center' | 'end'
-}) {
-  const t = useTranslations('today.calendarNav')
-  const locale = useLocale()
-  const { modifiers, modifiersClassNames } = useDailyDayModifiers()
-  const [open, setOpen] = useState(false)
-  const [month, setMonth] = useState<Date>(() => selected ?? new Date())
-
-  return (
-    <Popover open={open} onOpenChange={next => { setOpen(next); if (next) setMonth(selected ?? new Date()) }}>
-      <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent align={align} className="w-auto p-0">
-        <Calendar
-          mode="single"
-          locale={dayPickerLocale(locale)}
-          weekStartsOn={1}
-          month={month}
-          onMonthChange={setMonth}
-          selected={selected ?? undefined}
-          onSelect={date => {
-            if (!date) return
-            setOpen(false)
-            openDailyNoteWithFeedback(date, t('openFailed'))
-          }}
-          modifiers={modifiers}
-          modifiersClassNames={modifiersClassNames}
-        />
-        <div className="flex items-center gap-3 border-t px-3 py-2 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-muted-foreground/70" />{t('legendNote')}</span>
-          <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-ink" />{t('legendTasks')}</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto h-7 px-2"
-            onClick={() => { setOpen(false); openDailyNoteWithFeedback(new Date(), t('openFailed')) }}
-          >
-            {t('today')}
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
 export function stepDailyNoteWithFeedback(direction: -1 | 1, messages: { none: string, failed: string }) {
   void openAdjacentDailyNote(direction)
     .then(date => { if (!date) toast(messages.none) })
@@ -133,7 +81,8 @@ export function stepDailyNoteWithFeedback(direction: -1 | 1, messages: { none: s
     })
 }
 
-function TodayDateStatusItem() {
+/** 狀態列的今天日期；點一下回到「總覽」。 */
+export function DailyNavStatusItem() {
   const dates = useDateFormats()
   // Fork（almanac ALMNC-113.1）：主導覽第一頁改名「總覽」，日期按鈕的提示仍是「今天」，改用日曆導覽的字。
   const t = useTranslations('today.calendarNav')
@@ -156,41 +105,5 @@ function TodayDateStatusItem() {
     <button type="button" className="flex h-5 cursor-pointer items-center rounded px-1.5 tabular-nums hover:bg-hover" title={t('today')} onClick={openTodayTab}>
       <time dateTime={toDateKey(today)}>{label}</time>
     </button>
-  )
-}
-
-export function DailyNavStatusItem() {
-  return useUiV3() ? <TodayDateStatusItem /> : <ClassicDailyNavStatusItem />
-}
-
-/** Classic 狀態列：開著日記時顯示「‹ 日期 ›」，其他時候只有月曆按鈕。 */
-function ClassicDailyNavStatusItem() {
-  const t = useTranslations('today.calendarNav')
-  const locale = useLocale()
-  const activeDate = useActiveDailyDate()
-  const messages = { none: t('noMore'), failed: t('openFailed') }
-  const label = activeDate
-    ? new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', weekday: 'short' }).format(activeDate)
-    : null
-
-  return (
-    <div className="flex h-5 items-center">
-      {activeDate && (
-        <button type="button" className="grid h-5 w-5 cursor-pointer place-items-center rounded hover:bg-muted" aria-label={t('prev')} title={t('prevShortcut')} onClick={() => stepDailyNoteWithFeedback(-1, messages)}>
-          <ChevronLeft className="size-3" aria-hidden />
-        </button>
-      )}
-      <DailyCalendarPopover selected={activeDate}>
-        <button type="button" className="flex h-5 cursor-pointer items-center gap-1 rounded px-1.5 hover:bg-muted" aria-label={t('open')} title={t('open')}>
-          <CalendarDays className="size-3" aria-hidden />
-          {label && <span className="tabular-nums">{label}</span>}
-        </button>
-      </DailyCalendarPopover>
-      {activeDate && (
-        <button type="button" className="grid h-5 w-5 cursor-pointer place-items-center rounded hover:bg-muted" aria-label={t('next')} title={t('nextShortcut')} onClick={() => stepDailyNoteWithFeedback(1, messages)}>
-          <ChevronRight className="size-3" aria-hidden />
-        </button>
-      )}
-    </div>
   )
 }

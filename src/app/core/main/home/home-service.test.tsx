@@ -1,4 +1,4 @@
-// Fork（almanac ALMNC-111.8）：V3 不掛知識報告排程（ReportService），Classic 照舊；足跡記錄（ActivityTracker）兩邊都要掛。
+// Fork（almanac ALMNC-111.8、111.9）：不掛知識報告排程（ReportService 已隨 Classic 移除）；足跡記錄（ActivityTracker）要掛。
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderV3, screen } from '@/test/render-v3'
 import useHomeStore from '@/stores/home'
@@ -15,11 +15,8 @@ vi.mock('../decide/decide-screen', () => ({ DecideScreen: () => null }))
 vi.mock('../inbox/inbox-screen', () => ({ InboxScreen: () => null }))
 vi.mock('../prompt-library/prompt-library-screen', () => ({ PromptLibraryScreen: () => null }))
 vi.mock('../threads/threads-screen', () => ({ ThreadsScreen: () => null }))
-vi.mock('./home-cards', () => ({ HOME_CARDS: [] }))
 vi.mock('./home-screen', () => ({ HomeScreen: () => null }))
 vi.mock('./cards/footprint-card', () => ({ ActivityTracker: () => <div data-testid="activity-tracker" /> }))
-vi.mock('./cards/report-card', () => ({ ReportService: () => <div data-testid="report-service" /> }))
-vi.mock('./cards/report-drawer', () => ({ ReportDrawer: () => null }))
 
 const { HomeService } = await import('./home-service')
 const initialHome = useHomeStore.getState()
@@ -29,17 +26,9 @@ afterEach(() => {
 })
 
 describe('HomeService 背景工作（ALMNC-111.8）', () => {
-  it('V3 不掛 ReportService（不註冊報告排程），ActivityTracker 照常掛', () => {
+  it('ActivityTracker 照常掛', () => {
     useHomeStore.setState({ init: async () => {} })
-    renderV3(<HomeService />, { mode: 'v3' })
-    expect(screen.queryByTestId('report-service')).toBeNull()
-    expect(screen.getByTestId('activity-tracker')).toBeInTheDocument()
-  })
-
-  it('Classic 仍掛 ReportService', () => {
-    useHomeStore.setState({ init: async () => {} })
-    renderV3(<HomeService />, { mode: 'classic' })
-    expect(screen.getByTestId('report-service')).toBeInTheDocument()
+    renderV3(<HomeService />)
     expect(screen.getByTestId('activity-tracker')).toBeInTheDocument()
   })
 })

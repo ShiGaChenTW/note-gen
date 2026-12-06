@@ -16,7 +16,6 @@ import {
   InputGroupInput,
 } from '@/components/ui/input-group'
 import { Spinner } from '@/components/ui/spinner'
-import { useFocusSearchShortcut } from './fork-shell/use-focus-search-shortcut'
 import { useToast } from '@/hooks/use-toast'
 import type { Mark } from '@/db/marks'
 import { searchKnowledge } from '@/lib/knowledge-search'
@@ -224,7 +223,6 @@ export function SidebarSearch({ activeTab, children }: { activeTab: SidebarTab; 
   const router = useRouter()
   const { toast } = useToast()
   const inputRef = useRef<HTMLInputElement>(null)
-  useFocusSearchShortcut(inputRef)
   const semanticRequestRef = useRef(0)
   const fileLoadGenerationRef = useRef(0)
   const loadedWorkspaceRef = useRef<string | null>(null)

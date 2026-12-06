@@ -20,7 +20,10 @@ import {
   type WriteRecord,
 } from '@/lib/today/today-actions'
 import useArticleStore from '@/stores/article'
-import { taskDragKey } from './time-blocks'
+
+export function taskDragKey(task: Pick<TaskRef, 'path' | 'line'>): string {
+  return `${task.path}\n${task.line}`
+}
 
 export function sourceName(path: string): string {
   return path.split('/').pop()?.replace(/\.md$/i, '') ?? path

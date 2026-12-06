@@ -92,7 +92,7 @@ function keyDown(target: HTMLElement, key: string, options: KeyboardEventInit = 
   return event
 }
 
-it('maps the visible Calendar entry to the week overlay and removes the V3 navigation in classic', async () => {
+it('maps the visible Calendar entry to the week overlay', async () => {
   await render(React.createElement(LeftSidebar))
   const nav = within(screen.getByRole('navigation', { name: '主要導覽' }))
   expect(nav.queryByRole('button', { name: '工作台' })).not.toBeNull()
@@ -100,12 +100,6 @@ it('maps the visible Calendar entry to the week overlay and removes the V3 navig
   await act(async () => calendar.click())
   expect(useWeekOverlay.getState().visible).toBe(true)
   expect(calendar.getAttribute('aria-current')).toBe('page')
-
-  // Fork（almanac ALMNC-111.9）：setMode 已移除，只做讓它能編譯的最小修正；classic 案例由後續段清掉
-  await act(async () => useUiModeStore.setState({ mode: 'classic' }))
-  expect(host.querySelector('[data-sidebar-v3]')).toBeNull()
-  expect(host.querySelector('nav')?.textContent).toContain('Overview')
-  expect(host.querySelector('nav')?.textContent).not.toContain('Decide')
 })
 
 // Fork（almanac ALMNC-54.8、54.16、54.18、69.3、79.3）：搜尋右側一顆「＋」，選單裡是新增資料源、新增對話；主導覽沒有「收集」。
@@ -318,11 +312,6 @@ it('opens the command palette with ⌘⇧P even from inside the note editor', as
     // Ctrl+Shift+P 再按一次關掉
     await act(async () => keyDown(document.activeElement as HTMLElement, 'P', { ctrlKey: true, shiftKey: true, code: 'KeyP' }))
     expect(useAnywhereStore.getState().paletteOpen).toBe(false)
-    // classic 不接，交還給外掛命令面板
-    await act(async () => useUiModeStore.setState({ mode: 'classic' }))
-    expect(useAnywhereStore.getState().paletteHosted).toBe(false)
-    await act(async () => keyDown(editor, 'p', { metaKey: true, shiftKey: true, code: 'KeyP' }))
-    expect(useAnywhereStore.getState().paletteOpen).toBe(false)
   } finally {
     if (scrollIntoView) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', scrollIntoView)
     else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
@@ -394,7 +383,7 @@ it('returns Ask to Note when right sidebar chat opens and preserves the draft', 
   expect(host.querySelector('kbd')?.textContent).toBe('Tab')
 })
 
-it('offers Ask when the visible sidebar shows a different tab or in classic', async () => {
+it('offers Ask when the visible sidebar shows a different tab', async () => {
   useSidebarStore.setState({ rightSidebarVisible: true })
   usePluginUiStore.setState({ activeRightView: '@backlinks' })
   await render(React.createElement(TodayComposer))
@@ -402,9 +391,6 @@ it('offers Ask when the visible sidebar shows a different tab or in classic', as
 
   await act(async () => usePluginUiStore.setState({ activeRightView: null }))
   expect(host.querySelector('[aria-pressed="false"]')).toBeNull()
-
-  await act(async () => useUiModeStore.setState({ mode: 'classic' }))
-  expect(host.querySelector('[aria-pressed="false"]')?.textContent).toBe(zhTW.todayV3.composer.ask)
 })
 
 
