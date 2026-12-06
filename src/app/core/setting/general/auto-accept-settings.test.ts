@@ -12,7 +12,6 @@ const store = vi.hoisted(() => ({
   save: vi.fn(async () => {}),
 }))
 vi.mock('@tauri-apps/plugin-store', () => ({ Store: { load: async () => store } }))
-vi.mock('@/lib/fork-ui', () => ({ useUiV3: () => true }))
 vi.mock('next-intl', async importOriginal => {
   const { createTranslator } = await importOriginal<typeof import('next-intl')>()
   return {

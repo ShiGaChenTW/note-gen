@@ -2,7 +2,6 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
-import { useUiModeStore } from '@/lib/fork-ui'
 import type { AgentSettings as SavedAgent, AgentSettingsInput } from '@/lib/agents/settings'
 import en from '../../../../../messages/en.json'
 import zh from '../../../../../messages/zh.json'
@@ -44,9 +43,8 @@ it('keeps the complete agent settings namespace in all three locales', () => {
   expect(keys(zhTW.agents)).toEqual(keys(en.agents))
 })
 
-it('shows settings only in V3 and can create, edit and disable an agent', async () => {
+it('can create, edit and disable an agent', async () => {
   Object.assign(globalThis, { React, IS_REACT_ACT_ENVIRONMENT: true })
-  useUiModeStore.setState({ mode: 'classic' })
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
@@ -71,10 +69,6 @@ it('shows settings only in V3 and can create, edit and disable an agent', async 
 
   try {
     await act(async () => root.render(React.createElement(AgentSettings)))
-    expect(container.textContent).toBe('')
-    expect(list).not.toHaveBeenCalled()
-
-    await act(async () => useUiModeStore.setState({ mode: 'v3' }))
     expect(container.textContent).toContain(en.agents.empty)
     expect(container.textContent).toContain('stub:chat-memory')
     await act(async () => button(en.agents.add).click())
@@ -110,9 +104,6 @@ it('shows settings only in V3 and can create, edit and disable an agent', async 
     await act(async () => button(en.agents.save).click())
     expect(update).toHaveBeenCalledWith('a', expect.objectContaining({ name: 'Renamed expert', enabled: false }))
     expect(container.textContent).toContain(en.agents.disabled)
-
-    await act(async () => useUiModeStore.setState({ mode: 'classic' }))
-    expect(container.textContent).toBe('')
   } finally {
     await act(async () => root.unmount())
     container.remove()

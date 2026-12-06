@@ -1,5 +1,5 @@
 // Fork（almanac ALMNC-111.2）：記錄描述模型（markDesc，Classic #38）的 V3 入口在影像辨識分頁；
-// 讀寫 store.json 的 markDescModel（和記錄分頁同一個鍵，src/lib/ai/description.ts 讀的也是它），classic 下不重複顯示。
+// 讀寫 store.json 的 markDescModel（和記錄分頁同一個鍵，src/lib/ai/description.ts 讀的也是它）。
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderV3, screen, waitFor } from '@/test/render-v3'
 import { RecordDescModelSection } from './record-desc-model'
@@ -49,11 +49,5 @@ describe('影像辨識分頁：記錄描述模型入口（ALMNC-111.2）', () =>
 
     await waitFor(() => expect(store.set).toHaveBeenCalledWith('markDescModel', 'm2'))
     expect(store.save).toHaveBeenCalled()
-  })
-
-  it('classic 不顯示（classic 在記錄分頁）', () => {
-    renderV3(<RecordDescModelSection />, { mode: 'classic' })
-    expect(screen.queryByText('記錄描述')).not.toBeInTheDocument()
-    expect(store.get).not.toHaveBeenCalled()
   })
 })

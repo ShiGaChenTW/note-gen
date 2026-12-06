@@ -1,27 +1,23 @@
 'use client'
 
 // Fork（almanac ALMNC-114）：設定「你的名字」。總覽招呼語接這個名字（早安，Scott）；留空只打招呼。
-// 離開欄位或按 Enter 才寫入 store.json 的 userName（不是每打一個字就寫）；名字不變就不寫。只在 V3（總覽只有 V3）。
+// 離開欄位或按 Enter 才寫入 store.json 的 userName（不是每打一個字就寫）；名字不變就不寫。
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
-import { useUiV3 } from '@/lib/fork-ui'
 import { normalizeUserName, USER_NAME_MAX_LENGTH, useUserNameStore } from '@/lib/overview/user-name'
 
 export function UserNameSettings() {
-  const v3 = useUiV3()
   const t = useTranslations('userNameSetting')
   const { name, ready, load, setName } = useUserNameStore()
   const [draft, setDraft] = useState(name)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    if (v3) void load()
-  }, [v3, load])
+    void load()
+  }, [load])
   useEffect(() => { setDraft(name) }, [name])
-
-  if (!v3) return null
 
   async function commit() {
     const next = normalizeUserName(draft)

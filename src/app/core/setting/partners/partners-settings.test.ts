@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
-// almanac ALMNC-83.5：設定 > 夥伴（只在 V3）收納夥伴名單、Agent 設定區、調研與回顧、自動整理、自動接受；
-// 常規設定改名「一般」、「拓展」改「擴充」；RSS 搬到電子紙頁、和稍後讀放一起。classic 不變。
+// almanac ALMNC-83.5：設定 > 夥伴收納夥伴名單、Agent 設定區、調研與回顧、自動整理、自動接受；
+// 常規設定改名「一般」、「拓展」改「擴充」；RSS 搬到電子紙頁、和稍後讀放一起。
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useUiModeStore } from '@/lib/fork-ui'
 import {
-  fallbackSettingSection, isSettingSectionVisible, isV3OnlySettingSection, settingSections,
+  fallbackSettingSection, isSettingSectionVisible, settingSections,
 } from '@/stores/settings-dialog'
 import en from '../../../../../messages/en.json'
 import zh from '../../../../../messages/zh.json'
@@ -49,22 +48,18 @@ afterEach(async () => {
 })
 
 describe('夥伴分頁的登記與可見性', () => {
-  it('登記成內建分頁、標成 V3 專屬，放在 AI 群組最前面', async () => {
+  it('登記成內建分頁，放在 AI 群組最前面', async () => {
     expect(settingSections).toContain('partners')
-    expect(isV3OnlySettingSection('partners')).toBe(true)
     const { default: baseConfig } = await import('../config')
     const index = baseConfig.findIndex(item => 'anchor' in item && item.anchor === 'partners')
     expect(baseConfig[index]).toEqual(expect.objectContaining({ anchor: 'partners', v3Only: true }))
     expect(baseConfig[index - 1]).toEqual({ group: 'ai' })
   })
 
-  it('新介面看得到、classic 看不到；classic 停在夥伴時回一般', () => {
-    expect(isSettingSectionVisible('partners', true)).toBe(true)
-    expect(isSettingSectionVisible('partners', false)).toBe(false)
-    expect(fallbackSettingSection('partners', false)).toBe('general')
-    expect(fallbackSettingSection('partners', true)).toBe('partners')
-    expect(isSettingSectionVisible('general', true)).toBe(true)
-    expect(isSettingSectionVisible('general', false)).toBe(true)
+  it('看得到夥伴與一般分頁', () => {
+    expect(isSettingSectionVisible('partners')).toBe(true)
+    expect(fallbackSettingSection('partners')).toBe('partners')
+    expect(isSettingSectionVisible('general')).toBe(true)
   })
 
   it('設定對話框、行動版都有夥伴頁面', () => {
@@ -79,12 +74,8 @@ describe('夥伴分頁的登記與可見性', () => {
 })
 
 describe('分頁內容', () => {
-  it('classic 不顯示；V3 依序是夥伴與 Agent 設定區、自動整理、自動接受', async () => {
-    useUiModeStore.setState({ mode: 'classic' })
+  it('依序是夥伴與 Agent 設定區、自動整理、自動接受', async () => {
     await act(async () => root.render(React.createElement(PartnersSettingPage)))
-    expect(container.textContent).toBe('')
-
-    await act(async () => useUiModeStore.setState({ mode: 'v3' }))
     expect(container.textContent).toContain(en.settings.partners.title)
     const text = container.textContent ?? ''
     expect(text.indexOf('stub:agents')).toBeGreaterThan(-1)

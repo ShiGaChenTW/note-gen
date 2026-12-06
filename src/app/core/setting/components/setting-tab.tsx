@@ -17,7 +17,6 @@ import { usePluginStore } from '@/stores/plugins'
 import { usePluginLocalization } from '@/lib/plugins/localization'
 import { getInstalledPluginText, resolvePluginText } from '../plugins/plugin-display'
 import { isSettingSectionVisible, settingSectionTitleKey, type PluginSettingSection } from '@/stores/settings-dialog'
-import { useUiV3 } from '@/lib/fork-ui'
 
 function collectSearchTerms(value: unknown): string[] {
   if (typeof value === 'string') return [value]
@@ -35,14 +34,13 @@ export function SettingTab() {
   const localizationRevision = usePluginLocalization(settingsPlugins, locale)
   const [query, setQuery] = useState('')
   const [hasScrolledDown, setHasScrolledDown] = useState(false)
-  const v3 = useUiV3()
   
   // Add translations to the config
   const config = useMemo(() => {
     const settingMessages = messages.settings as Record<string, unknown> | undefined
 
-    // Fork（almanac ALMNC-45、ALMNC-83）：依介面隱藏分頁（V3 專屬、classic 專屬、已關閉）
-    const builtins = baseConfig.filter(item => 'group' in item || isSettingSectionVisible(item.anchor, v3)).map(item => {
+    // Fork（almanac ALMNC-45、ALMNC-83）：隱藏不列出的分頁（已退役、已關閉）
+    const builtins = baseConfig.filter(item => 'group' in item || isSettingSectionVisible(item.anchor)).map(item => {
       if ('group' in item) {
         return {
           ...item,
@@ -51,7 +49,7 @@ export function SettingTab() {
       }
       return {
         ...item,
-        title: t(settingSectionTitleKey(item.anchor, v3)),
+        title: t(settingSectionTitleKey(item.anchor)),
         searchTerms: collectSearchTerms(settingMessages?.[item.anchor]),
       }
     })
@@ -69,7 +67,7 @@ export function SettingTab() {
       }
     })
     return [...builtins, ...plugins]
-  }, [messages.settings, t, settingsPlugins, locale, localizationRevision, v3])
+  }, [messages.settings, t, settingsPlugins, locale, localizationRevision])
 
   const filteredConfig = useMemo(() => {
     const searchText = query.trim().toLocaleLowerCase()

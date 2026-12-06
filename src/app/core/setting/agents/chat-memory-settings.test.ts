@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 // almanac ALMNC-83.2：新介面沒有獨立的記憶管理分頁，對話 agent 的記憶（lib/memory，memories 表）改在
-// 夥伴分頁的 Agent 設定區看與編輯；資料不搬、讀取點不變。classic 仍是設定 > 記憶管理。
+// 夥伴分頁的 Agent 設定區看與編輯；資料不搬、讀取點不變。
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useUiModeStore } from '@/lib/fork-ui'
 import type { Memory } from '@/db/memories'
 import en from '../../../../../messages/en.json'
 import zh from '../../../../../messages/zh.json'
@@ -75,16 +74,13 @@ afterEach(async () => {
 })
 
 describe('記憶管理分頁的可見性', () => {
-  it('新介面選單沒有記憶管理；classic 照舊有', () => {
-    expect(isSettingSectionVisible('memories', true)).toBe(false)
-    expect(isSettingSectionVisible('memories', false)).toBe(true)
+  it('選單沒有記憶管理', () => {
+    expect(isSettingSectionVisible('memories')).toBe(false)
   })
 
-  it('新介面停在記憶管理（上次停的頁、舊深連結）時改停夥伴分頁；classic 不動', () => {
-    expect(fallbackSettingSection('memories', true)).toBe('partners')
-    expect(fallbackSettingSection('memories', false)).toBe('memories')
-    expect(memorySettingSection(true)).toBe('partners')
-    expect(memorySettingSection(false)).toBe('memories')
+  it('停在記憶管理（上次停的頁、舊深連結）時改停夥伴分頁', () => {
+    expect(fallbackSettingSection('memories')).toBe('partners')
+    expect(memorySettingSection()).toBe('partners')
   })
 })
 
@@ -132,18 +128,10 @@ describe('自動記憶通知的「檢視」', () => {
     return useSettingsDialogStore.getState()
   }
 
-  it('新介面開夥伴分頁', async () => {
-    useUiModeStore.setState({ mode: 'v3' })
+  it('開夥伴分頁', async () => {
     document.documentElement.dataset.ui = 'v3'
     const state = await clickReview()
     expect(state.open).toBe(true)
     expect(state.activeSection).toBe('partners')
-  })
-
-  it('classic 開記憶管理', async () => {
-    useUiModeStore.setState({ mode: 'classic' })
-    document.documentElement.dataset.ui = 'classic'
-    const state = await clickReview()
-    expect(state.activeSection).toBe('memories')
   })
 })

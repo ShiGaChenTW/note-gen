@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Fork（almanac ALMNC-56.4，RPT-2026-009 A02）：設定裡可以關掉工作台單鍵 N／T；只在新介面出現。
+// Fork（almanac ALMNC-56.4，RPT-2026-009 A02）：設定裡可以關掉工作台單鍵 N／T。
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
@@ -7,7 +7,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import en from '../../../../../messages/en.json'
 import zh from '../../../../../messages/zh.json'
 import zhTW from '../../../../../messages/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 
 const setWorkbenchSingleKeys = vi.hoisted(() => vi.fn<(value: boolean) => Promise<void>>(async () => {}))
 
@@ -48,8 +47,7 @@ function render() {
   act(() => root.render(h(NextIntlClientProvider, { locale: 'zh-TW', messages: zhTW, timeZone: 'Asia/Taipei', children: h(WorkbenchKeysSection) })))
 }
 
-it('V3: shows the N / T switch (on by default) and saves turning it off', async () => {
-  useUiModeStore.setState({ mode: 'v3' })
+it('shows the N / T switch (on by default) and saves turning it off', async () => {
   render()
   expect(container.textContent).toContain('工作台單鍵')
   expect(container.textContent).toContain('N 新增資料源、T 新增對話')
@@ -58,12 +56,6 @@ it('V3: shows the N / T switch (on by default) and saves turning it off', async 
   await act(async () => toggle.click())
   expect(setWorkbenchSingleKeys).toHaveBeenCalledWith(false)
   expect(container.querySelector('[data-testid="workbench-single-keys"]')!.getAttribute('aria-checked')).toBe('false')
-})
-
-it('classic: the section is not shown', () => {
-  useUiModeStore.setState({ mode: 'classic' })
-  render()
-  expect(container.innerHTML).toBe('')
 })
 
 it('has the same workbenchKeys strings in all three locales', () => {

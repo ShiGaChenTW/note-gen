@@ -4,7 +4,6 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { createAgentSettings, ensureDefaultRoster, listAgentSettings, updateAgentSettings } from '@/db/agents'
 import { agentRoleLabel } from '@/lib/agents/display'
-import { useUiV3 } from '@/lib/fork-ui'
 import {
   AGENT_TOOL_NAMES,
   ROLE_TOOLS,
@@ -28,8 +27,7 @@ interface EditorState {
 }
 
 export function AgentSettings() {
-  const v3 = useUiV3()
-  return v3 ? <AgentSettingsPanel /> : null
+  return <AgentSettingsPanel />
 }
 
 function AgentSettingsPanel() {

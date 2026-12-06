@@ -5,7 +5,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '../../../../../messages/zh-TW.json'
-import { useUiModeStore } from '@/lib/fork-ui'
 import type { RssFeed } from '@/lib/source-import/rss-feeds'
 
 const fake = vi.hoisted(() => ({
@@ -46,7 +45,6 @@ beforeEach(() => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-  useUiModeStore.setState({ mode: 'v3' })
   fake.failSave = false
   fake.saved = undefined
   fake.toast.mockClear()
