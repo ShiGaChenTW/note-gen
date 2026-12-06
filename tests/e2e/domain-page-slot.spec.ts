@@ -178,13 +178,16 @@ test('領域頁整頁：預設跟原生一樣 → 夥伴重排並隱藏 → 預�
   let article = await openDomain(page)
   await expect(article.getByRole('region', { name: '領域總覽自訂區塊' })).toBeVisible()
   expect(await headings(article)).toEqual(NATIVE_HEADINGS)
+  // ALMNC-126：提示文字是非同步補上的，等它出現再記全文，兩邊比對才是同一個狀態。
+  await expect(article.getByText('這一塊可以自訂', { exact: false })).toBeVisible()
   const nativeText = await article.innerText()
 
   // 開整頁子旗標：沒有頁面檔，預設版面跟原生一樣，也沒有版面按鈕
   await setFlag(page, PAGE_FLAG, 'almanacUiSlotsDomainPageV1', true)
   await expect(article.getByRole('region', { name: '領域總覽自訂區塊' })).toBeVisible()
   expect(await headings(article)).toEqual(NATIVE_HEADINGS)
-  expect(await article.innerText()).toBe(nativeText)
+  // ALMNC-126：切旗標後自訂區塊的提示文字是非同步補上的，CI 慢時立刻比對會少兩行；等到全文一致再往下。
+  await expect.poll(() => article.innerText()).toBe(nativeText)
   await expect(article.getByRole('group', { name: '領域頁版面' })).toHaveCount(0)
 
   // 第 1 句：重排＋隱藏

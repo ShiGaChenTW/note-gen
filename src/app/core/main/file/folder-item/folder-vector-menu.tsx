@@ -1,12 +1,14 @@
-import { ContextMenuItem } from "@/components/ui/enhanced-context-menu";
+import { ContextMenuCheckboxItem, ContextMenuItem } from "@/components/ui/enhanced-context-menu";
 import { useTranslations } from "next-intl";
 import { Trash2, RefreshCw, Loader2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useArticleStore, { DirTree } from "@/stores/article";
 import { computedParentPath } from "@/lib/path";
 import { collectMarkdownFiles } from "@/lib/files";
 import { calculateFolderVectors } from "@/lib/folder-vector";
+import useRagSettingsStore from "@/stores/ragSettings";
+import { isExcludedPathListed, isPathExcludedFromSemanticSearch, toggleExcludedPath } from "@/lib/rag-retrieval-policy";
 
 interface FolderVectorMenuProps {
   item: DirTree;
@@ -19,6 +21,16 @@ export function FolderVectorMenu({ item }: FolderVectorMenuProps) {
 
   const [isCalculating, setIsCalculating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  // Fork（almanac ALMNC-111.10）：資料夾排除語意檢索沿用 ragExcludedPaths（設定頁的「排除路徑」）。
+  const excludedPaths = useRagSettingsStore(state => state.excludedPaths);
+  const [isTogglingExclusion, setIsTogglingExclusion] = useState(false);
+  const semanticExcluded = isPathExcludedFromSemanticSearch(path, excludedPaths);
+  // 被父資料夾或其他規則排除時，這裡無法單獨取消，只顯示狀態。
+  const exclusionInherited = semanticExcluded && !isExcludedPathListed(path, excludedPaths);
+
+  useEffect(() => {
+    void useRagSettingsStore.getState().initSettings();
+  }, []);
 
   // 批量计算文件夹中的向量
   async function handleBatchCalculate() {
@@ -173,6 +185,39 @@ export function FolderVectorMenu({ item }: FolderVectorMenuProps) {
     }
   }
 
+  // Fork（almanac ALMNC-111.10）：切成排除時刪掉資料夾既有向量；取消排除時沿用批量計算重新計算。
+  async function handleToggleSemanticExclusion(exclude: boolean) {
+    if (isTogglingExclusion || !path || !item.isDirectory) return;
+    setIsTogglingExclusion(true);
+    try {
+      const ragSettings = useRagSettingsStore.getState();
+      await ragSettings.initSettings();
+      const current = useRagSettingsStore.getState().excludedPaths;
+      await ragSettings.updateSetting('excludedPaths', toggleExcludedPath(current, path, exclude));
+
+      if (exclude) {
+        const markdownFiles = await collectMarkdownFiles(path);
+        for (const file of markdownFiles) {
+          try {
+            await clearFileVector(file.path);
+          } catch (error) {
+            console.error(`删除文件 ${file.name} 向量失败:`, error);
+          }
+        }
+        toast({ title: t('context.semanticExcludedToast') });
+        loadFileTree();
+      } else {
+        toast({ title: t('context.semanticIncludedToast') });
+        await handleBatchCalculate();
+      }
+    } catch (error) {
+      console.error('切换语意检索排除失败:', error);
+      toast({ title: t('context.settingFailed'), variant: 'destructive' });
+    } finally {
+      setIsTogglingExclusion(false);
+    }
+  }
+
   return (
     <>
       <ContextMenuItem
@@ -203,6 +248,22 @@ export function FolderVectorMenu({ item }: FolderVectorMenuProps) {
         )}
         {t('context.deleteVectors')}
       </ContextMenuItem>
+
+      {path ? (
+        <ContextMenuCheckboxItem
+          checked={semanticExcluded}
+          disabled={isTogglingExclusion || exclusionInherited}
+          onCheckedChange={checked => void handleToggleSemanticExclusion(checked === true)}
+          menuType="file"
+        >
+          <span className="flex flex-col">
+            <span>{t('context.excludeFromSemanticSearch')}</span>
+            <span className="text-xs text-muted-foreground">
+              {exclusionInherited ? t('context.excludeFromSemanticSearchInherited') : t('context.excludeFromSemanticSearchDesc')}
+            </span>
+          </span>
+        </ContextMenuCheckboxItem>
+      ) : null}
     </>
   );
 }

@@ -6,7 +6,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import type { StampKind } from '@/lib/daily/daily-note'
+import type { FocusSlot, StampKind } from '@/lib/daily/daily-note'
 import type { TaskRef } from '@/lib/vault-index/index-core'
 import {
   carryYesterdayTasks,
@@ -14,6 +14,7 @@ import {
   rescheduleTask,
   scheduleTask,
   setTaskChecked,
+  setTodayFocus,
   stampToday,
   StaleTaskError,
   undoWrites,
@@ -109,9 +110,16 @@ export function useTodayActions({ now, tasks }: { now: Date, tasks: readonly Tas
     void runWrite('carry', () => carryYesterdayTasks(now), record => t('carry.done', { count: record.moved }))
   }, [runWrite, now, t])
 
+  /** Fork（almanac ALMNC-111.4）：日誌頁焦點面板設定唯一要務／一件 MIT；有寫入時回傳 true。 */
+  const setFocus = useCallback((slot: FocusSlot, text: string) => (
+    runWrite(slot.kind === 'oneThing' ? 'focus:one' : `focus:mit:${slot.index}`, () => setTodayFocus(slot, text, now), () => (
+      slot.kind === 'oneThing' ? t('focus.savedOneThing') : t('focus.savedMit')
+    ))
+  ), [runWrite, now, t])
+
   const openNote = useCallback((path: string) => {
     void useArticleStore.getState().setActiveFilePath(path)
   }, [])
 
-  return { busy, toggleTask, schedule, reschedule, dropTask, addTask, stamp, carry, openNote }
+  return { busy, toggleTask, schedule, reschedule, dropTask, addTask, stamp, carry, setFocus, openNote }
 }

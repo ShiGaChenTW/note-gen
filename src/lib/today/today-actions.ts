@@ -6,7 +6,7 @@
 import { parseNaturalTask, type NaturalTask } from '@/lib/daily/nl-task'
 import { completeTaskInContent } from '@/lib/daily/recurrence'
 import { toggleTaskInContent } from '@/lib/daily/tasks'
-import { stamp, type StampKind } from '@/lib/daily/daily-note'
+import { setFocusItem, stamp, type FocusSlot, type StampKind } from '@/lib/daily/daily-note'
 import { dailyNotePath } from '@/lib/daily/format'
 import { ensureDailyNote } from '@/lib/daily/open-daily-note'
 import { readNote } from '@/lib/daily/note-io'
@@ -147,6 +147,15 @@ export async function stampToday(kind: StampKind, now: Date = new Date()): Promi
     const again = stamp(latest, kind)
     return again.changed ? again.content : latest
   }])
+}
+
+/** Fork（almanac ALMNC-111.4）：日誌頁設定今天的唯一要務或一件 MIT，寫進今日筆記（沒有就照範本建立）。 */
+export async function setTodayFocus(slot: FocusSlot, text: string, now: Date = new Date()): Promise<WriteRecord> {
+  const { path } = await ensureDailyNote(now)
+  const before = await readNote(path) ?? ''
+  const after = setFocusItem(before, slot, text)
+  if (after === before) return { writes: [] }
+  return applyWrites({ writes: [{ path, before, after }] }, [latest => setFocusItem(latest, slot, text)])
 }
 
 function yesterdayOf(now: Date): Date {

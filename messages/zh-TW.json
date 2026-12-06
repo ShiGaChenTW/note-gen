@@ -401,6 +401,16 @@
     "reminders": {
       "title": "⏰ {time} 任務提醒",
       "summaryTitle": "{count} 個任務提醒"
+    },
+    "focus": {
+      "label": "今日焦點",
+      "oneThingPlaceholder": "寫下今天最重要的一件事…",
+      "mitLabel": "第 {n} 件 MIT",
+      "mitPlaceholder": "第 {n} 件 MIT…",
+      "mitDone": "第 {n} 件 MIT 已完成",
+      "mitOpen": "第 {n} 件 MIT 未完成",
+      "savedOneThing": "已更新唯一要務",
+      "savedMit": "已更新 MIT"
     }
   },
   "linkRewrite": {
@@ -7250,7 +7260,12 @@
         "autoCalcEnabled": "已啟用自動向量計算",
         "autoCalcDisabled": "已禁用自動向量計算",
         "settingFailed": "設定失敗",
-        "confirmDeleteVectors": "確定要刪除 {count} 個檔案的向量嗎？"
+        "confirmDeleteVectors": "確定要刪除 {count} 個檔案的向量嗎？",
+        "excludeFromSemanticSearch": "不納入語意檢索",
+        "excludeFromSemanticSearchDesc": "關鍵字搜尋也會略過",
+        "excludeFromSemanticSearchInherited": "已由上層資料夾或排除路徑設定排除",
+        "semanticExcludedToast": "已排除這個資料夾，並刪除既有向量",
+        "semanticIncludedToast": "已重新納入語意檢索，正在重新計算向量"
       },
       "folderView": {
         "vectorDbNotEnabled": "向量資料庫未啟用",
@@ -9343,6 +9358,16 @@
         "sent": "已交給 {name}，提案好了會出現在工作台",
         "openWorkbench": "打開工作台",
         "failed": "沒有交給 {name}，請再試一次"
+      },
+      "fulltext": {
+        "group": "內文",
+        "enter": "在內文中搜尋「{query}」",
+        "placeholder": "搜尋筆記內文…（按 ⌫ 返回）",
+        "hint": "輸入關鍵字，搜尋所有筆記的內文",
+        "searching": "正在搜尋內文…",
+        "empty": "筆記內文裡找不到「{query}」",
+        "exact": "內文符合（{count}）",
+        "related": "相關內容"
       }
     },
     "commands": {
@@ -9377,6 +9402,10 @@
       "searchSidebar": {
         "title": "聚焦側欄搜尋",
         "keywords": "search,find,搜尋"
+      },
+      "searchContent": {
+        "title": "搜尋筆記內文",
+        "keywords": "search,find,full text,content,搜尋,內文,全文"
       },
       "leftSidebar": {
         "title": "切換左側欄",

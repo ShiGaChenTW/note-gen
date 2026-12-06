@@ -109,8 +109,11 @@ function stripShortcutSuffix(label: string): string {
 
 /** ALMNC-122.7：有查詢時最後一列「交給夥伴」不是固定指令，比對指令清單時另外檢查。 */
 const HAND_OFF_PREFIX = `${V3_ENTRY_INVENTORY.commandPaletteHandOff[0]}：`
+/** ALMNC-111.1：有查詢時「內文」分組的「在內文中搜尋「…」」也不是固定指令。 */
+const FULLTEXT_PREFIX = `${V3_ENTRY_INVENTORY.commandPaletteFulltext[0]}「`
 function paletteCommandLabels(): string[] {
-  return getAccessibleLabels('option', undefined, stripShortcutSuffix).filter(label => !label.startsWith(HAND_OFF_PREFIX))
+  return getAccessibleLabels('option', undefined, stripShortcutSuffix)
+    .filter(label => !label.startsWith(HAND_OFF_PREFIX) && !label.startsWith(FULLTEXT_PREFIX))
 }
 
 /**
@@ -277,6 +280,8 @@ describe('V3 entry inventory', () => {
       await screen.findAllByRole('option')
       // ALMNC-122.7：每個查詢的最後一列都是「交給夥伴」（預設指揮官）
       expect(await screen.findByRole('option', { name: `${HAND_OFF_PREFIX}${query}` })).toBeInTheDocument()
+      // ALMNC-111.1：每個查詢都有「在內文中搜尋「查詢」」
+      expect(screen.getByRole('option', { name: `${FULLTEXT_PREFIX}${query}」` })).toBeInTheDocument()
       const filteredActual = paletteCommandLabels()
 
       expect(filteredActual).toHaveLength(filteredExpected.length)

@@ -171,3 +171,71 @@ export function stamp(content: string, kind: StampKind): { changed: boolean, key
   const eol = content.includes('\r\n') ? '\r\n' : '\n'
   return { changed: true, key, content: `${content.replace(/\s*$/, '')}${eol}${key}:: done${eol}` }
 }
+
+/** Fork（almanac ALMNC-111.4）：日誌頁焦點面板要改的那一格：唯一要務，或三件 MIT 的第 index 件（0 起算）。 */
+export type FocusSlot = { kind: 'oneThing' } | { kind: 'mit', index: number }
+
+const ONE_THING_RE = /唯一要務|The ONE Thing/i
+const MIT_RE = /三件\s*MIT/i
+const BULLET_PREFIX_RE = /^(\s*[-*+](?:\s+\[[^\]]\])?)\s*((?:[\u{1F534}\u{1F7E1}\u{1F7E2}]\u{FE0F}?\s*)?)(.*)$/u
+const MARKER_LINE_RE = /^\w+::\s*done\s*$/
+
+/** 換掉一行條列的文字；清單符號、勾選框與 🔴🟡🟢 優先序照舊。text 為空時只留前綴（解析時當成沒填）。 */
+function replaceBulletText(raw: string, text: string): string {
+  const m = raw.match(BULLET_PREFIX_RE)
+  if (!m) return `- [ ] ${text}`
+  const prefix = m[1]
+  const priority = m[2].trim()
+  const rest = [priority, text].filter(Boolean).join(' ')
+  return rest ? `${prefix} ${rest}` : `${prefix} `
+}
+
+/** 空的佔位條列（`- `）填上新內容時改成任務行，才看得到完成狀態；本來就是任務行的照舊。 */
+function fillPlaceholder(raw: string, text: string): string {
+  if (TASK_CHECKBOX_RE.test(raw)) return replaceBulletText(raw, text)
+  const indent = raw.match(/^\s*/)?.[0] ?? ''
+  return `${indent}- [ ] ${text}`
+}
+
+/**
+ * Fork（almanac ALMNC-111.4）：設定今日筆記的唯一要務或三件 MIT 的一件。格式和解析（parseDailyNote）同一套：
+ * 含「唯一要務」／「三件 MIT」的那一行底下的條列。已有的那一項只換文字（勾選狀態、優先序不動）；
+ * 沒有時先填空的佔位條列，再不然接在條列最後，新項目寫成 `- [ ] 文字`；
+ * 筆記裡沒有那個標題時，在檔尾（`morning:: done` 這類標記之前）補 `### 唯一要務`／`### 三件 MIT`。
+ * 文字沒變時回傳原內容；其他行逐字不變，換行符沿用原檔。
+ */
+export function setFocusItem(content: string, slot: FocusSlot, text: string): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  const eol = content.includes('\r\n') ? '\r\n' : '\n'
+  const lines = content.split(/\r?\n/)
+  const head = findLine(lines, slot.kind === 'oneThing' ? ONE_THING_RE : MIT_RE)
+
+  if (head < 0) {
+    if (!clean) return content
+    let at = lines.length
+    while (at > 0 && (lines[at - 1].trim() === '' || MARKER_LINE_RE.test(lines[at - 1]))) at--
+    const block = [slot.kind === 'oneThing' ? '### 唯一要務' : '### 三件 MIT', `- [ ] ${clean}`]
+    const before = at > 0 ? [''] : []
+    const after = at < lines.length && lines[at].trim() !== '' ? [''] : []
+    lines.splice(at, 0, ...before, ...block, ...after)
+    return lines.join(eol)
+  }
+
+  const bullets = bulletsAfter(lines, head)
+  const filled = bullets.filter(bullet => bullet.text)
+  const target = slot.kind === 'oneThing' ? filled[0] : filled[slot.index]
+  if (target) {
+    if (target.text === clean) return content
+    lines[target.lineNo] = replaceBulletText(target.raw, clean)
+    return lines.join(eol)
+  }
+  if (!clean) return content
+  const placeholder = bullets.find(bullet => !bullet.text)
+  if (placeholder) {
+    lines[placeholder.lineNo] = fillPlaceholder(placeholder.raw, clean)
+    return lines.join(eol)
+  }
+  const last = bullets.length > 0 ? bullets[bullets.length - 1].lineNo : head
+  lines.splice(last + 1, 0, `- [ ] ${clean}`)
+  return lines.join(eol)
+}

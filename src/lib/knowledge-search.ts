@@ -8,7 +8,7 @@ import { getArticleKnowledgeUpdatedAt, getKnowledgeSourceDocument } from '@/lib/
 import { getFilePathOptions, isAbsoluteFsPath, toWorkspaceRelativePath } from '@/lib/workspace'
 import { getKnowledgeSettings, isKnowledgeSourceEnabled } from '@/lib/knowledge-settings'
 import { getIdentifierTerms, getLexicalTerms } from '@/lib/lexical-tokenizer'
-import { DEFAULT_EXCLUDED_RAG_PATHS, isPathAllowedForRag } from '@/lib/rag-retrieval-policy'
+import { DEFAULT_EXCLUDED_RAG_PATHS, filterSemanticSearchResults, isPathAllowedForRag } from '@/lib/rag-retrieval-policy'
 import type { MarkdownFile } from '@/lib/files'
 import { isWikiFolderPath } from '@/lib/wiki/path'
 import { isWikiNoteScope, type WikiSettings, type WikiSourceReference } from '@/types/wiki'
@@ -17,6 +17,7 @@ import { waitForKnowledgeArticleImports, waitForKnowledgeArticleScan } from '@/l
 import {
   createKnowledgeSourceKey,
   isKnowledgeSourceType,
+  parseKnowledgeSourceKey,
   type KnowledgeReadPage,
   type KnowledgeOriginalGrant,
   type KnowledgeSearchCandidate,
@@ -261,7 +262,11 @@ async function searchOriginalKnowledge(
           similarityThreshold,
           readyVectorKeys
         )
-        vectorResults.forEach(result => addCandidate({
+        // Fork（almanac ALMNC-111.10）：結果層再套一次排除路徑，舊向量殘留也不會回傳（readCurrent 另有登錄範圍檢查）。
+        filterSemanticSearchResults(vectorResults, result => {
+          const parsed = parseKnowledgeSourceKey(result.filename)
+          return parsed?.sourceType === 'article' ? parsed.sourceId : ''
+        }, excludedPaths).forEach(result => addCandidate({
           sourceKey: result.filename,
           chunkId: result.chunk_id,
           content: result.content,

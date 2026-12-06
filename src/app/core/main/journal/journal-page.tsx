@@ -21,6 +21,7 @@ import useDailySettingsStore from '@/stores/daily-settings'
 import useVaultIndexStore from '@/stores/vault-index'
 import { dayPickerLocale, openDailyNoteWithFeedback, useActiveDailyDate } from '../daily/daily-calendar'
 import { V3MonthDayButton } from '../daily/sidebar-calendar'
+import { JournalFootprint } from './journal-footprint'
 import type { DayButtonProps } from 'react-day-picker'
 import { SELECTED_RAISED, SIDEBAR_ROW } from '../sidebar-row'
 
@@ -161,6 +162,9 @@ function JournalColumn() {
           }}
         />
       </div>
+
+      {/* Fork（almanac ALMNC-111.4）：本週足跡放月曆下方，可收合 */}
+      <JournalFootprint />
 
       {selectedMissing && (
         <div className="shrink-0 border-b border-line-soft px-4 py-3">

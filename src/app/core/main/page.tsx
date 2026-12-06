@@ -11,6 +11,7 @@ import { LeftSidebar } from "./left-sidebar"
 import { EditorLayout } from './editor/editor-layout'
 import { NoteListColumn } from './note-list/note-list-column'
 import { JournalPage } from './journal/journal-page'
+import { JournalFocusPanel } from './journal/journal-focus'
 import { PluginRightSidebar } from '@/components/plugins/plugin-right-sidebar'
 import dynamic from 'next/dynamic'
 import { useSidebarStore } from "@/stores/sidebar"
@@ -34,6 +35,7 @@ const V3_STATUS_BAR_PX = 28
 const LeftSidebarPanel = memo(LeftSidebar)
 const NoteListPanel = memo(NoteListColumn)
 const JournalPanel = memo(JournalPage)
+const JournalFocus = memo(JournalFocusPanel)
 const RightSidebarPanel = memo(PluginRightSidebar)
 const StatusBar = memo(MainStatusBar)
 const Services = memo(ForkServices)
@@ -364,8 +366,12 @@ function ResizableWrapper() {
             <NoteListPanel />
             {/* Fork（almanac ALMNC-119.3）：日誌頁也是編輯器左邊的一欄，和筆記清單互斥（linkExclusiveOverlays）。 */}
             <JournalPanel />
-            <div className="flex h-full min-h-0 min-w-0 flex-1">
-              <EditorLayout revealEditorPanel={revealEditorPanel} revealAgentPanel={revealRightPanel} />
+            {/* Fork（almanac ALMNC-111.4）：日誌頁看今天的日誌時，編輯區上方多一條焦點面板（其他時候不渲染任何東西）。 */}
+            <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+              <JournalFocus />
+              <div className="flex min-h-0 min-w-0 flex-1">
+                <EditorLayout revealEditorPanel={revealEditorPanel} revealAgentPanel={revealRightPanel} />
+              </div>
             </div>
           </div>
         </WorkspaceCoveredContext.Provider>
