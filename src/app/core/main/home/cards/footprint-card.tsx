@@ -41,6 +41,20 @@ export function ActivityTracker() {
 
 export function FootprintCard() {
   const t = useTranslations('home.footprint')
+  return (
+    <section className="rounded-xl bg-background p-4" aria-labelledby="home-footprint">
+      <h2 id="home-footprint" className="mb-1 text-[15px] font-semibold">{t('title')}</h2>
+      <FootprintChart />
+    </section>
+  )
+}
+
+/**
+ * 本週七天的寫下／修改／重讀長條圖（含摘要與圖例）。
+ * Fork（almanac ALMNC-111.4）：從 FootprintCard 拆出來，首頁卡片與日誌頁（V3）共用；className 給外框調整間距。
+ */
+export function FootprintChart({ className }: { className?: string }) {
+  const t = useTranslations('home.footprint')
   const locale = useLocale()
   const log = useHomeActivityStore(state => state.log)
   const week = weekCounts(log, new Date())
@@ -48,8 +62,7 @@ export function FootprintCard() {
   const total = week.reduce((sum, day) => ({ created: sum.created + day.created, modified: sum.modified + day.modified, reread: sum.reread + day.reread }), { created: 0, modified: 0, reread: 0 })
 
   return (
-    <section className="rounded-xl bg-background p-4" aria-labelledby="home-footprint">
-      <h2 id="home-footprint" className="mb-1 text-[15px] font-semibold">{t('title')}</h2>
+    <div className={className}>
       <p className="mb-3 text-xs text-muted-foreground">{t('summary', total)}</p>
       <div className="flex h-24 items-end gap-2" role="img" aria-label={t('summary', total)}>
         {week.map(day => {
@@ -71,6 +84,6 @@ export function FootprintCard() {
         <span className="flex items-center gap-1"><span className="size-2 rounded-sm bg-ink/50" />{t('modified')}</span>
         <span className="flex items-center gap-1"><span className="size-2 rounded-sm bg-muted-foreground/40" />{t('reread')}</span>
       </div>
-    </section>
+    </div>
   )
 }

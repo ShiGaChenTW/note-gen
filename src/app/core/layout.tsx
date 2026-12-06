@@ -241,6 +241,15 @@ export default function RootLayout({
     }
 
     const handleTrayAction = async (action: string) => {
+      // Fork（almanac ALMNC-111.7）：系統匣的記錄動作在 V3 改開「新增資料源」（類型預選、存進工作台資料源清單），
+      // classic 照舊打開記錄對話框；分派規則在 trayRecordOpen（可測，ALMNC-111.9 移除 classic 時只改那裡）。
+      const [{ trayRecordOpen }, { isUiV3 }] = await Promise.all([import('@/lib/tray/tray-record-routing'), import('@/lib/fork-ui')])
+      const recordOpen = trayRecordOpen(action, isUiV3())
+      if (recordOpen) {
+        await navigateToMain()
+        emitter.emit(recordOpen.event, recordOpen.payload)
+        return
+      }
       switch (action) {
         case 'new-note':
           await showSidebarTab('files')
@@ -251,37 +260,6 @@ export default function RootLayout({
           await showSidebarTab('files')
           await ensureFileTreeLoaded()
           await useArticleStore.getState().newFolder()
-          break
-        case 'record-audio':
-          await navigateToMain()
-          emitter.emit('unified-record-open', { type: 'recording' })
-          break
-        case 'record-screenshot':
-        case 'screenshot':
-          await navigateToMain()
-          emitter.emit('unified-record-open', { type: 'scan' })
-          break
-        case 'record-text':
-        case 'text':
-          await navigateToMain()
-          emitter.emit('unified-record-open', { type: 'text' })
-          break
-        case 'record-link':
-        case 'link':
-          await navigateToMain()
-          emitter.emit('unified-record-open', { type: 'link' })
-          break
-        case 'record-image':
-          await navigateToMain()
-          emitter.emit('unified-record-open', { type: 'image' })
-          break
-        case 'record-file':
-          await navigateToMain()
-          emitter.emit('unified-record-open', { type: 'file' })
-          break
-        case 'record-todo':
-          await navigateToMain()
-          emitter.emit('unified-record-open', { type: 'todo' })
           break
         case 'pin-window':
         case 'pin':
@@ -385,9 +363,10 @@ export default function RootLayout({
         // Fork（almanac ALMNC-122.12）：自動同步佇列只在主視窗跑一份。
         if (isMainWindow()) await initAutoDataSyncRuntime()
         if (cancelled) return
-        const { initWikiRuntime } = await import('@/lib/wiki/runtime')
-        const cleanupWiki = await initWikiRuntime()
-        if (cancelled) { cleanupWiki(); return }
+        // Fork（almanac ALMNC-111.8）：V3 不再啟動 Wiki 編譯佇列（資料保留），只有 Classic 才啟動。
+        const { startWikiRuntimeUnlessV3 } = await import('@/lib/wiki/shell-runtime')
+        const cleanupWiki = await startWikiRuntimeUnlessV3()
+        if (cancelled) { cleanupWiki?.(); return }
         stopWiki = cleanupWiki
         // Fork（almanac ALMNC-45）：釘選資料跟著改名、移動、刪除走
         const { initEinkPinSync } = await import('@/lib/eink/pin-sync')

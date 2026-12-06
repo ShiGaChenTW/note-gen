@@ -401,6 +401,16 @@
     "reminders": {
       "title": "⏰ {time} Task reminder",
       "summaryTitle": "{count} task reminders"
+    },
+    "focus": {
+      "label": "Today's focus",
+      "oneThingPlaceholder": "Write today's one most important thing…",
+      "mitLabel": "MIT {n}",
+      "mitPlaceholder": "MIT {n}…",
+      "mitDone": "MIT {n} done",
+      "mitOpen": "MIT {n} not done",
+      "savedOneThing": "Updated the ONE Thing",
+      "savedMit": "Updated MIT"
     }
   },
   "linkRewrite": {

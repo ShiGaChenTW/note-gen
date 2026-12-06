@@ -12,7 +12,7 @@ import useThreadsStore from '@/stores/threads'
 import useDecideStore from '@/stores/decide'
 import { hideAllOverlays, hideWhen, linkExclusiveOverlays, toggleWorkspace } from '@/lib/fork-overlays/exclusive'
 import emitter from '@/lib/emitter'
-import { isUiV3, useUiModeStore } from '@/lib/fork-ui'
+import { isUiV3, useUiModeStore, useUiV3 } from '@/lib/fork-ui'
 import { useWeekOverlay } from '@/lib/week/overlay'
 import { useMainPageOverlay } from '@/lib/sidebar-v3/main-page-overlay'
 import { keepsJournalPage } from '@/lib/journal/keep-journal-page'
@@ -47,6 +47,7 @@ export function HomeService() {
   const homeLoaded = useHomeStore(state => state.loaded)
   const uiLoaded = useUiModeStore(state => state.loaded)
   const requestedPage = useSearchParams()?.get('page')
+  const isV3 = useUiV3()
 
   useEffect(() => {
     void init(HOME_CARDS)
@@ -165,7 +166,8 @@ export function HomeService() {
   return (
     <>
       <ActivityTracker />
-      <ReportService />
+      {/* Fork（almanac ALMNC-111.8）：知識報告排程只在 Classic 掛；V3 不再自動產生報告耗 token。已產生的報告（筆記 frontmatter）照常可讀。 */}
+      {!isV3 && <ReportService />}
       <ReportDrawer />
       <HomeScreen />
       <InboxScreen />
