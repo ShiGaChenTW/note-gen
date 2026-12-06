@@ -152,3 +152,21 @@ describe('⌘K 文案', () => {
     expect(row).toHaveTextContent(/^交給 Mia · 指揮官週報$/)
   })
 })
+
+describe('⌘K 空查詢與「>」模式', () => {
+  it('空查詢只列 V3 主頁（照 ⌘1–7），側欄開關要搜尋或用「>」才列', async () => {
+    act(() => useAnywhereStore.setState({ paletteOpen: true, paletteMode: 'default' }))
+    renderV3(<AnywhereCommandPalette />)
+    const pages = await screen.findByRole('group', { name: '前往' })
+    expect(pages).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /^切換左側欄/ })).toBeNull()
+  })
+
+  it('「>」照分類分組：前往、新增、AI 與夥伴、檢視、工具', async () => {
+    await openPalette('>')
+    for (const name of ['前往', '新增', 'AI 與夥伴', '檢視', '工具']) {
+      expect(await screen.findByRole('group', { name })).toBeInTheDocument()
+    }
+    expect(screen.getByRole('group', { name: '檢視' })).toHaveTextContent('切換左側欄')
+  })
+})

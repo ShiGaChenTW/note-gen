@@ -9276,7 +9276,7 @@
       "title": "Command palette",
       "description": "Search notes and commands",
       "placeholder": "Search notes or run a command",
-      "empty": "No matching notes or commands",
+      "empty": "No matching commands",
       "openCanvas": "Open canvas: {title}",
       "canvasKeywords": "canvas,whiteboard",
       "group": {
@@ -9312,6 +9312,13 @@
       },
       "live": {
         "fulltextMode": "Searching note contents. Press ⌫ in an empty box to go back"
+      },
+      "commandGroup": {
+        "navigate": "Go to",
+        "create": "Create",
+        "ai": "AI & partners",
+        "view": "View",
+        "tools": "Tools"
       }
     },
     "maintenance": {

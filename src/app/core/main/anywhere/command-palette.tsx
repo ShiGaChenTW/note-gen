@@ -34,7 +34,7 @@ import {
   executePluginUserCommand, getPluginCommands, subscribePluginCommands, type RegisteredPluginCommand,
 } from '@/lib/plugins/command-registry'
 import {
-  buildPaletteSections, cyclePartner, handOffText, notePreviewLines, noteTitleParts, pickPartner, type PaletteItem, type PaletteKind,
+  buildPaletteSections, cyclePartner, handOffText, notePreviewLines, noteTitleParts, pickPartner, type PaletteCommandGroup, type PaletteItem, type PaletteSection,
 } from '@/lib/anywhere/palette-search'
 import { agentDisplayName } from '@/lib/agents/display'
 import { readNote } from '@/lib/daily/note-io'
@@ -129,6 +129,19 @@ const CORE_COMMAND_ICONS: Record<CoreCommandId, typeof Search> = {
   rescanIndex: RefreshCw,
   newBrowserTab: Globe2,
 }
+// Fork（almanac 命令面板評審）：空查詢只列 V3 主頁，照 ⌘1–7 排；其他指令要搜尋或用「>」
+const HOME_COMMANDS: readonly CoreCommandId[] = ['home', 'workbench', 'calendar', 'journal', 'todos', 'knowledge', 'allNotes']
+/** 「>」模式的指令分類 */
+const COMMAND_GROUP: Record<CoreCommandId, PaletteCommandGroup> = {
+  home: 'navigate', workbench: 'navigate', calendar: 'navigate', journal: 'navigate', todos: 'navigate', knowledge: 'navigate',
+  allNotes: 'navigate', organize: 'navigate', collect: 'navigate', inbox: 'navigate',
+  newNote: 'create', addSource: 'create', newCanvas: 'create', newBrowserTab: 'create', newBookSpinePane: 'create',
+  ask: 'ai', newChat: 'ai', scanTopics: 'ai',
+  leftSidebar: 'view', rightSidebar: 'view', theme: 'view', focusMode: 'view', toggleBookSpinePanes: 'view',
+  pullNextPane: 'view', pushActivePane: 'view', closeBookSpinePane: 'view', einkPin: 'view', einkUnpin: 'view',
+  settings: 'tools', shortcuts: 'tools', readLater: 'tools', searchSidebar: 'tools', backgroundTasks: 'tools', rescanIndex: 'tools',
+  livePages: 'tools',
+}
 const CORE_COMMAND_ORDER: CoreCommandId[] = ['ask', 'newChat', 'home', 'collect', 'inbox', 'searchSidebar', 'leftSidebar', 'rightSidebar', 'theme', 'settings', 'newCanvas']
 const SHORTCUT_SYMBOLS: Record<string, string> = { Mod: '⌘', Shift: '⇧', Alt: '⌥', Ctrl: '⌃', Meta: '⌘' }
 /** 快捷鍵設定的值（Mod+Alt+[）換成面板顯示的符號（⌘⌥[）。 */
@@ -216,6 +229,8 @@ export function AnywhereCommandPalette() {
       kind: 'command',
       title: t(`commands.${textKey(id)}.title`),
       keywords: t(`commands.${textKey(id)}.keywords`).split(/[,，]/).map(word => word.trim()).filter(Boolean),
+      group: COMMAND_GROUP[id],
+      homeRank: HOME_COMMANDS.includes(id) ? HOME_COMMANDS.indexOf(id) : undefined,
     }))
     const plugins: PaletteItem[] = pluginCommands.filter(command => !command.disabled).map(command => ({
       id: `${PLUGIN_PREFIX}${command.id}`,
@@ -474,9 +489,10 @@ export function AnywhereCommandPalette() {
 
   // Fork（almanac 命令面板評審）：空查詢時筆記與畫布列的是最近開過的，標題講清楚
   const recentHeadings = !query.trim()
-  const heading = (kind: PaletteKind) => (recentHeadings && kind === 'note' ? t('palette.group.recentNote')
-    : recentHeadings && kind === 'canvas' ? t('palette.group.recentCanvas')
-      : t(`palette.group.${kind}`))
+  const heading = ({ kind, group }: PaletteSection) => (group ? t(`palette.commandGroup.${group}`)
+    : recentHeadings && kind === 'note' ? t('palette.group.recentNote')
+      : recentHeadings && kind === 'canvas' ? t('palette.group.recentCanvas')
+        : t(`palette.group.${kind}`))
   const placeholder = fulltext ? t('palette.fulltext.placeholder') : t('palette.placeholder')
   const fulltextEmpty = !fulltextQuery ? t('palette.fulltext.hint')
     : fulltextState.loading || fulltextState.searched !== fulltextQuery ? t('palette.fulltext.searching')
@@ -531,7 +547,7 @@ export function AnywhereCommandPalette() {
             ) : null}
             {fulltext ? <PaletteFulltextGroups state={fulltextState} onOpen={(hit, keyword) => void openFulltextHit(hit, keyword)} /> : null}
             {sections.map(section => (
-              <CommandGroup key={section.kind} heading={heading(section.kind)}>
+              <CommandGroup key={`${section.kind}:${section.group ?? ''}`} heading={heading(section)}>
                 {section.items.map(item => {
                   const coreId = item.id.startsWith(CORE_PREFIX) ? item.id.slice(CORE_PREFIX.length) as CoreCommandId : null
                   const pluginCommand = byId.get(item.id)
@@ -544,7 +560,7 @@ export function AnywhereCommandPalette() {
                   const shortcut = bookSpineShortcut ? shortcutSymbols(bookSpineShortcut) : coreId ? paletteShortcut(coreId) : undefined
                   // Fork（almanac ALMNC-122.7）：選中的提案／筆記行內展開摘要；摘要不算進項目名稱，改用 aria-describedby
                   const detail = detailOf(item)
-                  const detailId = detail.length > 0 ? `palette-detail-${section.kind}` : undefined
+                  const detailId = detail.length > 0 ? `palette-detail-${section.kind}-${section.group ?? ''}` : undefined
                   return (
                     <CommandItem
                       key={item.id}

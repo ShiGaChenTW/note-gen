@@ -9276,7 +9276,7 @@
       "title": "命令面板",
       "description": "搜索笔记与命令",
       "placeholder": "搜索笔记或输入命令",
-      "empty": "没有找到匹配的笔记或命令",
+      "empty": "找不到匹配的指令",
       "openCanvas": "打开画布：{title}",
       "canvasKeywords": "画布,canvas,白板",
       "group": {
@@ -9312,6 +9312,13 @@
       },
       "live": {
         "fulltextMode": "已切换到搜索笔记内文，输入框为空时按 ⌫ 返回"
+      },
+      "commandGroup": {
+        "navigate": "前往",
+        "create": "新建",
+        "ai": "AI 与伙伴",
+        "view": "视图",
+        "tools": "工具"
       }
     },
     "maintenance": {

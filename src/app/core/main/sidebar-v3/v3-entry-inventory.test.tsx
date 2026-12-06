@@ -279,7 +279,7 @@ describe('V3 entry inventory', () => {
     const seen = new Set(initialActual)
     const searchInput = screen.getByRole('combobox')
 
-    for (const query of ['切換', '開啟', '畫布', '拉回', '推到', '新增窗格', '作用中窗格', '滑動書背', '前往', '快捷鍵', '全部筆記', '新增筆記', '新增資料源', '掃描', '查看', '瀏覽器']) {
+    for (const query of ['切換', '開啟', '畫布', '拉回', '推到', '新增窗格', '作用中窗格', '滑動書背', '前往', '快捷鍵', '全部筆記', '新增筆記', '新增資料源', '掃描', '查看', '瀏覽器', '問 AI', '新對話']) {
       await user.clear(searchInput)
       await user.type(searchInput, query)
 
@@ -300,6 +300,12 @@ describe('V3 entry inventory', () => {
         seen.add(label)
       }
     }
+
+    // 命令面板評審：有查詢時「在內文中搜尋」就是內文入口，「搜尋筆記內文」指令只在「>」模式列出
+    await user.clear(searchInput)
+    await user.type(searchInput, '>搜尋筆記內文')
+    await screen.findAllByRole('option')
+    for (const label of paletteCommandLabels()) seen.add(label)
 
     expect(seen.size).toBe(V3_ENTRY_INVENTORY.commandPalette.length)
     expect(seen).toEqual(new Set(V3_ENTRY_INVENTORY.commandPalette))

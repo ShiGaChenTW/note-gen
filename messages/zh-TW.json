@@ -9342,7 +9342,7 @@
       "title": "命令面板",
       "description": "搜尋筆記與指令",
       "placeholder": "搜尋筆記或下指令…",
-      "empty": "找不到符合的筆記或指令",
+      "empty": "找不到符合的指令",
       "openCanvas": "開啟畫布：{title}",
       "canvasKeywords": "畫布,canvas,白板",
       "group": {
@@ -9378,6 +9378,13 @@
       },
       "live": {
         "fulltextMode": "已切到搜尋筆記內文，輸入框空白時按 ⌫ 返回"
+      },
+      "commandGroup": {
+        "navigate": "前往",
+        "create": "新增",
+        "ai": "AI 與夥伴",
+        "view": "檢視",
+        "tools": "工具"
       }
     },
     "maintenance": {
