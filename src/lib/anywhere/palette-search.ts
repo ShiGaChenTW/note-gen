@@ -198,6 +198,16 @@ export function handOffText(query: string): string | null {
   return mode === 'all' && text ? text : null
 }
 
+/**
+ * Fork（almanac 命令面板評審）：要不要提議「交給夥伴」。單一個英數字詞（沒有空白、沒有中日韓文字，例如亂打的 zzqqxx）
+ * 多半是打錯或找檔名，不提議；中文詞、多個詞、句子才提議。
+ */
+export function canHandOff(text: string): boolean {
+  const trimmed = text.trim()
+  if (!trimmed) return false
+  return /\s/.test(trimmed) || /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(trimmed)
+}
+
 /** 交給哪位夥伴：記住的那位還在（且啟用）就用他，否則用清單第一位（指揮官排最前）。 */
 export function pickPartner<T extends { id: string }>(partners: readonly T[], preferredId: string | null): T | null {
   return partners.find(partner => partner.id === preferredId) ?? partners[0] ?? null

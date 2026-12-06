@@ -34,14 +34,14 @@ import {
   executePluginUserCommand, getPluginCommands, subscribePluginCommands, type RegisteredPluginCommand,
 } from '@/lib/plugins/command-registry'
 import {
-  buildPaletteSections, cyclePartner, handOffText, notePreviewLines, noteTitleParts, pickPartner, type PaletteCommandGroup, type PaletteItem, type PaletteSection,
+  buildPaletteSections, canHandOff, cyclePartner, handOffText, notePreviewLines, noteTitleParts, pickPartner, type PaletteCommandGroup, type PaletteItem, type PaletteSection,
 } from '@/lib/anywhere/palette-search'
 import { agentDisplayName } from '@/lib/agents/display'
 import { readNote } from '@/lib/daily/note-io'
 import type { WorkbenchCard } from '@/lib/workbench/cards'
 import { PaletteProposalFeed, handOffToPartner, openProposalCard, usePalettePartners } from './palette-proposals'
 import {
-  FULLTEXT_ENTER_VALUE, FULLTEXT_EXIT_VALUE, FULLTEXT_PREFIX, FULLTEXT_RELATED_PREFIX, PaletteFulltextEntry, PaletteFulltextGroups, usePaletteFulltext,
+  FULLTEXT_ENTER_VALUE, FULLTEXT_EXIT_VALUE, FULLTEXT_PREFIX, FULLTEXT_RELATED_PREFIX, PaletteFulltextEntry, PaletteFulltextEntryItem, PaletteFulltextGroups, usePaletteFulltext,
 } from './palette-fulltext'
 import type { FulltextHit } from '@/lib/anywhere/fulltext-search'
 // Fork（almanac ALMNC-122.12）：⌘↩ 在新視窗打開選中的筆記或提案。
@@ -286,7 +286,11 @@ export function AnywhereCommandPalette() {
   // Fork（almanac 命令面板評審）：內文搜尋找不到時不是死路——提供回一般搜尋與交給夥伴
   const fulltextNoMatch = fulltext && Boolean(fulltextQuery) && !fulltextState.loading && fulltextState.searched === fulltextQuery
     && fulltextState.exact.length === 0 && fulltextState.related.length === 0
-  const handOff = partner && (!fulltext || fulltextNoMatch) ? handOffText(query) : null
+  // Fork（almanac 命令面板評審）：亂打的英數字（單一英數字詞）不提議交給夥伴
+  const handOffQuery = handOffText(query)
+  const handOff = partner && (!fulltext || fulltextNoMatch) && handOffQuery && canHandOff(handOffQuery) ? handOffQuery : null
+  // Fork（almanac 命令面板評審）：一般模式標題都不符合時明說，下一步（內文搜尋、交給夥伴）放在同一組
+  const titleNoMatch = !fulltext && Boolean(fulltextEntry) && sections.length === 0
   // Fork（almanac 命令面板評審）：「交給夥伴」要按兩次 Enter（第一次只顯示要送出的內容），避免從第一列按 ↑ 繞過去誤送
   const [handOffArmed, setHandOffArmed] = useState(false)
   useEffect(() => { setHandOffArmed(false) }, [query, partnerId, open, paletteMode])
@@ -505,11 +509,12 @@ export function AnywhereCommandPalette() {
       : t('palette.fulltext.empty', { query: fulltextQuery })
   // Fork（almanac 命令面板評審）：螢幕報讀用的狀態（模式切換、內文結果數、交給夥伴待確認）
   const liveMessage = handOffArmed && partner ? t('palette.handOff.confirm', { name: partnerName })
-    : !fulltext ? ''
-      : !fulltextQuery ? t('palette.live.fulltextMode')
-        : fulltextNoMatch ? fulltextEmpty
-          : fulltextState.searched === fulltextQuery && fulltextState.exact.length > 0 ? t('palette.fulltext.exact', { count: fulltextState.exact.length })
-            : ''
+    : titleNoMatch ? t('palette.noTitleMatch', { query: fulltextEntry! })
+      : !fulltext ? ''
+        : !fulltextQuery ? t('palette.live.fulltextMode')
+          : fulltextNoMatch ? fulltextEmpty
+            : fulltextState.searched === fulltextQuery && fulltextState.exact.length > 0 ? t('palette.fulltext.exact', { count: fulltextState.exact.length })
+              : ''
   // Fork（almanac 命令面板評審）：底部提示依模式換內容
   const hints = fulltext
     ? [{ key: '↵', label: t('palette.hints.open') }, { key: '⌫', label: t('palette.hints.back') }]
@@ -602,10 +607,19 @@ export function AnywhereCommandPalette() {
                 })}
               </CommandGroup>
             ))}
-            {fulltextEntry ? (
-              <PaletteFulltextEntry query={fulltextEntry} onSelect={() => useAnywhereStore.getState().setPaletteMode('fulltext')} />
-            ) : null}
-            {!fulltext && handOffRow ? <CommandGroup heading={t('palette.group.handOff')}>{handOffRow}</CommandGroup> : null}
+            {titleNoMatch ? (
+              <CommandGroup heading={t('palette.noTitleMatch', { query: fulltextEntry! })}>
+                <PaletteFulltextEntryItem query={fulltextEntry!} onSelect={() => useAnywhereStore.getState().setPaletteMode('fulltext')} />
+                {handOffRow}
+              </CommandGroup>
+            ) : (
+              <>
+                {fulltextEntry ? (
+                  <PaletteFulltextEntry query={fulltextEntry} onSelect={() => useAnywhereStore.getState().setPaletteMode('fulltext')} />
+                ) : null}
+                {!fulltext && handOffRow ? <CommandGroup heading={t('palette.group.handOff')}>{handOffRow}</CommandGroup> : null}
+              </>
+            )}
           </CommandList>
           <div role="status" aria-live="polite" className="sr-only">{liveMessage}</div>
           {/* Fork（almanac 命令面板評審）：底部操作提示（真的元素，不放 dialog description：Scott 的自訂 CSS 會藏掉說明文字） */}

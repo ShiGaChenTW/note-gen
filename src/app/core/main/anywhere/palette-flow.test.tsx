@@ -206,3 +206,29 @@ describe('⌘K 選取跟著最相符的列', () => {
     await waitFor(() => expect(selected('在內文中搜尋「原子」')).toBe('true'))
   })
 })
+
+describe('⌘K 一般模式找不到', () => {
+  it('標題都不符合時明說「沒有標題符合」，下一步是內文搜尋與交給夥伴', async () => {
+    await openPalette('不存在的詞')
+    const group = await screen.findByRole('group', { name: '沒有標題符合「不存在的詞」' })
+    expect(group).toHaveTextContent('在內文中搜尋「不存在的詞」')
+    expect(group).toHaveTextContent('交給 Mia · 指揮官')
+    expect(screen.getByRole('status')).toHaveTextContent('沒有標題符合「不存在的詞」')
+  })
+
+  it('亂打的英數字不提議交給夥伴', async () => {
+    await openPalette('zzqqxx')
+    expect(await screen.findByRole('group', { name: '沒有標題符合「zzqqxx」' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '在內文中搜尋「zzqqxx」' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /^交給 Mia/ })).toBeNull()
+  })
+
+  it('有標題結果時沒有「沒有標題符合」', async () => {
+    useVaultIndexStore.getState().upsert([{
+      path: '知識/原子習慣.md', mtime: 1, frontmatter: null, tasks: [], links: [], aliases: [], tags: [], headings: [], blockIds: [],
+    }])
+    await openPalette('原子')
+    expect(await screen.findByRole('option', { name: /^原子習慣/ })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /^沒有標題符合/ })).toBeNull()
+  })
+})

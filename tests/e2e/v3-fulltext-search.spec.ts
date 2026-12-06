@@ -37,9 +37,9 @@ test('⌘K 輸入內文關鍵字，選「在內文中搜尋」列出命中片段
   const palette = await openPalette(page)
   const input = palette.getByRole('combobox')
   await input.fill(KEYWORD)
-  // 標題比對找不到（關鍵字只在內文），最後一組是「內文」
+  // 標題比對找不到（關鍵字只在內文）：明說「沒有標題符合」，同一組的下一步是在內文中搜尋
   await expect(palette.getByRole('group', { name: '筆記' })).toBeHidden()
-  const enter = palette.getByRole('group', { name: '內文', exact: true }).getByRole('option', { name: `在內文中搜尋「${KEYWORD}」` })
+  const enter = palette.getByRole('group', { name: `沒有標題符合「${KEYWORD}」` }).getByRole('option', { name: `在內文中搜尋「${KEYWORD}」` })
   await expect(enter).toBeVisible()
   await enter.click()
 

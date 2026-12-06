@@ -9277,6 +9277,7 @@
       "description": "Search notes and commands",
       "placeholder": "Search notes or run a command",
       "empty": "No matching commands",
+      "noTitleMatch": "No titles match “{query}”",
       "openCanvas": "Open canvas: {title}",
       "canvasKeywords": "canvas,whiteboard",
       "group": {
