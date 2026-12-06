@@ -52,6 +52,15 @@ async function scanFromPalette(page: Page) {
   await page.getByRole('option', { name: COMMAND, exact: true }).click()
 }
 
+/** 等掃描結束的提示：成功或失敗先出現哪個；失敗時直接帶出錯誤原因（失敗提示幾秒後會消失，不能等逾時才看）。 */
+async function expectScanResult(page: Page, text: string | RegExp) {
+  const result = page.getByText(text)
+  const failed = page.getByText(/主題掃描失敗/)
+  await expect(result.or(failed).first()).toBeVisible({ timeout: 20_000 })
+  if (await failed.count()) throw new Error(`topic scan failed: ${await failed.first().innerText()}`)
+  await expect(result).toBeVisible()
+}
+
 async function openReview(page: Page) {
   await mainNav(page).getByRole('button', { name: /^工作台/ }).click()
   await workbench(page).getByRole('tab', { name: /審核/ }).click()
@@ -92,7 +101,7 @@ test('⌘K 掃描 → 工作台出現新增領域提案（掃描不寫檔）→ 
   const before = mock.listVaultFiles().sort()
 
   await scanFromPalette(page)
-  await expect(page.getByText('找到 1 個主題，已放到工作台')).toBeVisible({ timeout: 20_000 })
+  await expectScanResult(page, '找到 1 個主題，已放到工作台')
   expect(namingCalls).toBe(1)
   // 只產生提案：沒有 Wiki/ 資料夾、沒有新檔、既有筆記一字未改。
   expect(mock.listVaultFiles().sort()).toEqual(before)
@@ -127,14 +136,14 @@ test('放棄後再掃一次，同一批筆記的建議不再出現', async ({ pa
   await waitForMainBoot(page)
 
   await scanFromPalette(page)
-  await expect(page.getByText('找到 1 個主題，已放到工作台')).toBeVisible({ timeout: 20_000 })
+  await expectScanResult(page, '找到 1 個主題，已放到工作台')
   await openReview(page)
   const card = await expandTopicCard(page)
   await card.getByRole('button', { name: /^放棄/ }).click()
   await expect(topicCards(page)).toHaveCount(0)
 
   await scanFromPalette(page)
-  await expect(page.getByText(/沒有找到新的主題/)).toBeVisible({ timeout: 20_000 })
+  await expectScanResult(page, /沒有找到新的主題/)
   await expect(topicCards(page)).toHaveCount(0)
   expect(mocFiles()).toEqual([])
 })

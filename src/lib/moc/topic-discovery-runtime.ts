@@ -6,7 +6,7 @@ import { DEFAULT_LOCALE, LANGUAGE_STORAGE_KEY, loadMessagesWithFallback, normali
 import { useBlueprintStore } from '@/lib/commander/blueprint-store'
 import { buildLinkLookup, resolveWikilinkTargetWithLookup } from '@/lib/vault-index/links'
 import useSettingStore from '@/stores/setting'
-import useVaultIndexStore from '@/stores/vault-index'
+import useVaultIndexStore, { waitForVaultIndexSettled } from '@/stores/vault-index'
 import { membershipsFromMocs } from './membership'
 import { parseMoc } from './parse'
 import {
@@ -70,6 +70,8 @@ async function nameTopics(prompt: string, count: number): Promise<(string | unde
 /** 掃描一次，把新提案放上工作台（同一個筆記庫）。 */
 export async function scanTopicProposals(): Promise<TopicScanResult> {
   const workspace = useSettingStore.getState().workspacePath
+  // 啟動後索引還在掃時就按了 ⌘K（CI 較慢時一定會遇到）：先等索引掃完，不直接回報失敗。
+  await waitForVaultIndexSettled()
   const index = useVaultIndexStore.getState()
   if (index.status !== 'ready') throw new Error('Vault index is not ready')
   const [{ createMocIo }, { readNote }, { listDomains }] = await Promise.all([
