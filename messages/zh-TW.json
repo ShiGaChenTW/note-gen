@@ -9474,6 +9474,10 @@
       "shortcuts": {
         "title": "開啟快捷鍵一覽",
         "keywords": "shortcuts,keyboard,快捷鍵,鍵盤"
+      },
+      "scanTopics": {
+        "title": "找未歸屬筆記的主題",
+        "keywords": "主題,領域,未歸屬,MOC,提案,topic,domain"
       }
     },
     "chat": {
@@ -11460,6 +11464,31 @@
       "window": "視窗",
       "help": "說明",
       "closeTab": "關閉分頁"
+    }
+  },
+  "topicDiscovery": {
+    "positioning": {
+      "new": "建議新增領域「{domain}」，收進這 {count} 篇還沒歸屬的筆記",
+      "existing": "建議把這 {count} 篇還沒歸屬的筆記收進既有領域「{domain}」"
+    },
+    "chapter": "「{domain}」的筆記",
+    "reason": {
+      "keyword": "和其他幾篇都提到 {keywords}",
+      "vector": "內容相近，都談到 {keywords}",
+      "keywordOnly": "標題、標籤或內文和其他幾篇相近",
+      "vectorOnly": "語意和其他幾篇相近"
+    },
+    "scan": {
+      "running": "正在找未歸屬筆記的主題…",
+      "found": "找到 {count} 個主題，已放到工作台",
+      "none": "沒有找到新的主題（未歸屬筆記 {scanned} 篇）",
+      "failed": "主題掃描失敗：{error}",
+      "keywordMode": "嵌入模型不可用，改用標題、標籤與內文關鍵詞比對"
+    },
+    "settings": {
+      "title": "主題發現",
+      "schedule": "每天自動找未歸屬筆記的主題",
+      "scheduleDesc": "開啟後每天掃描一次沒有歸入任何領域的筆記，找到的主題放到工作台當提案；預設關閉。"
     }
   }
 }
