@@ -26,6 +26,10 @@ vi.mock('./palette-proposals', () => ({
 
 vi.mock('@/lib/knowledge-search', () => ({ searchKnowledge: vi.fn(async () => []) }))
 
+// ⌘↵ 開新視窗：Tauri 視窗 API 的邊界
+const openEditorWindow = vi.hoisted(() => vi.fn(async () => true))
+vi.mock('@/lib/editor-windows', () => ({ canOpenInEditorWindow: () => true, openEditorWindow }))
+
 vi.mock('@/stores/eink', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/stores/eink')>()
   actual.default.setState({ init: async () => {}, pins: [] })
@@ -188,19 +192,56 @@ describe('⌘K 操作提示', () => {
   it('底部提示依模式換內容；內文模式輸入框旁有「內文」標籤，空白時按 ⌫ 移除', async () => {
     const { user } = await openPalette('飛輪')
     expect(screen.getByText('只列指令')).toBeInTheDocument()
-    expect(screen.getByText('新視窗')).toBeInTheDocument()
-    expect(screen.queryByText('內文', { selector: 'span' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '離開內文搜尋' })).toBeNull()
 
     await waitFor(() => expect(selected('在內文中搜尋「飛輪」')).toBe('true'))
     await user.keyboard('{Enter}')
-    expect(await screen.findByText('內文', { selector: 'span' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '離開內文搜尋' })).toHaveTextContent('內文')
     expect(screen.getByText('返回')).toBeInTheDocument()
     expect(screen.queryByText('只列指令')).toBeNull()
+    expect(screen.getByRole('combobox')).toHaveAttribute('placeholder', '搜尋筆記內文…')
 
     await user.clear(screen.getByRole('combobox'))
     await user.keyboard('{Backspace}')
     expect(useAnywhereStore.getState().paletteMode).toBe('default')
-    expect(screen.queryByText('內文', { selector: 'span' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '離開內文搜尋' })).toBeNull()
+  })
+
+  it('「內文」標籤可以點掉，回到一般搜尋並保留查詢', async () => {
+    const { user } = await openPalette('飛輪')
+    await waitFor(() => expect(selected('在內文中搜尋「飛輪」')).toBe('true'))
+    await user.keyboard('{Enter}')
+    await user.click(await screen.findByRole('button', { name: '離開內文搜尋' }))
+    expect(useAnywhereStore.getState().paletteMode).toBe('default')
+    expect(screen.getByRole('combobox')).toHaveValue('飛輪')
+  })
+
+  it('底部提示也給螢幕報讀：輸入框的說明就是目前的操作提示', async () => {
+    await openPalette('飛輪')
+    expect(screen.getByRole('combobox')).toHaveAccessibleDescription(/只列指令/)
+  })
+
+  it('「⌘↵ 新視窗」只在選中能開新視窗的列（筆記）時出現', async () => {
+    useVaultIndexStore.getState().upsert([{
+      path: '知識/原子習慣.md', mtime: 1, frontmatter: null, tasks: [], links: [], aliases: [], tags: [], headings: [], blockIds: [],
+    }])
+    const { user } = await openPalette('原子')
+    await waitFor(() => expect(screen.getByRole('option', { name: /^原子習慣/ })).toHaveAttribute('aria-selected', 'true'))
+    expect(screen.getByText('新視窗')).toBeInTheDocument()
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(selected('在內文中搜尋「原子」')).toBe('true'))
+    expect(screen.queryByText('新視窗')).toBeNull()
+  })
+
+  it('內文結果也能 ⌘↵ 在新視窗打開', async () => {
+    const { user } = await openPalette('飛輪')
+    await waitFor(() => expect(selected('在內文中搜尋「飛輪」')).toBe('true'))
+    await user.keyboard('{Enter}')
+    const hit = await screen.findByRole('option', { name: /飛輪筆記/ }, { timeout: 3000 })
+    await waitFor(() => expect(hit).toHaveAttribute('aria-selected', 'true'))
+    expect(screen.getByText('新視窗')).toBeInTheDocument()
+    await user.keyboard('{Meta>}{Enter}{/Meta}')
+    await waitFor(() => expect(openEditorWindow).toHaveBeenCalledWith(expect.objectContaining({ path: '想法/飛輪筆記.md' })))
   })
 })
 
@@ -271,7 +312,9 @@ describe('⌘K 交給夥伴的確認狀態', () => {
     const { user } = await openPalette('週報')
     await user.keyboard('{ArrowDown}')
     await waitFor(() => expect(selected('交給 Mia · 指揮官 產生提案：週報')).toBe('true'))
-    expect(screen.getByText('新視窗')).toBeInTheDocument()
+    // 交給夥伴不能開新視窗，不提示 ⌘↵
+    expect(screen.queryByText('新視窗')).toBeNull()
+    expect(screen.getByText('打開')).toBeInTheDocument()
 
     await user.keyboard('{Enter}')
     const row = await screen.findByRole('option', { name: '再按一次 Enter 交給 Mia · 指揮官 產生提案：週報' })
@@ -280,5 +323,32 @@ describe('⌘K 交給夥伴的確認狀態', () => {
     expect(screen.getByText('取消')).toBeInTheDocument()
     expect(screen.queryByText('新視窗')).toBeNull()
     expect(screen.queryByText('打開')).toBeNull()
+  })
+})
+
+describe('⌘K 次要修正', () => {
+  it('交給夥伴的提示先說 Tab 會換成誰', async () => {
+    partners.push({ id: 'leo', name: 'Leo', role: 'secretary', enabled: true })
+    try {
+      await openPalette('週報')
+      const row = await screen.findByRole('option', { name: '交給 Mia · 指揮官 產生提案：週報' })
+      expect(row).toHaveTextContent('Tab 換成 Leo · 秘書')
+    } finally {
+      partners.pop()
+    }
+  })
+
+  it('有標題結果時交給夥伴那組的標題不重複「交給」', async () => {
+    useVaultIndexStore.getState().upsert([{
+      path: '知識/原子習慣.md', mtime: 1, frontmatter: null, tasks: [], links: [], aliases: [], tags: [], headings: [], blockIds: [],
+    }])
+    await openPalette('原子')
+    expect(await screen.findByRole('group', { name: '夥伴' })).toHaveTextContent('交給 Mia · 指揮官')
+  })
+
+  it('查「新增」時 ⌘N 新增筆記排第一', async () => {
+    await openPalette('新增')
+    const group = await screen.findByRole('group', { name: '指令' })
+    expect(within(group).getAllByRole('option')[0]).toHaveAccessibleName(/^新增筆記/)
   })
 })

@@ -21,7 +21,7 @@ import {
   FileText, FolderInput, Inbox, House, MessageSquarePlus, MessageCircleQuestion, Moon, PanelLeft, PanelRight, Search, Settings, Shapes, Undo2, TabletSmartphone, BookmarkPlus, Focus,
   ArrowLeftToLine, ArrowRightToLine, Columns2, SquareX, BookOpen, Library, FlaskConical,
   ClipboardCheck, CalendarDays, NotebookPen, ListTodo, Files, FilePlus, ArrowDownToLine, Keyboard, ClipboardList, Send,
-  ListRestart, RefreshCw, Globe2,
+  ListRestart, RefreshCw, Globe2, X,
 } from 'lucide-react'
 import { APP_COMMANDS, paletteShortcut } from '@/lib/commands/app-commands'
 import { runAppCommand } from '@/lib/commands/run-app-command'
@@ -143,6 +143,8 @@ const COMMAND_GROUP: Record<CoreCommandId, PaletteCommandGroup> = {
   settings: 'tools', shortcuts: 'tools', readLater: 'tools', searchSidebar: 'tools', backgroundTasks: 'tools', rescanIndex: 'tools',
   livePages: 'tools',
 }
+/** Fork（almanac 命令面板評審）：同樣相符時排前面的常用指令 */
+const COMMAND_BOOST: Partial<Record<CoreCommandId, number>> = { newNote: 2, addSource: 1 }
 const CORE_COMMAND_ORDER: CoreCommandId[] = ['ask', 'newChat', 'home', 'collect', 'inbox', 'searchSidebar', 'leftSidebar', 'rightSidebar', 'theme', 'settings', 'newCanvas']
 const SHORTCUT_SYMBOLS: Record<string, string> = { Mod: '⌘', Shift: '⇧', Alt: '⌥', Ctrl: '⌃', Meta: '⌘' }
 /** 快捷鍵設定的值（Mod+Alt+[）換成面板顯示的符號（⌘⌥[）。 */
@@ -158,6 +160,15 @@ const PROPOSAL_PREFIX = 'proposal:'
 /** 最後一列「交給夥伴」的 cmdk value */
 const HAND_OFF_VALUE = 'hand-off'
 const PREVIEW_LINES = 3
+/** 底部操作提示的 id（輸入框的 aria-describedby） */
+const HINTS_ID = 'palette-hints'
+/** ⌘↵ 能在新視窗打開的筆記路徑（筆記列、內文結果）；不是就回傳 null */
+function windowNotePath(value: string): string | null {
+  for (const prefix of [NOTE_PREFIX, FULLTEXT_PREFIX, FULLTEXT_RELATED_PREFIX]) {
+    if (value.startsWith(prefix)) return value.slice(prefix.length)
+  }
+  return null
+}
 /** 會移動選取的按鍵（按了就不再自動跟著第一列） */
 const NAVIGATION_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'])
 
@@ -234,6 +245,7 @@ export function AnywhereCommandPalette() {
       title: t(`commands.${textKey(id)}.title`),
       keywords: t(`commands.${textKey(id)}.keywords`).split(/[,，]/).map(word => word.trim()).filter(Boolean),
       group: COMMAND_GROUP[id],
+      boost: COMMAND_BOOST[id],
       homeRank: HOME_COMMANDS.includes(id) ? HOME_COMMANDS.indexOf(id) : undefined,
     }))
     const plugins: PaletteItem[] = pluginCommands.filter(command => !command.disabled).map(command => ({
@@ -439,6 +451,10 @@ export function AnywhereCommandPalette() {
   }, [openNote, setOpen])
 
   const partnerName = partner ? agentDisplayName(partner, tRoles) : ''
+  // Fork（almanac 命令面板評審）：Tab 會換成誰，先寫出來
+  const nextPartnerId = partners.length > 1 ? cyclePartner(partners, partner?.id ?? null, 1) : null
+  const nextPartner = partners.find(entry => entry.id === nextPartnerId)
+  const nextPartnerName = nextPartner ? agentDisplayName(nextPartner, tRoles) : ''
   const runHandOff = useCallback(async () => {
     if (!handOff || !partner) return
     setOpen(false)
@@ -457,8 +473,9 @@ export function AnywhereCommandPalette() {
    * 不能開新視窗的（不是文字檔的筆記、批次或研究提案、瀏覽器預覽）照一般的 ↩ 打開。回傳 false 表示選中的不是筆記或提案。
    */
   const openActiveInWindow = useCallback((value: string): boolean => {
-    if (value.startsWith(NOTE_PREFIX)) {
-      const path = value.slice(NOTE_PREFIX.length)
+    const notePath = windowNotePath(value)
+    if (notePath) {
+      const path = notePath
       const tab = { id: path, path, name: noteTitleParts(path).title, isFolder: false }
       setOpen(false)
       void (async () => {
@@ -521,27 +538,30 @@ export function AnywhereCommandPalette() {
             : fulltextState.searched === fulltextQuery && fulltextState.exact.length > 0 ? t('palette.fulltext.exact', { count: fulltextState.exact.length })
               : ''
   // Fork（almanac 命令面板評審）：底部提示依模式換內容
+  // Fork（almanac 命令面板評審）：⌘↵ 只在選中能開新視窗的列（筆記、提案、內文結果）時提示
+  const newWindowHint = windowNotePath(active) || active.startsWith(PROPOSAL_PREFIX) ? [{ key: '⌘↵', label: t('palette.hints.newWindow') }] : []
   const hints = handOffArmed && active === HAND_OFF_VALUE
     // Fork（almanac 命令面板評審）：等第二次 Enter 時只講送出與取消
     ? [{ key: '↵', label: t('palette.hints.send') }, { key: 'Esc', label: t('palette.hints.cancel') }]
     : fulltext
-    ? [{ key: '↵', label: t('palette.hints.open') }, { key: '⌫', label: t('palette.hints.back') }]
-    : [{ key: '↵', label: t('palette.hints.open') }, { key: '⌘↵', label: t('palette.hints.newWindow') }, { key: '>', label: t('palette.hints.commands') }]
+      ? [{ key: '↵', label: t('palette.hints.open') }, ...newWindowHint, { key: '⌫', label: t('palette.hints.back') }]
+      : [{ key: '↵', label: t('palette.hints.open') }, ...newWindowHint, { key: '>', label: t('palette.hints.commands') }]
   const handOffRow = handOff && partner ? (
     <CommandItem
       value={HAND_OFF_VALUE}
       onSelect={() => { if (handOffArmed) void runHandOff(); else setHandOffArmed(true) }}
       aria-label={handOffArmed ? t('palette.handOff.confirmLabel', { name: partnerName, query: handOff }) : t('palette.handOff.label', { name: partnerName, query: handOff })}
-      aria-describedby={handOffArmed ? 'palette-hand-off-consequence' : partners.length > 1 ? 'palette-hand-off-hint' : undefined}
+      aria-describedby={handOffArmed ? 'palette-hand-off-consequence' : nextPartnerName ? 'palette-hand-off-hint' : undefined}
       className={handOffArmed ? 'flex-wrap v3:in-data-[slot=dialog-content]:h-auto v3:in-data-[slot=dialog-content]:min-h-8 v3:in-data-[slot=dialog-content]:py-1.5' : undefined}
     >
       {/* Fork（almanac 命令面板評審）：等第二次 Enter 時左邊一條品牌色，和一般選取區分 */}
       {handOffArmed ? <span aria-hidden className="absolute inset-y-1.5 left-0.5 w-0.5 rounded-full bg-brand" /> : null}
       <Send aria-hidden className={handOffArmed ? 'text-brand' : 'text-muted-ink'} />
-      <span className="min-w-0 truncate">{handOffArmed ? t('palette.handOff.confirm', { name: partnerName }) : t('palette.handOff.title', { name: partnerName })}</span>
-      <span className="min-w-0 truncate text-xs v3:text-ui-compact text-faint v3:text-muted-ink">{handOff}</span>
-      {partners.length > 1 && !handOffArmed ? (
-        <span id="palette-hand-off-hint" aria-hidden className="ml-auto shrink-0 text-xs v3:text-ui-compact text-muted-ink">{t('palette.handOff.switchHint')}</span>
+      {/* 窄面板時夥伴名稱不讓位、查詢文字先截斷，列尾提示保持完整 */}
+      <span className="max-w-[60%] shrink-0 truncate">{handOffArmed ? t('palette.handOff.confirm', { name: partnerName }) : t('palette.handOff.title', { name: partnerName })}</span>
+      <span className="min-w-0 flex-1 truncate text-xs v3:text-ui-compact text-faint v3:text-muted-ink">{handOff}</span>
+      {nextPartnerName && !handOffArmed ? (
+        <span id="palette-hand-off-hint" aria-hidden className="shrink-0 text-xs v3:text-ui-compact text-muted-ink">{t('palette.handOff.switchHint', { name: nextPartnerName })}</span>
       ) : null}
       {handOffArmed ? (
         <span id="palette-hand-off-consequence" aria-hidden className="basis-full pl-6 text-xs v3:text-ui-compact text-muted-ink">{t('palette.handOff.consequence')}</span>
@@ -561,12 +581,21 @@ export function AnywhereCommandPalette() {
         <Command shouldFilter={false} loop value={active} onValueChange={setActive} onKeyDown={onPaletteKeyDown}>
           <CommandInput
             aria-label={placeholder}
+            aria-describedby={HINTS_ID}
             value={query}
             onValueChange={setQuery}
             placeholder={placeholder}
             leading={fulltext ? (
               // Fork（almanac 命令面板評審）：內文模式的標籤；輸入框空白時按 ⌫ 移除（回一般模式）
-              <span aria-hidden className="rounded-sm bg-hover px-1.5 py-px text-ui-compact font-medium text-ink">{t('palette.fulltext.chip')}</span>
+              <button
+                type="button"
+                aria-label={t('palette.fulltext.chipRemove')}
+                onClick={() => useAnywhereStore.getState().setPaletteMode('default')}
+                className="inline-flex items-center gap-0.5 rounded-sm bg-hover py-px pl-1.5 pr-1 text-ui-compact font-medium text-ink hover:bg-active focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                {t('palette.fulltext.chip')}
+                <X aria-hidden className="size-3 text-muted-ink" />
+              </button>
             ) : null}
           />
           <CommandList onPointerMove={() => { followFirst.current = false }}>
@@ -614,7 +643,8 @@ export function AnywhereCommandPalette() {
                           {item.kind === 'note' ? paletteFolderLabel(item.subtitle, { dailyFolder, journal: t('palette.folder.journal') }) : item.subtitle}
                         </span>
                       ) : null}
-                      {shortcut ? <CommandShortcut><ShortcutKbd shortcut={shortcut} /></CommandShortcut> : null}
+                      {/* 快捷鍵膠囊：寬度一致、文字對 sunken 底達 4.5:1 */}
+                      {shortcut ? <CommandShortcut><ShortcutKbd shortcut={shortcut} className="v3:min-w-9 v3:text-ink/75" /></CommandShortcut> : null}
                       {detailId ? (
                         <span id={detailId} aria-hidden className="basis-full pl-6 text-xs v3:text-ui-compact text-muted-ink">
                           {detail.map((line, index) => <span key={index} className="block truncate">{line}</span>)}
@@ -636,13 +666,14 @@ export function AnywhereCommandPalette() {
                 {fulltextEntry ? (
                   <PaletteFulltextEntry query={fulltextEntry} onSelect={() => useAnywhereStore.getState().setPaletteMode('fulltext')} />
                 ) : null}
-                {!fulltext && handOffRow ? <CommandGroup heading={t('palette.group.handOff')}>{handOffRow}</CommandGroup> : null}
+                {!fulltext && handOffRow ? <CommandGroup heading={t('palette.group.partners')}>{handOffRow}</CommandGroup> : null}
               </>
             )}
           </CommandList>
           <div role="status" aria-live="polite" className="sr-only">{liveMessage}</div>
           {/* Fork（almanac 命令面板評審）：底部操作提示（真的元素，不放 dialog description：Scott 的自訂 CSS 會藏掉說明文字） */}
-          <div aria-hidden className="flex items-center gap-3 border-t border-line-soft px-3 py-1.5 text-ui-compact text-muted-ink">
+          {/* 輸入框的 aria-describedby 指到這裡，螢幕報讀也聽得到目前能按什麼 */}
+          <div id={HINTS_ID} className="flex items-center gap-3 border-t border-line-soft px-3 py-1.5 text-ui-compact text-muted-ink">
             {hints.map(hint => (
               <span key={hint.label} className="inline-flex items-center gap-1">
                 <kbd className="font-sans text-ink">{hint.key}</kbd>

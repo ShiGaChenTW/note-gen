@@ -46,7 +46,7 @@ test('⌘K 輸入內文關鍵字，選「在內文中搜尋」列出命中片段
   // 進入搜尋內文模式：輸入框保留關鍵字，清單換成內文結果
   await expect(palette).toBeVisible()
   await expect(input).toHaveValue(KEYWORD)
-  await expect(input).toHaveAttribute('placeholder', '搜尋筆記內文…（按 ⌫ 返回）')
+  await expect(input).toHaveAttribute('placeholder', '搜尋筆記內文…')
   const exact = palette.getByRole('group', { name: /^內文符合/ })
   await expect(exact).toBeVisible({ timeout: 10_000 })
   const options = exact.getByRole('option')
@@ -76,7 +76,7 @@ test('側欄搜尋圖示 → 「搜尋筆記內文」指令直接進搜尋內文
 
   await expect(palette).toBeVisible()
   await expect(input).toHaveValue('')
-  await expect(input).toHaveAttribute('placeholder', '搜尋筆記內文…（按 ⌫ 返回）')
+  await expect(input).toHaveAttribute('placeholder', '搜尋筆記內文…')
   await expect(palette.getByText('輸入關鍵字，搜尋所有筆記的內文')).toBeVisible()
 
   await input.fill('週')
@@ -99,7 +99,7 @@ test('編輯器外按 ⌘F（聚焦側欄搜尋的請求）在 V3 打開搜尋�
   const palette = page.getByRole('dialog', { name: '命令面板' })
   await expect(palette).toBeVisible()
   const input = palette.getByRole('combobox')
-  await expect(input).toHaveAttribute('placeholder', '搜尋筆記內文…（按 ⌫ 返回）')
+  await expect(input).toHaveAttribute('placeholder', '搜尋筆記內文…')
   await input.fill(KEYWORD)
   await expect(palette.getByRole('group', { name: /^內文符合/ }).getByRole('option')).toHaveCount(2, { timeout: 10_000 })
 })

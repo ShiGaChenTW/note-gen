@@ -71,6 +71,11 @@ describe('buildPaletteSections', () => {
     expect(notes.items.map(i => i.title)).toEqual(['預算表', '預算草稿'])
   })
 
+  it('ranks boosted commands first among equal matches', () => {
+    const create = [cmd('canvas', '新增畫布'), cmd('pane', '新增窗格'), cmd('note', '新增筆記', { boost: 2 })]
+    expect(buildPaletteSections(create, '新增')[0].items.map(i => i.id)).toEqual(['note', 'canvas', 'pane'])
+  })
+
   it('breaks note ties by newest first', () => {
     const tied = [note('a/same.md', 1), note('b/same.md', 9)]
     const [section] = buildPaletteSections(tied, 'same')

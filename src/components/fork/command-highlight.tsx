@@ -36,7 +36,8 @@ export function CommandItemHighlight() {
   }, [])
 
   const showHighlight = scope && inDialog && selected
-  const highlightClass = 'absolute inset-0 -z-10 rounded-md bg-active'
+  // Fork（almanac 命令面板評審）：選中底和面板底對比不到 3:1，左邊加一條 muted-ink 細條當選取記號
+  const highlightClass = 'absolute inset-0 -z-10 rounded-md bg-active before:absolute before:inset-y-1.5 before:left-0.5 before:w-0.5 before:rounded-full before:bg-muted-ink'
 
   return (
     <>

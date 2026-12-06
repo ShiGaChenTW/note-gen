@@ -21,6 +21,8 @@ export interface PaletteItem {
   group?: PaletteCommandGroup
   /** Fork（almanac 命令面板評審）：空查詢時列出的指令（V3 主頁）與順序；沒有就只在搜尋時出現 */
   homeRank?: number
+  /** Fork（almanac 命令面板評審）：同樣相符時排前面的加分（常用指令，例如 ⌘N 新增筆記） */
+  boost?: number
 }
 
 /** 指令分類，順序就是「>」模式的分組順序 */
@@ -104,7 +106,7 @@ export function scorePaletteItem(item: PaletteItem, query: string): number {
     total += score
   }
   // 同分時短標題稍微靠前
-  return total / tokens.length - Math.min(title.length, 100) * 0.05
+  return total / tokens.length - Math.min(title.length, 100) * 0.05 + (item.boost ?? 0)
 }
 
 function byScoreThenRecency(a: { item: PaletteItem, score: number }, b: { item: PaletteItem, score: number }): number {

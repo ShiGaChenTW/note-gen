@@ -62,12 +62,17 @@ function plainSnippet(text: string): string {
   return out
 }
 
-/** 取 index 前後的片段；頭尾被截掉的地方加「…」。 */
-export function snippetAround(content: string, index: number, length: number): string {
-  const start = Math.max(0, index - SNIPPET_BEFORE)
+/** 取 index 前後的片段；頭尾被截掉的地方加「…」。給了 title 時，開頭和標題相同的標題列（關鍵字不在裡面）不放進片段，免得和列標題重複。 */
+export function snippetAround(content: string, index: number, length: number, title?: string): string {
+  let start = Math.max(0, index - SNIPPET_BEFORE)
+  const cut = start > 0
   const end = Math.min(content.length, index + length + SNIPPET_AFTER)
+  if (title && start === 0) {
+    const heading = /^\s*#{1,6}\s+(.+?)\s*(?:\r?\n|$)/.exec(content)
+    if (heading && plainLine(heading[1]) === title && index >= heading[0].length) start = heading[0].length
+  }
   const body = plainSnippet(content.slice(start, end))
-  return `${start > 0 ? ELLIPSIS : ''}${body}${end < content.length ? ELLIPSIS : ''}`
+  return `${cut ? ELLIPSIS : ''}${body}${end < content.length ? ELLIPSIS : ''}`
 }
 
 function countOccurrences(haystack: string, needle: string, first: number): number {
@@ -90,7 +95,7 @@ export function findFulltextMatches(articles: readonly FulltextArticle[], query:
     hits.push({
       path, title, folder, matchIndex,
       count: countOccurrences(lowered, needle, matchIndex),
-      snippet: snippetAround(article, matchIndex, needle.length),
+      snippet: snippetAround(article, matchIndex, needle.length, title),
     })
   }
   hits.sort((left, right) => (right.count ?? 0) - (left.count ?? 0) || left.path.localeCompare(right.path))
