@@ -76,7 +76,7 @@ const show = (hits: Hit[]) => hits.map(hit => `${hit.file}:${hit.line}  ${hit.ma
 type BrandPurpose = 'link' | 'checked-task' | 'caret' | 'quote-bar' | 'selected' | 'primary-button' | 'calendar-selected-day' | 'agent-selected'
 const BRAND_ALLOWLIST: Array<{ file: string, contains: string, purpose: BrandPurpose }> = [
   // 今天頁：日誌「打開／建立」與「全部」是文字連結；待辦已勾選的勾選框
-  { file: 'app/core/main/today-v3/today-v3-screen.tsx', contains: "item.done ? 'border-brand bg-brand text-brand-ink'", purpose: 'checked-task' },
+  { file: 'app/core/main/today-v3/today-v3-screen.tsx', contains: "item.done ? 'border-transparent bg-brand/10 text-brand'", purpose: 'checked-task' },
   // 工作台需處理清單：「查看全部 N 件」文字連結
   { file: 'app/core/main/decide/decide-needs.tsx', contains: 'text-brand outline-none hover:underline', purpose: 'link' },
   // ALMNC-120：側欄與清單共用的選中樣式（--sel 底、brand 圖示）

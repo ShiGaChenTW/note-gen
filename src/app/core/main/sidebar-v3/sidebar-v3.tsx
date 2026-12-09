@@ -21,6 +21,7 @@ import type { AgentSettings } from '@/lib/agents/settings'
 import { openAddSource, openNewConversation } from '@/lib/workbench/open'
 import { useWorkbenchCount } from '@/lib/workbench/use-workbench'
 import { cn } from '@/lib/utils'
+import { Sidebar } from '@/components/ui/preetsuthar-sidebar'
 import useArticleStore from '@/stores/article'
 import useDecideStore from '@/stores/decide'
 import { useSettingsDialogStore } from '@/stores/settings-dialog'
@@ -372,25 +373,19 @@ export function SidebarV3() {
   }, [])
 
   return (
-    <div className="flex h-full w-full flex-col bg-chrome" data-left-sidebar data-sidebar-v3>
-      {/* Fork（almanac ALMNC-120.3）：側欄頂端（紅綠燈列、字標與筆記庫、新增資料源），從視窗上緣開始。 */}
-      <SidebarV3Header />
-      {/* ALMNC-120.4：導覽（不加小標）→ 筆記庫檔案樹往下長；夥伴、標籤、最底一列貼底。 */}
-      <div className="flex min-h-0 flex-1 flex-col px-3">
+    <Sidebar embedded data-left-sidebar data-sidebar-v3
+      header={<SidebarV3Header />}
+      navigation={
         <nav aria-label={t('navLabel')} className="flex shrink-0 flex-col">
           {nav.map(row => {
             const Icon = ICONS[row.key]
             const label = t(`nav.${row.key}`)
             const countLabel = t(row.key === 'todos' ? 'todoCount' : 'count', { count: row.count })
             return (
-              <button
-                key={row.key}
-                type="button"
-                onClick={() => openV3Page(row.key)}
+              <button key={row.key} type="button" onClick={() => openV3Page(row.key)}
                 aria-current={row.active ? 'page' : undefined}
                 aria-label={row.count > 0 ? `${label} ${countLabel}` : undefined}
-                className={cn(NAV_ROW, SIDEBAR_ROW, row.active && SIDEBAR_ROW_ACTIVE)}
-              >
+                className={cn(NAV_ROW, SIDEBAR_ROW, row.active && SIDEBAR_ROW_ACTIVE)}>
                 <Icon className={cn('size-4 shrink-0', !row.active && 'text-muted-ink')} aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{label}</span>
                 {row.count > 0 && <span className={ROW_COUNT}>{row.count > 99 ? '99+' : row.count}</span>}
@@ -398,13 +393,10 @@ export function SidebarV3() {
             )
           })}
         </nav>
-        <VaultSection />
-      </div>
-      <div className="shrink-0 px-3">
-        <AgentSection />
-        <TagsRow />
-      </div>
-      <SidebarFooter />
-    </div>
+      }
+      footer={<><div className="shrink-0 px-3"><AgentSection /><TagsRow /></div><SidebarFooter /></>}
+    >
+      <VaultSection />
+    </Sidebar>
   )
 }

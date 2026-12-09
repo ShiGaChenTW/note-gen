@@ -265,6 +265,9 @@ function Digest({ data, openNote }: { data: OverviewData, openNote: TodayActions
 }
 
 // ---------- 任務 ----------
+// ALMNC-129：改編 21st Task List（skovhm／uaiblocks）的 compact 配置。
+// https://21st.dev/@skovhm/components/task-list
+// 保留實際任務的 checkbox 與日期，不套用範例的 active 狀態或動畫。
 
 function TaskItem({ item, busy, onToggle }: { item: OverviewTaskRow, busy: boolean, onToggle: (item: OverviewTaskRow) => void }) {
   const t = useTranslations('todayV3.todo')
@@ -274,7 +277,7 @@ function TaskItem({ item, busy, onToggle }: { item: OverviewTaskRow, busy: boole
     : meta.kind === 'time' ? meta.time
       : meta.kind === 'date' ? dates.short(new Date(`${meta.date}T00:00:00`)) : ''
   return (
-    <li>
+    <li className="border-b border-line-soft last:border-b-0">
       <button
         type="button"
         role="checkbox"
@@ -282,13 +285,16 @@ function TaskItem({ item, busy, onToggle }: { item: OverviewTaskRow, busy: boole
         aria-label={t(item.done ? 'uncheck' : 'check', { title: item.title })}
         disabled={busy}
         onClick={() => onToggle(item)}
-        className="flex min-h-9 w-full cursor-pointer items-center gap-3 px-3 text-left transition-colors duration-100 outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/65 disabled:opacity-60"
+        className="grid min-h-12 w-full min-w-0 cursor-pointer grid-cols-[20px_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-3 py-2 text-left transition-colors duration-100 outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/65 disabled:opacity-60 motion-reduce:transition-none @min-[360px]:grid-cols-[20px_minmax(0,1fr)_auto]"
       >
-        <span className={cn('grid size-[15px] shrink-0 place-items-center rounded-(--r-kbd) border-[1.5px] transition-colors duration-100', item.done ? 'border-brand bg-brand text-brand-ink' : 'border-faint')}>
-          {item.done && <Check className="size-2.5" strokeWidth={3} aria-hidden />}
+        <span aria-hidden className={cn('grid size-5 shrink-0 place-items-center rounded-full border transition-colors duration-100 motion-reduce:transition-none', item.done ? 'border-transparent bg-brand/10 text-brand' : 'border-dashed border-faint')}>
+          {item.done && <Check className="size-3" strokeWidth={2.5} aria-hidden />}
         </span>
-        <span className={cn('min-w-0 flex-1 truncate text-sm', item.done && 'text-muted-ink line-through')}>{item.title}</span>
-        <span className={cn('shrink-0 text-right text-muted-ink tabular-nums', meta.kind === 'time' ? 'font-mono text-ui-numeric' : 'text-ui-compact', meta.kind === 'overdue' && 'font-semibold text-ink')}>{metaText}</span>
+        <span className="min-w-0">
+          <span className={cn('block text-ui-compact font-medium leading-5 wrap-anywhere', item.done ? 'text-muted-ink line-through' : 'text-ink')}>{item.title}</span>
+          <span className="block truncate text-ui-meta leading-4 text-muted-ink" title={item.task.path}>{item.task.path.replace(/\.md$/i, '')}</span>
+        </span>
+        {metaText && <span className={cn('col-start-2 w-fit max-w-full rounded-(--r-sm) bg-hover px-1.5 py-0.5 text-muted-ink tabular-nums wrap-anywhere @min-[360px]:col-start-3 @min-[360px]:row-start-1 @min-[360px]:text-right', meta.kind === 'time' ? 'font-mono text-ui-numeric' : 'text-ui-meta', meta.kind === 'overdue' && 'font-medium text-ink')}>{metaText}</span>}
       </button>
     </li>
   )
@@ -300,7 +306,7 @@ function TaskGroup({ group, busy, onToggle }: { group: OverviewTaskGroup, busy: 
   return (
     <div>
       <h3 id={id} className="px-3 pt-2 pb-1 text-xs text-muted-ink">{t(group.id)}</h3>
-      <ul aria-labelledby={id}>
+      <ul aria-labelledby={id} className="@container m-0 list-none p-0">
         {group.items.map(item => <TaskItem key={item.key} item={item} busy={busy.has(item.key)} onToggle={onToggle} />)}
       </ul>
     </div>

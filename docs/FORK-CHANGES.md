@@ -11,6 +11,12 @@ status: active
 
 > 所有跟 `codexu/note-gen` 不同的修改都記在這裡。合併上游時先看這份，衝突以這裡列的修改為準。
 
+## 2026-12-09：21st UI 元件整合（ALMNC-129、130）
+
+- 總覽任務區改編 skovhm／uaiblocks Task List 的 compact 佈局：圓形標記、來源副標、日期標籤與窄欄換行；資料分組及勾選寫回沿用既有流程。
+- 以 21st CLI 安裝 preetsuthar17/sidebar，安裝元件位於 `src/components/ui/preetsuthar-sidebar.tsx`；將示範內容參數化後由 SidebarV3 使用。路由沿用 `openV3Page`，尺寸及收合沿用 Main panels；原 shadcn Sidebar 保留給原引用。
+- 使用既有 V3 token，新增 `.21st/` 設計脈絡與來源記錄；無新增套件依賴。
+
 ## Git 結構
 
 | 名稱 | 指向 | 用途 |

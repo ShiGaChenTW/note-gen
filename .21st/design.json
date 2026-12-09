@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "project": {
+    "name": "Almanac Notes",
+    "stack": [
+      "nextjs",
+      "react",
+      "typescript",
+      "shadcn",
+      "tailwind-v4",
+      "tauri"
+    ]
+  },
+  "sources": {
+    "tokens": [
+      "src/app/fork-theme.css",
+      "src/app/fork-tokens.css",
+      "src/app/globals.css"
+    ],
+    "components": [
+      "src/components/v3",
+      "src/components/ui"
+    ],
+    "instructions": [
+      "AGENTS.md"
+    ]
+  },
+  "constraints": {
+    "must": [
+      "Use existing V3 semantic tokens and typography",
+      "Preserve actual task data and checkbox writeback",
+      "Support light/dark and narrow panels"
+    ],
+    "avoid": [
+      "Invented in-progress task state",
+      "New palette or font",
+      "Decorative animation"
+    ]
+  },
+  "decisions": [
+    {
+      "date": "2026-12-09",
+      "scope": "Overview tasks",
+      "selection": "B: Task List by skovhm / uaiblocks",
+      "reference": "https://21st.dev/@skovhm/components/task-list",
+      "adaptation": "Compact divided rows, circular markers, source subtitle and trailing date; retain current grouping and interactions. V3 radii 4/6/12px and existing paper/charcoal/teal tokens."
+    },
+    {
+      "date": "2026-12-09",
+      "scope": "V3 sidebar",
+      "selection": "preetsuthar17/sidebar (installed through 21st CLI)",
+      "reference": "https://21st.dev/@preetsuthar17/components/sidebar",
+      "installedSourceSha256": "8b555d956f99389ffe283f7fb5053001bca448ef5f97a435bda424edb8a888b9",
+      "file": "src/components/ui/preetsuthar-sidebar.tsx",
+      "adaptation": "Parameterize installed profile/navigation/footer as slots; embedded layout uses Main panel width and collapse. Keep openV3Page and existing tree/crew/footer actions. Preserve original shadcn sidebar.tsx for other consumers."
+    }
+  ]
+}
