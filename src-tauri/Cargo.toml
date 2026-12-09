@@ -13,6 +13,11 @@ lto = "thin"
 codegen-units = 1
 strip = "symbols"
 
+# Keep proc-macro dylibs loadable on macOS 27 with Rust 1.88.
+# https://github.com/rust-lang/rust/issues/157750
+[profile.release.build-override]
+strip = "none"
+
 [patch.crates-io]
 # Upstream enables every image codec; keep clipboard formats used by NoteGen.
 tauri-plugin-clipboard = { path = "vendor/tauri-plugin-clipboard" }

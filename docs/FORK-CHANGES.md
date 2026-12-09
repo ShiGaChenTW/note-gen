@@ -16,6 +16,7 @@ status: active
 - 總覽任務區改編 skovhm／uaiblocks Task List 的 compact 佈局：圓形標記、來源副標、日期標籤與窄欄換行；資料分組及勾選寫回沿用既有流程。
 - 以 21st CLI 安裝 preetsuthar17/sidebar，安裝元件位於 `src/components/ui/preetsuthar-sidebar.tsx`；將示範內容參數化後由 SidebarV3 使用。路由沿用 `openV3Page`，尺寸及收合沿用 Main panels；原 shadcn Sidebar 保留給原引用。
 - 使用既有 V3 token，新增 `.21st/` 設計脈絡與來源記錄；無新增套件依賴。
+- 正式版建置：release build dependencies 停用 strip，避免 macOS 27 拒絕載入 Rust 1.88 產生的 proc-macro dylib（[rust-lang/rust#157750](https://github.com/rust-lang/rust/issues/157750)）；一般 release 程式仍沿用既有 profile。
 
 ## Git 結構
 
