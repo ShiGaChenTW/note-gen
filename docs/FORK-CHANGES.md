@@ -258,6 +258,7 @@ npx pnpm@9 install --frozen-lockfile
 | 2026-12-06 | fork：`src/lib/fork-ui.ts`、`src/components/fork/ui-mode.tsx`、`src/lib/**`、`src/stores/**`、`src/app/**`、`src/components/**` 的 classic 分支、`docs/classic-retired.md`（新）；上游：`src/components/title-bar.tsx`、`src/hooks/use-toolbar-shortcuts.ts`、`src/app/quick-record/page.tsx`、`src/app/core/main/page-ui.tsx`、`src/app/core/layout.tsx` | 移除 Classic 介面：拿掉新舊介面開關、設定列與跨視窗同步，`useUiV3()`／`isUiV3()` 與所有 classic 分支刪除，一律 V3；舊使用者存的 `almanacUiMode === 'classic'` 遷移成 `'v3'` 並提示一次。上游舊畫面檔案保留不刪（清單與 V3 不支援的外掛擴充點見 `docs/classic-retired.md`）；快速記錄視窗與系統匣記錄動作一律存成資料源；標題列不再掛 `useToolbarShortcuts`；`PageHeader` 拿掉沒作用的 `onBack`／`backShortcut`。舊記錄資料、⌘K「舊記錄」檢視、Wiki 資料不動 | ALMNC-111.9：V3 取代 Classic（ALMNC-111 決策） |
 | 2026-12-07 | `src/components/ui/command.tsx` | Dialog 內的 `CommandItem` 不渲染看不見的 `CheckIcon`（可換行的列會被擠出一行空白）；群組標題與 placeholder 在 Dialog 內改 `--muted-ink`（對比 ≥4.5:1）；輸入列焦點由 `ring-ring` 內框改 brand 色底線；`CommandInput` 新增 `leading`（搜尋圖示後的模式標籤） | ⌘K 命令面板評審修正 |
 | 2026-12-07 | `src/components/ui/command.tsx` | Dialog 內 placeholder 的 `text-muted-ink` 加 `!`（原本和 `v3:placeholder:text-faint` 同特異性、faint 勝出，仍是 3.6:1）；Dialog 內選中的 `CommandItem` 裡 `.text-muted-ink` 改 `text-ink/75`（對選中底 ≥4.5:1） | ⌘K 命令面板第二輪評審 |
+| 2026-12-09 | fork：`src/app/core/main/today-v3/{today-v3-screen,artifact-review-section,composer}.tsx` | 總覽區段標題拿掉 `px-1` 與內容左緣對齊；不在 4px 格線上的間距（2/6/7/10/11px）往上收到 4/8/12；連結、鎖頭、重新整理圖示 `size-3` → `size-4`；更新 `overview-{light,dark}` 基準圖 | 對齊 V3 設計規範 v1.1（4px 格線、圖示 16px、欄內左緣一致） |
 
 ## 刻意不改的東西
 

@@ -35,7 +35,7 @@ import { useDigestLabels } from './journal-digest-service'
 import { useOverviewData, type OverviewData } from './use-overview-data'
 import { ArtifactReviewSection } from './artifact-review-section'
 
-const LINK = 'inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-(--r-kbd) text-ui-compact font-normal text-muted-ink outline-none hover:text-ink focus-visible:ring-1 focus-visible:ring-ring/65'
+const LINK = 'inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-(--r-kbd) text-ui-compact font-normal text-muted-ink outline-none hover:text-ink focus-visible:ring-1 focus-visible:ring-ring/65'
 const BOX = 'rounded-(--r-md) border border-line bg-bg'
 
 function pad(n: number): string {
@@ -51,8 +51,8 @@ function clock(ms: number): string {
 function Section({ title, trailing, children }: { title: string, trailing?: ReactNode, children: ReactNode }) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-1.5">
-      <SectionLabel className="px-1" trailing={trailing}>
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <SectionLabel trailing={trailing}>
         <h2 id={id}>{title}</h2>
       </SectionLabel>
       {children}
@@ -63,7 +63,7 @@ function Section({ title, trailing, children }: { title: string, trailing?: Reac
 function MoreLink({ label, onClick }: { label: string, onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className={LINK}>
-      {label}<ChevronRight className="size-3" aria-hidden />
+      {label}<ChevronRight className="size-4" aria-hidden />
     </button>
   )
 }
@@ -79,7 +79,7 @@ function Greeting({ data }: { data: OverviewData }) {
   const dates = useDateFormats()
   const { now, userName, summary } = data
   return (
-    <header className="flex flex-col gap-0.5">
+    <header className="flex flex-col gap-1">
       <p className="text-xs text-muted-ink tabular-nums">{t('dateLabel', { date: dates.full(now), week: dates.week(now) })}</p>
       <h1 className="truncate text-2xl leading-8 font-semibold tracking-tight text-ink">{formatGreeting(t, now, userName)}</h1>
       <p className="text-ui-emphasis leading-6 text-muted-ink tabular-nums" data-testid="overview-summary">{formatOverviewSummary(t, summary)}</p>
@@ -107,14 +107,14 @@ function ScheduleItem({ row, busy, onAccept, onReject }: { row: ScheduleRow, bus
       : row.kind === 'task' ? t('timeline.task') : t('timeline.anchor')
   return (
     <li
-      className={cn('flex min-h-11 items-center gap-2.5 px-3 py-2', proposal && 'm-1.5 rounded-(--r) border border-dashed border-faint')}
+      className={cn('flex min-h-11 items-center gap-3 px-3 py-2', proposal && 'm-2 rounded-(--r) border border-dashed border-faint')}
       data-kind={row.kind}
     >
       <span className="w-24 shrink-0 font-mono text-ui-numeric text-muted-ink tabular-nums"><ScheduleTime row={row} /></span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm text-ink">{row.title}</span>
         <span className="flex items-center gap-1 text-xs text-muted-ink">
-          {(row.kind === 'calendar' || row.kind === 'allDay') && <Lock className="size-3" aria-hidden />}
+          {(row.kind === 'calendar' || row.kind === 'allDay') && <Lock className="size-4" aria-hidden />}
           {kindLabel}
         </span>
       </span>
@@ -132,7 +132,7 @@ function ScheduleItem({ row, busy, onAccept, onReject }: { row: ScheduleRow, bus
 function NowLine({ now }: { now: Date }) {
   const t = useTranslations('todayV3.timeline')
   return (
-    <li className="flex items-center gap-2.5 px-3 py-1" data-testid="overview-now">
+    <li className="flex items-center gap-3 px-3 py-1" data-testid="overview-now">
       <span className="w-24 shrink-0 font-mono text-ui-numeric font-semibold text-ink tabular-nums">{clock(now.getTime())} {t('now')}</span>
       <span className="h-0 flex-1 border-t border-ink" aria-hidden />
     </li>
@@ -159,7 +159,7 @@ function Schedule({ data }: { data: OverviewData }) {
       <div className={BOX}>
         <ul aria-label={t('schedule.label')} className="divide-y divide-line-soft">{items}</ul>
         {(noAccess || data.schedule.remainingToday === 0) && (
-          <EmptyState className="border-t border-line-soft px-3 py-2.5" text={t(noAccess ? 'timeline.noAccess' : 'schedule.empty')} />
+          <EmptyState className="border-t border-line-soft px-3 py-3" text={t(noAccess ? 'timeline.noAccess' : 'schedule.empty')} />
         )}
       </div>
     </Section>
@@ -181,7 +181,7 @@ function DigestGroup({ title, items }: { title: string, items: readonly string[]
       <ul aria-labelledby={id} className="flex flex-col gap-1">
         {items.map(item => (
           <li key={item} className="flex gap-2 text-sm leading-6 text-ink">
-            <span className="mt-[11px] size-1 shrink-0 rounded-full bg-faint" aria-hidden />
+            <span className="mt-3 size-1 shrink-0 rounded-full bg-faint" aria-hidden />
             <span className="min-w-0">{item}</span>
           </li>
         ))}
@@ -207,7 +207,7 @@ function Digest({ data, openNote }: { data: OverviewData, openNote: TodayActions
 
   const refreshButton = (
     <button type="button" disabled={running} onClick={() => void refresh({ labels })} className={SMALL_BUTTON}>
-      <RefreshCw className={cn('size-3', running && 'animate-spin')} aria-hidden />{t(running ? 'refreshing' : 'refresh')}
+      <RefreshCw className={cn('size-4', running && 'animate-spin')} aria-hidden />{t(running ? 'refreshing' : 'refresh')}
     </button>
   )
 
@@ -218,7 +218,7 @@ function Digest({ data, openNote }: { data: OverviewData, openNote: TodayActions
         text={t('empty')}
         action={(
           <button type="button" onClick={() => { hide(); void openDailyNote(data.now) }} className={cn(LINK, 'text-ink')}>
-            {t('start')}<ChevronRight className="size-3" aria-hidden />
+            {t('start')}<ChevronRight className="size-4" aria-hidden />
           </button>
         )}
       />
@@ -282,7 +282,7 @@ function TaskItem({ item, busy, onToggle }: { item: OverviewTaskRow, busy: boole
         aria-label={t(item.done ? 'uncheck' : 'check', { title: item.title })}
         disabled={busy}
         onClick={() => onToggle(item)}
-        className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 px-3 text-left transition-colors duration-100 outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/65 disabled:opacity-60"
+        className="flex min-h-9 w-full cursor-pointer items-center gap-3 px-3 text-left transition-colors duration-100 outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/65 disabled:opacity-60"
       >
         <span className={cn('grid size-[15px] shrink-0 place-items-center rounded-(--r-kbd) border-[1.5px] transition-colors duration-100', item.done ? 'border-brand bg-brand text-brand-ink' : 'border-faint')}>
           {item.done && <Check className="size-2.5" strokeWidth={3} aria-hidden />}
@@ -299,7 +299,7 @@ function TaskGroup({ group, busy, onToggle }: { group: OverviewTaskGroup, busy: 
   const id = useId()
   return (
     <div>
-      <h3 id={id} className="px-3 pt-2 pb-0.5 text-xs text-muted-ink">{t(group.id)}</h3>
+      <h3 id={id} className="px-3 pt-2 pb-1 text-xs text-muted-ink">{t(group.id)}</h3>
       <ul aria-labelledby={id}>
         {group.items.map(item => <TaskItem key={item.key} item={item} busy={busy.has(item.key)} onToggle={onToggle} />)}
       </ul>
@@ -314,10 +314,10 @@ function Tasks({ data, busy, toggleTask }: { data: OverviewData, busy: TodayActi
   return (
     <Section title={t('label')} trailing={<span className="text-ui-compact font-normal text-muted-ink tabular-nums">{t('progress', { done: doneToday, total: todayTotal })}</span>}>
       <div className={cn(BOX, 'divide-y divide-line-soft pb-1')}>
-        {groups.length === 0 && <EmptyState className="px-3 pt-2.5 pb-1.5" text={t('empty')} />}
+        {groups.length === 0 && <EmptyState className="px-3 pt-3 pb-2" text={t('empty')} />}
         {groups.map(group => <TaskGroup key={group.id} group={group} busy={busy} onToggle={onToggle} />)}
         {hidden > 0 && (
-          <div className="flex justify-end px-3 pt-1.5">
+          <div className="flex justify-end px-3 pt-2">
             <MoreLink label={t('more', { count: hidden })} onClick={openCalendar} />
           </div>
         )}
@@ -333,12 +333,12 @@ function Stat({ label, value, detail, emphasis, onClick }: { label: string, valu
     <button
       type="button"
       onClick={onClick}
-      className={cn(BOX, 'flex min-w-0 cursor-pointer flex-col items-start gap-0.5 p-3 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-ring/65')}
+      className={cn(BOX, 'flex min-w-0 cursor-pointer flex-col items-start gap-1 p-3 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-ring/65')}
     >
       <span className="text-ui-compact text-muted-ink">{label}</span>
       <span className="text-2xl leading-8 font-semibold tracking-tight text-ink tabular-nums">{value}</span>
-      <span className={cn('flex items-center gap-0.5 text-ui-compact', emphasis ? 'font-semibold text-ink' : 'text-muted-ink')}>
-        {detail}<ChevronRight className="size-3 text-muted-ink" aria-hidden />
+      <span className={cn('flex items-center gap-1 text-ui-compact', emphasis ? 'font-semibold text-ink' : 'text-muted-ink')}>
+        {detail}<ChevronRight className="size-4 text-muted-ink" aria-hidden />
       </span>
     </button>
   )
@@ -356,7 +356,7 @@ function Status({ data }: { data: OverviewData }) {
   const { workbench, sources, projects } = data.status
   return (
     <Section title={t('label')}>
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-3 gap-3">
         <Stat label={t('workbench')} value={workbench} detail={t('workbenchDetail')} onClick={() => openWorkbench('review')} />
         <Stat label={t('sources')} value={sources} detail={t('sourcesDetail')} onClick={() => openWorkbench('sources')} />
         <Stat
@@ -388,7 +388,7 @@ export function TodayV3Screen() {
           {/* Fork（almanac ALMNC-121）：Artifact Server 的審閱清單；沒設定時不畫。 */}
           <ArtifactReviewSection />
           {/* Fork（almanac ALMNC-110.1）：可自訂區塊，實驗旗標關閉時不畫。 */}
-          <UiSlot id="overview-below-status" labelClassName="px-1" />
+          <UiSlot id="overview-below-status" />
         </div>
       </div>
       <TodayComposer />

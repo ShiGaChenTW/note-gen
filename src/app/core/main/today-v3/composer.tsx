@@ -111,8 +111,8 @@ export function TodayComposer({ viewingLabel = null }: { viewingLabel?: string |
         }}
         className={cn(COMPOSER_FIELD, "outline-none")}
       />
-      {mode === 'note' && viewingLabel && <span className="shrink-0 rounded-(--r-kbd) bg-hover px-[7px] py-px text-xs font-semibold text-ink" data-testid="today-v3-composer-today">{t('toToday')}</span>}
-      <span className={cn('shrink-0 rounded-(--r-kbd) bg-hover px-[7px] py-px text-xs font-semibold text-muted-ink transition-opacity duration-100', detected ? 'opacity-100' : 'opacity-0')} aria-hidden={!detected}>
+      {mode === 'note' && viewingLabel && <span className="shrink-0 rounded-(--r-kbd) bg-hover px-2 py-px text-xs font-semibold text-ink" data-testid="today-v3-composer-today">{t('toToday')}</span>}
+      <span className={cn('shrink-0 rounded-(--r-kbd) bg-hover px-2 py-px text-xs font-semibold text-muted-ink transition-opacity duration-100', detected ? 'opacity-100' : 'opacity-0')} aria-hidden={!detected}>
         {detected ? t(`detect.${detected}`) : ''}
       </span>
       {!noteOnly && mode === 'note' && <KbdHint description={t('tabHint')} />}

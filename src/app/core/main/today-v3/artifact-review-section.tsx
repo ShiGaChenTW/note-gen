@@ -16,7 +16,7 @@ import useArtifactServerStore, { isArtifactServerConfigured, issueMessageKey, re
 import { useSettingsDialogStore } from '@/stores/settings-dialog'
 
 // 與 today-v3-screen 的區塊同一組樣式。
-const LINK = 'inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-(--r-kbd) text-ui-compact font-normal text-muted-ink outline-none hover:text-ink focus-visible:ring-1 focus-visible:ring-ring/65 disabled:cursor-default disabled:opacity-50'
+const LINK = 'inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-(--r-kbd) text-ui-compact font-normal text-muted-ink outline-none hover:text-ink focus-visible:ring-1 focus-visible:ring-ring/65 disabled:cursor-default disabled:opacity-50'
 const BOX = 'rounded-(--r-md) border border-line bg-bg'
 
 function relative(iso: string, locale: string): string {
@@ -51,7 +51,7 @@ function ReviewRow({ item }: { item: ReviewQueueItem }) {
         disabled={opening !== null}
         aria-label={t('openLabel', { name: item.name })}
         onClick={() => void openReview(item, t('windowTitle', { name: item.name }))}
-        className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left transition-colors duration-100 outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/65 disabled:cursor-default disabled:opacity-60"
+        className="flex min-h-11 w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition-colors duration-100 outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/65 disabled:cursor-default disabled:opacity-60"
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm text-ink">{item.name}</span>
@@ -92,7 +92,7 @@ export function ArtifactReviewSection() {
         <span className="text-ui-compact font-normal text-muted-ink tabular-nums">{t('review.total', { count: queue.openThreads })}</span>
       )}
       <button type="button" onClick={() => void refresh()} disabled={loading} className={LINK} aria-label={t('review.refresh')}>
-        <RefreshCw className={cn('size-3', loading && 'animate-spin')} aria-hidden />{t('review.refresh')}
+        <RefreshCw className={cn('size-4', loading && 'animate-spin')} aria-hidden />{t('review.refresh')}
       </button>
     </span>
   )
@@ -101,16 +101,16 @@ export function ArtifactReviewSection() {
   if (queue.status === 'error' && queue.error) {
     const key = issueMessageKey(queue.error.kind)
     body = (
-      <div role="status" className="flex flex-col gap-1 px-3 py-2.5">
+      <div role="status" className="flex flex-col gap-1 px-3 py-3">
         <p className="text-sm font-medium text-ink">{t(`errors.${key}.title`)}</p>
         <p className="text-xs text-muted-ink">{t(`errors.${key}.hint`, { url: baseUrl, status: queue.error.status ?? '' })}</p>
         <button type="button" onClick={openSettings} className={cn(LINK, 'mt-1 self-start text-ink')}>
-          {t('openSettings')}<ChevronRight className="size-3" aria-hidden />
+          {t('openSettings')}<ChevronRight className="size-4" aria-hidden />
         </button>
       </div>
     )
   } else if (queue.status === 'ready' && queue.items.length === 0) {
-    body = <EmptyState className="px-3 py-2.5" text={t('review.empty')} />
+    body = <EmptyState className="px-3 py-3" text={t('review.empty')} />
   } else if (queue.items.length > 0) {
     body = (
       <ul aria-label={t('review.label')} className="divide-y divide-line-soft">
@@ -118,12 +118,12 @@ export function ArtifactReviewSection() {
       </ul>
     )
   } else {
-    body = <EmptyState className="px-3 py-2.5" text={t('review.loading')} />
+    body = <EmptyState className="px-3 py-3" text={t('review.loading')} />
   }
 
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-1.5">
-      <SectionLabel className="px-1" trailing={trailing}>
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <SectionLabel trailing={trailing}>
         <h2 id={id}>{t('review.label')}</h2>
       </SectionLabel>
       <div className={BOX} aria-busy={loading}>{body}</div>
